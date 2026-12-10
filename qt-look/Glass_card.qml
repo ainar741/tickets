@@ -11,6 +11,7 @@ Item {
     property var theme: ({})
     property real radius: 18
     property real border_width: 1
+    property color border_color: theme.text ? Look.glass_border(theme) : "transparent"
     property color edge_color: "transparent"
     property real edge_width: 0
     property bool shadow: true
@@ -26,7 +27,7 @@ Item {
         radius: card.radius
         color: card.theme.surface ? Look.glass_fill(card.theme) : "transparent"
         border.width: card.border_width
-        border.color: card.theme.text ? Look.glass_border(card.theme) : "transparent"
+        border.color: card.border_color
 
         layer.enabled: card.effects && (card.shadow || card.glow)
         layer.effect: Glow {

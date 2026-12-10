@@ -1,18 +1,25 @@
 import QtQuick
 import QtQuick.Window
+import BankQueue.Look
 import "Strings.js" as S
 
-// bq-tv main window: header (branch, clock, offline dot), content in one of
-// the five layouts (display.layout), ticker band, and overlays.
+// bq-tv main window, in the bank's look (specs/004-look-refresh): the page in
+// the bank's background colour or gradient with its background image, a glass
+// header (logo, branch, clock, offline dot), the content in one of the five
+// layouts (display.layout), the ticker band, and the overlays.
 Window {
     id: win
 
     readonly property var s: tv.settings
-    readonly property color primary: s["display.primary_color"] || "#0B3D91"
-    readonly property color accent: s["display.accent_color"] || "#F2A900"
+    // The effective theme (data-model §2); the TV's old colour keys still count.
+    readonly property var theme: Look.theme_from(s, tv.default_settings, {
+        "theme.primary": "display.primary_color",
+        "theme.accent": "display.accent_color"
+    })
     readonly property string layout: s["display.layout"] || "adsLeft"
     readonly property real ad_ratio: Math.max(0, Math.min(80, s["display.ad_ratio_percent"] !== undefined
                                                          ? s["display.ad_ratio_percent"] : 60)) / 100
+    readonly property real unit: height / 100 // 1 % of the screen height
     // Shared by every I18nLabel so alternating languages switch together.
     property int alt_index: 0
 
@@ -20,7 +27,7 @@ Window {
     height: 1080
     visible: true
     visibility: Qt.platform.pluginName === "offscreen" ? Window.Windowed : Window.FullScreen
-    color: primary
+    color: theme.background
     title: "bq-tv"
 
     Timer {
@@ -30,70 +37,118 @@ Window {
         onTriggered: win.alt_index++
     }
 
-    // ------------------------------------------------------------ header
+    // ------------------------------------------------------------ page
+    Gradient_fill {
+        anchors.fill: parent
+        mode: win.theme.gradient
+        angle: win.theme.gradient_angle
+        from_color: win.theme.background
+        to_color: win.theme.background_end
+    }
+    Image {
+        id: background
+        objectName: "background"
+        anchors.fill: parent
+        visible: source != ""
+        source: tv.background_url
+        fillMode: Image.PreserveAspectCrop
+        asynchronous: true
+    }
     Rectangle {
-        id: header
-        anchors { top: parent.top; left: parent.left; right: parent.right }
-        height: win.height * 0.1
-        color: Qt.darker(win.primary, 1.25)
+        // keeps text readable over a busy photo
+        anchors.fill: parent
+        visible: background.visible
+        color: Look.with_alpha(win.theme.background, 0.35)
+    }
 
+    // ------------------------------------------------------------ header
+    Glass_card {
+        id: header
+        objectName: "header"
+        theme: win.theme
+        anchors { top: parent.top; left: parent.left; right: parent.right; margins: win.unit * 1.5 }
+        height: win.height * 0.1
+        radius: win.unit * 1.8
+        border_width: 2
+
+        Image {
+            id: logo
+            objectName: "logo"
+            anchors { left: parent.left; leftMargin: header.height * 0.3; verticalCenter: parent.verticalCenter }
+            height: header.height * 0.66
+            width: visible ? Math.min(implicitWidth * height / Math.max(1, implicitHeight), header.width * 0.2) : 0
+            visible: source != "" && status === Image.Ready
+            source: tv.logo_url
+            fillMode: Image.PreserveAspectFit
+            asynchronous: true
+        }
         I18nLabel {
-            anchors { left: parent.left; leftMargin: header.height * 0.4; verticalCenter: parent.verticalCenter }
+            objectName: "branch_name"
+            anchors { left: logo.right; leftMargin: header.height * (logo.visible ? 0.3 : 0); right: status_row.left
+                      rightMargin: header.height * 0.3; verticalCenter: parent.verticalCenter }
             texts: tv.branch_name
-            pixel_size: header.height * 0.38
+            color: win.theme.text
+            pixel_size: header.height * 0.36
             weight: Font.DemiBold
             alignment: Text.AlignLeft
         }
-        OfflineDot {
-            anchors { right: clock.left; rightMargin: header.height * 0.5; verticalCenter: parent.verticalCenter }
-            size: header.height * 0.3
-        }
-        Clock {
-            id: clock
-            visible: win.s["display.show_clock"] !== false
-            anchors { right: parent.right; rightMargin: header.height * 0.4; verticalCenter: parent.verticalCenter }
-            pixel_size: header.height * 0.5
+        Row {
+            id: status_row
+            anchors { right: parent.right; rightMargin: header.height * 0.3; verticalCenter: parent.verticalCenter }
+            spacing: header.height * 0.4
+            OfflineDot {
+                anchors.verticalCenter: parent.verticalCenter
+                theme: win.theme
+                size: header.height * 0.26
+            }
+            Clock {
+                anchors.verticalCenter: parent.verticalCenter
+                visible: win.s["display.show_clock"] !== false
+                color: win.theme.text
+                pixel_size: header.height * 0.5
+            }
         }
     }
 
     // ------------------------------------------------------------ ticker
     Ticker {
         id: ticker
-        anchors { bottom: parent.bottom; left: parent.left; right: parent.right }
+        objectName: "ticker"
+        theme: win.theme
+        anchors { bottom: parent.bottom; left: parent.left; right: parent.right; margins: has_text ? win.unit * 1.5 : 0 }
         height: has_text ? win.height * 0.065 : 0
         visible: has_text
-        accent: win.accent
-        primary: win.primary
     }
 
     // ------------------------------------------------------------ content
     Item {
         id: content
-        anchors { top: header.bottom; bottom: ticker.top; left: parent.left; right: parent.right; margins: win.height * 0.02 }
+        anchors { top: header.bottom; bottom: ticker.visible ? ticker.top : parent.bottom; left: parent.left; right: parent.right
+                  margins: win.unit * 1.5 }
 
         readonly property bool show_ads: win.layout !== "callsOnly"
         readonly property bool side_ads: win.layout === "adsLeft" || win.layout === "adsRight"
-        readonly property real gap: win.height * 0.02
+        readonly property real gap: win.unit * 1.5
         readonly property real ad_w: side_ads ? width * win.ad_ratio : width
         readonly property real ad_h: win.layout === "adsTop" ? height * win.ad_ratio : height
 
         AdPanel {
             id: ads
+            objectName: "ad_panel"
+            theme: win.theme
             visible: content.show_ads
-            primary: win.primary
-            accent: win.accent
             x: win.layout === "adsRight" ? content.width - width : 0
             y: 0
             width: content.ad_w
             height: content.ad_h
-            radius: win.layout === "adsFullscreen" ? 0 : win.height * 0.01
+            radius: win.layout === "adsFullscreen" ? 0 : win.unit * 2
         }
 
         CallsPanel {
             id: calls
+            objectName: "calls_panel"
+            theme: win.theme
             visible: win.layout !== "adsFullscreen"
-            primary: win.primary
-            accent: win.accent
             x: win.layout === "adsLeft" ? content.ad_w + content.gap : 0
             y: win.layout === "adsTop" ? content.ad_h + content.gap : 0
             width: content.side_ads ? content.width - content.ad_w - content.gap : content.width
@@ -102,9 +157,9 @@ Window {
 
         // Full-screen ads: the call appears over the ad while it is highlighted.
         CurrentCall {
+            objectName: "fullscreen_call"
+            theme: win.theme
             visible: win.layout === "adsFullscreen" && tv.highlight
-            primary: win.primary
-            accent: win.accent
             anchors.centerIn: parent
             width: parent.width * 0.6
             height: parent.height * 0.6
@@ -113,55 +168,77 @@ Window {
 
     // ------------------------------------------------------------ overlays
     // No state yet (first start, server not reached).
-    Rectangle {
+    Item {
+        objectName: "connecting"
         anchors.fill: parent
         visible: !tv.has_state
-        color: win.primary
-        Column {
+        Gradient_fill {
+            anchors.fill: parent
+            mode: win.theme.gradient
+            angle: win.theme.gradient_angle
+            from_color: win.theme.background
+            to_color: win.theme.background_end
+        }
+        Glass_card {
+            theme: win.theme
             anchors.centerIn: parent
-            spacing: win.height * 0.03
-            width: parent.width * 0.8
-            I18nLabel {
-                width: parent.width
-                stacked: true
-                texts: S.labels.connecting
-                pixel_size: win.height * 0.05
-            }
-            I18nLabel {
-                visible: !tv.branch_configured
-                width: parent.width
-                stacked: true
-                texts: S.labels.no_branch
-                color: win.accent
-                pixel_size: win.height * 0.035
-            }
-            Text {
-                width: parent.width
-                horizontalAlignment: Text.AlignHCenter
-                text: tv.server_url + "\n" + tv.display_key
-                color: "white"
-                opacity: 0.7
-                font.pixelSize: win.height * 0.025
+            width: parent.width * 0.7
+            height: parent.height * 0.5
+            radius: win.unit * 2.5
+            border_width: 2
+            Column {
+                anchors.centerIn: parent
+                spacing: win.height * 0.03
+                width: parent.width * 0.9
+                I18nLabel {
+                    width: parent.width
+                    stacked: true
+                    texts: S.labels.connecting
+                    color: win.theme.text
+                    pixel_size: win.height * 0.05
+                }
+                I18nLabel {
+                    visible: !tv.branch_configured
+                    width: parent.width
+                    stacked: true
+                    texts: S.labels.no_branch
+                    color: win.theme.text
+                    weight: Font.Bold
+                    pixel_size: win.height * 0.035
+                }
+                Text {
+                    width: parent.width
+                    horizontalAlignment: Text.AlignHCenter
+                    text: tv.server_url + "\n" + tv.display_key
+                    color: win.theme.text
+                    opacity: 0.75
+                    font.family: tv.font_latin
+                    font.pixelSize: win.height * 0.025
+                }
             }
         }
     }
 
     // display.command identify: who am I?
-    Rectangle {
+    Glass_card {
+        objectName: "identify"
+        theme: win.theme
         anchors.centerIn: parent
         visible: tv.identifying
         width: parent.width * 0.6
         height: parent.height * 0.45
-        radius: height * 0.05
-        color: win.accent
-        border.color: "white"
-        border.width: 6
+        radius: win.unit * 2.5
+        border_width: 4
+        border_color: win.theme.accent
+        edge_color: win.theme.accent
+        edge_width: win.unit
+        glow: true
         Column {
             anchors.centerIn: parent
             spacing: win.height * 0.02
-            Text { anchors.horizontalCenter: parent.horizontalCenter; text: tv.display_info.name || "—"; color: win.primary; font.pixelSize: win.height * 0.08; font.weight: Font.Black }
-            Text { anchors.horizontalCenter: parent.horizontalCenter; text: tv.display_info.location || ""; color: win.primary; font.pixelSize: win.height * 0.045 }
-            Text { anchors.horizontalCenter: parent.horizontalCenter; text: tv.display_key; color: win.primary; font.pixelSize: win.height * 0.03; font.family: "monospace" }
+            Text { anchors.horizontalCenter: parent.horizontalCenter; text: tv.display_info.name || "—"; color: win.theme.text; font.family: tv.font_latin; font.pixelSize: win.height * 0.08; font.weight: Font.Black }
+            Text { anchors.horizontalCenter: parent.horizontalCenter; text: tv.display_info.location || ""; color: win.theme.text; font.family: tv.font_latin; font.pixelSize: win.height * 0.045 }
+            Text { anchors.horizontalCenter: parent.horizontalCenter; text: tv.display_key; color: win.theme.text; opacity: 0.8; font.pixelSize: win.height * 0.03; font.family: "monospace" }
         }
     }
 }

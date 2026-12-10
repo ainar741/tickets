@@ -74,6 +74,9 @@ void state_store::apply_state(const QJsonObject &d, bool live)
             m_recent_calls.append(call_t::from_recent_call(v.toObject()));
 
     m_display = d.value(QLatin1String("display")).toObject();
+    const QJsonArray assets = d.value(QLatin1String("assets")).toArray();
+    const bool assets_moved = assets != m_assets;
+    m_assets = assets;
     const QJsonValue playlist = d.contains(QLatin1String("playlist")) ? d.value(QLatin1String("playlist"))
                                                                        : QJsonValue(QJsonValue::Null);
     const QJsonObject settings = d.value(QLatin1String("settings")).toObject();
@@ -92,6 +95,8 @@ void state_store::apply_state(const QJsonObject &d, bool live)
     emit queuesChanged();
     if (settings_moved)
         emit settingsChanged();
+    if (assets_moved)
+        emit assetsChanged();
     if (playlist != m_playlist) {
         m_playlist = playlist;
         emit playlistChanged(m_playlist);
@@ -110,6 +115,18 @@ void state_store::recompute_settings()
         if (!it.value().isNull())
             s.insert(it.key(), it.value().toVariant());
     m_settings = s;
+}
+
+QJsonObject state_store::asset(const QVariant &id) const
+{
+    bool ok = false;
+    const qint64 wanted = id.toLongLong(&ok);
+    if (!ok || id.isNull())
+        return {};
+    for (const QJsonValue &v : m_assets)
+        if (v.toObject().value(k_id).toInteger(-1) == wanted)
+            return v.toObject();
+    return {};
 }
 
 QList<QJsonObject> state_store::services() const
@@ -142,6 +159,7 @@ QJsonObject state_store::to_json() const
              { QStringLiteral("recent_calls"), calls },
              { QStringLiteral("settings"), m_branch_settings },
              { QStringLiteral("display"), m_display },
+             { QStringLiteral("assets"), m_assets },
              { QStringLiteral("playlist"), m_playlist } };
 }
 

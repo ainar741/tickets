@@ -58,7 +58,7 @@ Defaults come from the embedded contract when a value is missing or invalid. For
 
 | Property | Type | Source |
 |---|---|---|
-| `logo_url` | url | `brand.logo` → `/live.assets[id].sha256` → brand cache file; empty until verified |
+| `logo_url` | url | `brand.logo_mono`, else `brand.logo` (as the admin's TV preview) → `/live.assets[id].sha256` → brand cache file; empty until verified |
 | `background_url` | url | `brand.background`, the same way |
 | `font_latin` | string | family of `brand.font_latin` once loaded, else the default Plex family |
 | `font_arabic` | string | family of `brand.font_arabic`, else the default Plex Arabic family |

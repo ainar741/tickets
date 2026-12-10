@@ -32,6 +32,18 @@ branch server ──GET /events?monitor=<key> (SSE)──▶ bq-tv ──▶ cal
   per-TV overrides set in the dashboard.
 - **Remote commands** from the dashboard, delivered once in `/live`: `identify`, `reload`,
   `restartApp` (exit 3), `clearCache`.
+- **Look** ([specs/004-look-refresh](../specs/004-look-refresh/spec.md)). The whole bank
+  theme (`theme.*`, with the old `display.*_color` keys as fallback), its gradient and its
+  glass cards, from the shared `BankQueue.Look` module in [qt-look](../qt-look). The rules
+  are in [look-rendering.md](../specs/004-look-refresh/contracts/look-rendering.md): text is
+  always `theme.text` or a `text_on_*` colour, and a big number keeps the accent only where it
+  reaches 3:1. Shadows and the glow of a call need `qml6-module-qtquick-effects`; on the
+  software renderer they are simply left out.
+- **Brand files.** The logo (`brand.logo_mono`, else `brand.logo`), `brand.background` and
+  the `brand.font_*` files come from `/live` `assets` into their own cache
+  (`cache_dir/brand`, sha256-checked like the ads, never cleaned by the ads), which keeps only
+  the files the look still uses. Without bank fonts the TV uses the bundled IBM Plex Sans and
+  IBM Plex Sans Arabic (OFL); Arabic text always takes the Arabic family.
 
 ## Configuration
 
@@ -59,9 +71,10 @@ Runtime packages are already in `TV_PKGS` in `build-iso.sh`.
 To check the build on Qt 6.8 from another distribution:
 
 ```
-docker run --rm -v "$PWD/tv-display:/src/tv-display:ro" \
+docker run --rm -v "$PWD/tv-display:/src/tv-display:ro" -v "$PWD/qt-look:/src/qt-look:ro" \
   -v "$PWD/contracts/settings.json:/src/contracts/settings.json:ro" debian:trixie bash -c '
-  apt-get update && apt-get install -y cmake g++ qt6-base-dev qt6-declarative-dev qt6-multimedia-dev &&
+  apt-get update && apt-get install -y cmake g++ qt6-base-dev qt6-declarative-dev qt6-multimedia-dev \
+    qml6-module-qtquick-shapes qml6-module-qtquick-effects qml6-module-qtmultimedia &&
   cmake -S /src/tv-display -B /tmp/b && cmake --build /tmp/b -j && cd /tmp/b && QT_QPA_PLATFORM=offscreen ctest'
 ```
 
@@ -82,7 +95,12 @@ QT_QPA_PLATFORM=offscreen ctest --test-dir tv-display/build --output-on-failure
 ```
 
 - **Unit tests** (QtTest): config, backoff, server clock, state store, voice pack,
-  announcement queue, ad scheduler and ad cache.
+  announcement queue, ad scheduler, ad cache, brand files (`tst_brand_assets`) and the
+  shared look rules (`tst_look`).
+- **Screen test** (`tst_qml_pages`): the real `Main.qml` on fixtures of the three reference
+  palettes (`tests/fixtures/live-{default,bna-light,bna-dark}.json`), in every layout at
+  1920×1080 and 1280×720. Any QML warning fails; the panels must fit and not overlap; the
+  heading, branch name, big number and called row are checked against the palette.
 The integration test against the Node mock was removed with the mock (2026-12-09).
 
 Manual run on a desktop against the Go API (`dev/go-api.sh up`; make calls from the

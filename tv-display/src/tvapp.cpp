@@ -3,6 +3,7 @@
 #include <QCoreApplication>
 #include <QDir>
 #include <QFile>
+#include <QFontDatabase>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QSaveFile>
@@ -17,6 +18,7 @@
 #include "models.h"
 #include "scheduler.h"
 #include "serverclock.h"
+#include "settingsdefaults.h"
 #include "statestore.h"
 
 static QList<ad_ref> ad_refs(const parsed_playlist &p)
@@ -36,6 +38,8 @@ tv_app::tv_app(const config_t &config, clip_player *player, QObject *parent)
     m_announcer = new announcer(player, &m_voice, [this] { return m_clock->now_ms(); }, this);
     m_cache = new ad_cache(config.cache_dir + QStringLiteral("/ads"),
                           [this](const QString &rel) { return m_config.resolve(rel); }, this);
+    m_brand = new ad_cache(config.cache_dir + QStringLiteral("/brand"),
+                           [this](const QString &rel) { return m_config.resolve(rel); }, this);
     m_scheduler = new playlist_scheduler(
         [this] { return m_clock->now(); }, [this](const QString &sha) { return m_cache->has(sha); },
         [this](const QString &sha) { return m_cache->path_for(sha); }, this);
@@ -62,7 +66,11 @@ tv_app::tv_app(const config_t &config, clip_player *player, QObject *parent)
             emit restart_requested();
             QCoreApplication::exit(3); // the screen manager starts us again
         },
-        [this] { m_cache->clear(); },
+        [this] {
+            m_cache->clear();
+            m_brand->clear();
+            want_brand();
+        },
     });
 
     // ------------------------------------------------ connection → state
@@ -85,8 +93,11 @@ tv_app::tv_app(const config_t &config, clip_player *player, QObject *parent)
     connect(m_store, &state_store::settingsChanged, this, [this] {
         m_announcer->set_voice_settings(voice_settings::from_settings(m_store->settings()));
         refresh_rows();
+        want_brand();
         emit settingsChanged();
     });
+    connect(m_store, &state_store::assetsChanged, this, &tv_app::want_brand);
+    connect(m_brand, &ad_cache::ready, this, &tv_app::refresh_brand);
     // Queued: a command (reload, restartApp) runs once the /live answer is fully applied.
     connect(m_store, &state_store::display_command, this,
             [this](const QString &cmd, const QVariantMap &args) { m_commands->run(cmd, args); }, Qt::QueuedConnection);
@@ -154,6 +165,76 @@ void tv_app::start()
     m_conn->start();
 }
 
+void tv_app::set_default_fonts(const QString &latin, const QString &arabic)
+{
+    m_default_latin = latin;
+    m_default_arabic = arabic;
+    emit brandChanged();
+}
+
+static const char *const k_brand_keys[] = { "brand.logo_mono", "brand.logo", "brand.background", "brand.font_latin",
+                                            "brand.font_arabic" };
+
+QString tv_app::brand_sha(const char *key) const
+{
+    return m_store->asset(m_store->setting(QLatin1String(key))).value(QLatin1String("sha256")).toString();
+}
+
+void tv_app::want_brand()
+{
+    QList<ad_ref> refs;
+    QSet<QString> keep;
+    for (const char *key : k_brand_keys) {
+        const QJsonObject a = m_store->asset(m_store->setting(QLatin1String(key)));
+        const QString sha = a.value(QLatin1String("sha256")).toString();
+        if (sha.isEmpty())
+            continue;
+        refs.append({ sha, a.value(QLatin1String("url")).toString() });
+        keep.insert(sha);
+    }
+    m_brand->want(refs);
+    if (m_store->has_state())
+        m_brand->retain(keep);
+    refresh_brand();
+}
+
+QString tv_app::family_of(const QString &sha)
+{
+    if (sha.isEmpty() || !m_brand->has(sha))
+        return {};
+    auto it = m_families.find(sha);
+    if (it == m_families.end()) {
+        const int id = QFontDatabase::addApplicationFont(m_brand->path_for(sha));
+        const QStringList families = id < 0 ? QStringList() : QFontDatabase::applicationFontFamilies(id);
+        if (families.isEmpty())
+            qCWarning(lc_app).noquote() << "unreadable font" << sha.left(12);
+        it = m_families.insert(sha, families.value(0));
+    }
+    return it.value();
+}
+
+void tv_app::refresh_brand()
+{
+    const auto file_url = [this](const QString &sha) {
+        return !sha.isEmpty() && m_brand->has(sha) ? QUrl::fromLocalFile(m_brand->path_for(sha)) : QUrl();
+    };
+    // The single-colour logo reads best on the TV's glass header; the full logo otherwise.
+    QUrl logo = file_url(brand_sha("brand.logo_mono"));
+    if (logo.isEmpty())
+        logo = file_url(brand_sha("brand.logo"));
+    const QUrl background = file_url(brand_sha("brand.background"));
+    const QString latin = family_of(brand_sha("brand.font_latin"));
+    // Without a bank Arabic font, Arabic uses the bundled one (font_arabic()), which has every glyph.
+    const QString arabic = family_of(brand_sha("brand.font_arabic"));
+    if (logo == m_logo_url && background == m_background_url && latin == m_font_latin && arabic == m_font_arabic)
+        return;
+    m_logo_url = logo;
+    m_background_url = background;
+    m_font_latin = latin;
+    m_font_arabic = arabic;
+    emit brandChanged();
+}
+
 void tv_app::on_playlist()
 {
     m_scheduler->set_playlist(m_store->playlist());
@@ -197,6 +278,7 @@ void tv_app::set_highlight(bool on)
 
 bool tv_app::has_state() const { return m_store->has_state(); }
 QVariantMap tv_app::settings() const { return m_store->settings(); }
+QVariantMap tv_app::default_settings() const { return settings_defaults::for_display(); }
 QVariantMap tv_app::branch_name() const
 {
     return m_store->branch().value(QLatin1String("name")).toObject().toVariantMap();

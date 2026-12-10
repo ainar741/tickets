@@ -13,12 +13,17 @@
 #include <QQmlContext>
 #include <QQuickWindow>
 #include <QTimer>
+#include <QtQml/QQmlExtensionPlugin>
 
 #include "announcer.h"
 #include "config.h"
 #include "log.h"
+#include "look_fonts.h"
 #include "soundclipplayer.h"
 #include "tvapp.h"
+
+Q_IMPORT_QML_PLUGIN(BankQueue_TvPlugin)
+Q_IMPORT_QML_PLUGIN(BankQueue_LookPlugin)
 
 int main(int argc, char *argv[])
 {
@@ -58,6 +63,8 @@ int main(int argc, char *argv[])
     }
 
     tv_app tv(config, player);
+    const look_fonts::families_t fonts = look_fonts::load_defaults();
+    tv.set_default_fonts(fonts.latin, fonts.arabic);
     tv.start();
     if (sound)
         sound->preload(tv.voice_pack().all_files());

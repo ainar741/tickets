@@ -1,8 +1,10 @@
 #pragma once
 // Owns the parts of bq-tv and exposes them to QML as the `tv` object.
 #include <QDateTime>
+#include <QHash>
 #include <QObject>
 #include <QTimer>
+#include <QUrl>
 #include <QVariantMap>
 #include <memory>
 
@@ -26,6 +28,8 @@ class tv_app : public QObject
     Q_PROPERTY(bool online READ online NOTIFY onlineChanged)
     Q_PROPERTY(bool has_state READ has_state NOTIFY branchChanged)
     Q_PROPERTY(QVariantMap settings READ settings NOTIFY settingsChanged)
+    // The contract's defaults: what an invalid value falls back to.
+    Q_PROPERTY(QVariantMap default_settings READ default_settings CONSTANT)
     Q_PROPERTY(QVariantMap branch_name READ branch_name NOTIFY branchChanged)
     Q_PROPERTY(QVariantMap display_info READ display_info NOTIFY branchChanged)
     Q_PROPERTY(QString display_key READ display_key CONSTANT)
@@ -38,6 +42,11 @@ class tv_app : public QObject
     Q_PROPERTY(bool announcing READ announcing NOTIFY announcingChanged)
     Q_PROPERTY(QVariantMap ad READ ad NOTIFY adChanged)
     Q_PROPERTY(bool identifying READ identifying NOTIFY identifyingChanged)
+    // The bank's look (004 data-model §3): local files, empty until downloaded and verified.
+    Q_PROPERTY(QUrl logo_url READ logo_url NOTIFY brandChanged)
+    Q_PROPERTY(QUrl background_url READ background_url NOTIFY brandChanged)
+    Q_PROPERTY(QString font_latin READ font_latin NOTIFY brandChanged)
+    Q_PROPERTY(QString font_arabic READ font_arabic NOTIFY brandChanged)
 
 public:
     // player: plays the voice clips (owned by the caller).
@@ -49,6 +58,7 @@ public:
     bool online() const { return m_online; }
     bool has_state() const;
     QVariantMap settings() const;
+    QVariantMap default_settings() const;
     QVariantMap branch_name() const;
     QVariantMap display_info() const;
     QString display_key() const { return m_config.display_key; }
@@ -61,6 +71,13 @@ public:
     bool announcing() const;
     QVariantMap ad() const;
     bool identifying() const { return m_identify.isActive(); }
+    QUrl logo_url() const { return m_logo_url; }
+    QUrl background_url() const { return m_background_url; }
+    QString font_latin() const { return m_font_latin.isEmpty() ? m_default_latin : m_font_latin; }
+    QString font_arabic() const { return m_font_arabic.isEmpty() ? m_default_arabic : m_font_arabic; }
+
+    // The families used when the bank sets no font (the bundled IBM Plex).
+    void set_default_fonts(const QString &latin, const QString &arabic);
 
     Q_INVOKABLE QDateTime server_now() const;
     // A video ad ended (seq of the ad that was playing).
@@ -78,6 +95,7 @@ signals:
     void announcingChanged();
     void adChanged();
     void identifyingChanged();
+    void brandChanged();
     void restart_requested();
 
 private:
@@ -88,6 +106,11 @@ private:
     void save_state();
     void load_state();
     QString state_path() const;
+    // brand.* settings → the brand cache, then the properties.
+    void want_brand();
+    void refresh_brand();
+    QString brand_sha(const char *key) const;
+    QString family_of(const QString &sha);
 
     config_t m_config;
     server_clock *m_clock;
@@ -96,6 +119,7 @@ private:
     voice_pack_t m_voice;
     announcer *m_announcer;
     ad_cache *m_cache;
+    ad_cache *m_brand; // separate, so the ads' retain() never deletes brand files
     playlist_scheduler *m_scheduler;
     std::unique_ptr<commands> m_commands;
     variant_list_model *m_calls, *m_queues;
@@ -104,4 +128,7 @@ private:
     bool m_highlight = false;
     bool m_dirty = false;
     QTimer m_highlight_timer, m_identify, m_save_timer;
+    QUrl m_logo_url, m_background_url;
+    QString m_font_latin, m_font_arabic, m_default_latin, m_default_arabic;
+    QHash<QString, QString> m_families; // font sha → family, loaded once
 };

@@ -132,8 +132,8 @@ description: "Tasks for epic 004: look refresh"
 
 **Independent Test**: spec.md US2. Three palettes, every layout, a called ticket: everything readable, nothing overlapping, behaviour unchanged.
 
-- [ ] T027 [P] [US2] Add fixtures `tv-display/tests/fixtures/live-{default,bna-light,bna-dark}.json`: `live.json` with the reference palettes of quickstart.md, plus `brand.logo`, a background asset and font assets.
-- [ ] T028 [P] [US2] Write `tv-display/tests/tst_qml_pages.cpp` (research R9):
+- [X] T027 [P] [US2] Add fixtures `tv-display/tests/fixtures/live-{default,bna-light,bna-dark}.json`: `live.json` with the reference palettes of quickstart.md, plus `brand.logo`, a background asset and font assets.
+- [X] T028 [P] [US2] Write `tv-display/tests/tst_qml_pages.cpp` (research R9):
   - build `tv_app` with an unreachable server and a temporary data folder seeded with a fixture;
   - load `BankQueue.Tv/Main` with `failOnWarning`;
   - cover every `display.layout` × 3 palettes;
@@ -142,35 +142,44 @@ description: "Tasks for epic 004: look refresh"
   - check that the highlighted call uses `text_on_accent`.
 
   It must fail before T030.
-- [ ] T029 [P] [US2] Add `tv-display/tests/tst_brand_assets.cpp`. With a cache folder pre-seeded by sha256, `tv_app` exposes `logo_url`, `background_url`, `font_latin` and `font_arabic` (data-model.md §3), and an ads `retain()` leaves the brand files alone.
-- [ ] T030 [US2] Update `tv-display/CMakeLists.txt` and `tv-display/src/main.cpp`:
+- [X] T029 [P] [US2] Add `tv-display/tests/tst_brand_assets.cpp`. With a cache folder pre-seeded by sha256, `tv_app` exposes `logo_url`, `background_url`, `font_latin` and `font_arabic` (data-model.md §3), and an ads `retain()` leaves the brand files alone.
+- [X] T030 [US2] Update `tv-display/CMakeLists.txt` and `tv-display/src/main.cpp`:
   - `add_subdirectory(../qt-look qt-look)` and link `bq_lookplugin`;
   - `Q_IMPORT_QML_PLUGIN`, `look_fonts::load_defaults()`;
   - register `tst_qml_pages` and `tst_brand_assets`.
-- [ ] T031 [US2] In `tv-display/src/tvapp.{h,cpp}`:
+- [X] T031 [US2] In `tv-display/src/tvapp.{h,cpp}`:
   - a second `ad_cache` in `<cache_dir>/brand` for the `brand.logo`, `brand.background` and `brand.font_*` assets from `/live.assets` (research R7);
   - fonts loaded once per sha256;
   - the properties `logo_url`, `background_url`, `font_latin` and `font_arabic` (data-model.md §3).
-- [ ] T032 [US2] Rebuild `tv-display/qml/Main.qml`:
+- [X] T032 [US2] Rebuild `tv-display/qml/Main.qml`:
   - a `theme` object from `Look.theme_from(tv.settings)`, with the `display.*_color` fallback (data-model.md §2);
   - a `Gradient_fill` page with the background image over it;
   - a glass header with the logo, the branch name and a large clock;
   - glass-styled connecting and identify overlays;
   - every component receives `theme` instead of `primary` and `accent`.
-- [ ] T033 [US2] `tv-display/qml/CurrentCall.qml`: a primary-gradient card, the accent card with a `Glow` pulse when highlighted, and the text colours of look-rendering §3 and §6.
-- [ ] T034 [US2] `tv-display/qml/CallsPanel.qml`:
+- [X] T033 [US2] `tv-display/qml/CurrentCall.qml`: a primary-gradient card, the accent card with a `Glow` pulse when highlighted, and the text colours of look-rendering §3 and §6.
+- [X] T034 [US2] `tv-display/qml/CallsPanel.qml`:
   - the heading in `theme.text`;
   - glass rows with the service colour as an accent edge, and the live call marked with an accent edge and glow;
   - glass waiting chips with service-colour borders;
   - `objectName`s for the layout test.
-- [ ] T035 [P] [US2] Update `tv-display/qml/{Ticker,AdPanel,Clock,OfflineDot,I18nLabel}.qml`:
+- [X] T035 [P] [US2] Update `tv-display/qml/{Ticker,AdPanel,Clock,OfflineDot,I18nLabel}.qml`:
   - the ticker on glass;
   - the ad placeholder on glass;
   - the clock in `theme.text`;
   - `OfflineDot` in `theme.danger`;
   - `I18nLabel` picks `font_arabic` for Arabic and `font_latin` otherwise.
-- [ ] T036 [US2] Make T028 and T029 pass, and keep the 8 existing suites green.
-- [ ] T037 [US2] Take screenshots against the Go API (quickstart.md) for the 3 palettes plus one while a ticket is called; check the contrast by eye and with the T004 sweep. Update `tv-display/README.md` (look, fonts, brand cache). Mark T027–T037 and commit US2.
+- [X] T036 [US2] Make T028 and T029 pass, and keep the 8 existing suites green.
+- [X] T037 [US2] Take screenshots against the Go API (quickstart.md) for the 3 palettes plus one while a ticket is called; check the contrast by eye and with the T004 sweep. Update `tv-display/README.md` (look, fonts, brand cache). Mark T027–T037 and commit US2.
+
+- Done notes (US2):
+  - The TV's QML moved into a static module (`bqtv_qml`) so `tst_qml_pages` can load it, as the kiosk does. `/live` `assets` are now kept by `state_store` (and in the saved state).
+  - Logo: `brand.logo_mono` first, then `brand.logo`, as the admin's TV preview already did (data-model §3 updated). A bank Arabic font falls back to the bundled Plex Arabic, never to the bank's Latin font.
+  - `tv.default_settings` (the contract's defaults) is what an invalid colour falls back to. `Look.number_color` and `Look.primary_ends` were added; the contrast sweep now checks the number colour the screens really use (both ends at once), in `Look.js` and `look.ts`.
+  - `Glass_card` takes a `border_color` (the waiting chips carry the service colour).
+  - Screenshots: taken against a throwaway Go API on port 8081 built from this branch, because the shared dev API had been restarted from a version without the new keys. Default, BNA light and BNA dark, at rest and with a called ticket: every text readable; on both BNA palettes the green accent misses 3:1 on the green primary, so the big number is white. Offscreen screenshots use the software renderer, so they show no shadow or glow.
+  - TV: 11 suites green (8 + `tst_brand_assets`, `tst_qml_pages` with 40 cases, `tst_look`), here and in the `qt-build` Debian 13.8 container.
+  - The TV now builds `../qt-look`: `build-iso.sh` hashes `qt-look` with the Qt apps, and the `qt-build` image gets the Shapes, Effects and Multimedia QML modules the screen test loads. With no sound server (a container) Qt Multimedia warns once; `tst_qml_pages` lets that one warning through.
 
 **Checkpoint**: The TV is readable and modern with any palette.
 

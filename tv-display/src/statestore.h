@@ -31,6 +31,10 @@ public:
     QString display_id() const { return id_text(m_display, QLatin1String("id")); }
     QJsonValue playlist() const { return m_playlist; }
     QList<call_t> recent_calls() const { return m_recent_calls; }
+    // The bank's files (/live assets[]: id, kind, sha256, url).
+    QJsonArray assets() const { return m_assets; }
+    // The asset with this id, or an empty object.
+    QJsonObject asset(const QVariant &id) const;
     // Active services in display order.
     QList<QJsonObject> services() const;
     QJsonObject service(const QString &id) const { return m_services.value(id); }
@@ -52,6 +56,7 @@ signals:
     void branchChanged();
     void day_closed();
     void playlistChanged(const QJsonValue &playlist); // object or null
+    void assetsChanged();
     void display_command(const QString &command, const QVariantMap &args);
     void changed(); // anything worth saving
 
@@ -68,6 +73,7 @@ private:
     QHash<QString, QJsonObject> m_counters;
     QHash<QString, QJsonObject> m_queues;
     QList<call_t> m_recent_calls;
+    QJsonArray m_assets;
     QJsonObject m_branch_settings;
     QVariantMap m_settings;
 };

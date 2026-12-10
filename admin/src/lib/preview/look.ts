@@ -181,11 +181,12 @@ export interface pair_t {
 /** Every text/background pair the rules produce (look-rendering §4). */
 export function contrast_pairs(t: theme_t): pair_t[] {
   const out: pair_t[] = [];
+  const number = number_color(t.accent, background_ends(t), t.text);
   for (const bg of background_ends(t)) {
     out.push({ name: 'text / background', fg: t.text, bg, large: false });
     out.push({ name: 'text / glass', fg: t.text, bg: over(t.surface, glass_alpha(t), bg), large: false });
     out.push({ name: 'danger / background', fg: t.danger, bg, large: true });
-    out.push({ name: 'number / background', fg: pick_text(bg, t.accent, t.text, 3), bg, large: true });
+    out.push({ name: 'number / background', fg: number, bg, large: true });
   }
   out.push({ name: 'text_on_primary / primary', fg: t.text_on_primary, bg: t.primary, large: true });
   if (t.gradient !== 'none') out.push({ name: 'text_on_primary / primary_end', fg: t.text_on_primary, bg: t.primary_end, large: true });

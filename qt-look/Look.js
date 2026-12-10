@@ -158,6 +158,20 @@ function background_ends(t) {
     return t.gradient === "none" ? [t.background] : [t.background, t.background_end];
 }
 
+// The colours of the primary surface: one, or both ends of the gradient.
+function primary_ends(t) {
+    return t.gradient === "none" ? [t.primary] : [t.primary, t.primary_end];
+}
+
+// A large number's colour on a surface (look-rendering §3): the accent when it
+// reaches 3:1 on every colour of the surface, otherwise fallback.
+function number_color(accent, surfaces, fallback) {
+    for (var i = 0; i < surfaces.length; ++i)
+        if (contrast(accent, surfaces[i]) < 3)
+            return format(parse(fallback));
+    return format(parse(accent));
+}
+
 // ---------------------------------------------------------------- contrast (§4)
 
 // Every text/background pair the rules produce, for the sweep test and the
@@ -165,12 +179,13 @@ function background_ends(t) {
 function contrast_pairs(t) {
     var out = [];
     var ends = background_ends(t);
+    var number = number_color(t.accent, ends, t.text);
     for (var i = 0; i < ends.length; ++i) {
         var bg = ends[i];
         out.push({ name: "text / background", fg: t.text, bg: bg, large: false });
         out.push({ name: "text / glass", fg: t.text, bg: over(glass_fill(t), bg), large: false });
         out.push({ name: "danger / background", fg: t.danger, bg: bg, large: true });
-        out.push({ name: "number / background", fg: pick_text(bg, t.accent, t.text, 3), bg: bg, large: true });
+        out.push({ name: "number / background", fg: number, bg: bg, large: true });
     }
     out.push({ name: "text_on_primary / primary", fg: t.text_on_primary, bg: t.primary, large: true });
     if (t.gradient !== "none")

@@ -80,7 +80,7 @@ if [ -d tv-display/voice ]; then
 else
     echo "WARNING: no tv-display/voice: the TV will only show calls, without voice" >&2
 fi
-h=$(inputs_hash apps/ticket-reservation screen-manager tv-display contracts/settings.json \
+h=$(inputs_hash apps/ticket-reservation screen-manager tv-display qt-look contracts/settings.json \
     qt-build build-qt-apps.sh)
 if up_to_date qt-apps "$h" && [ -f qt-apps/qt-apps.tar ]; then
     log "Qt apps: unchanged"

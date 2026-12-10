@@ -9,7 +9,7 @@ project(bq-tv VERSION 0.1.0 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-find_package(Qt6 6.8 REQUIRED COMPONENTS Core Network Gui Quick Multimedia)
+find_package(Qt6 6.8 REQUIRED COMPONENTS Core Network Gui Quick Qml Multimedia)
 find_package(Qt6 6.8 QUIET COMPONENTS Test)
 qt_standard_project_setup(REQUIRES 6.8)
 
@@ -36,7 +36,7 @@ qt_add_library(bqtv_core STATIC
 )
 target_include_directories(bqtv_core PUBLIC src)
 target_compile_definitions(bqtv_core PUBLIC BQTV_VERSION="${PROJECT_VERSION}")
-target_link_libraries(bqtv_core PUBLIC Qt6::Core Qt6::Network)
+target_link_libraries(bqtv_core PUBLIC Qt6::Core Qt6::Network Qt6::Gui)
 # Setting defaults come from the agreed contract, embedded at build time.
 qt_add_resources(bqtv_core "contracts"
     PREFIX "/contracts"
@@ -44,14 +44,23 @@ qt_add_resources(bqtv_core "contracts"
     FILES "${CMAKE_CURRENT_SOURCE_DIR}/../contracts/settings.json"
 )
 
+# ---------------------------------------------------------------- look
+# The look shared with the kiosk (specs/004-look-refresh): BankQueue.Look and the
+# bundled IBM Plex fonts.
+add_subdirectory(../qt-look qt-look)
+
 # ---------------------------------------------------------------- application
 qt_add_executable(bq-tv
     src/main.cpp
     src/soundclipplayer.h src/soundclipplayer.cpp
 )
-qt_add_qml_module(bq-tv
+# The screen's QML, in a static module linked by the app and by tst_qml_pages
+# (Q_IMPORT_QML_PLUGIN(BankQueue_TvPlugin)).
+qt_add_library(bqtv_qml STATIC)
+qt_add_qml_module(bqtv_qml
     URI BankQueue.Tv
     VERSION 1.0
+    OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/BankQueue/Tv"
     QML_FILES
         qml/Main.qml
         qml/Strings.js
@@ -63,7 +72,8 @@ qt_add_qml_module(bq-tv
         qml/Clock.qml
         qml/OfflineDot.qml
 )
-target_link_libraries(bq-tv PRIVATE bqtv_core Qt6::Gui Qt6::Quick Qt6::Multimedia)
+target_link_libraries(bqtv_qml PRIVATE Qt6::Quick Qt6::Multimedia)
+target_link_libraries(bq-tv PRIVATE bqtv_core bqtv_qmlplugin bq_look bq_lookplugin Qt6::Gui Qt6::Quick Qt6::Multimedia)
 
 include(GNUInstallDirs)
 install(TARGETS bq-tv RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
@@ -80,7 +90,8 @@ if(Qt6Test_FOUND)
         target_link_libraries(${name} PRIVATE bqtv_core Qt6::Test)
         target_compile_definitions(${name} PRIVATE
             BQTV_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures"
-            BQTV_TOOLS="${CMAKE_CURRENT_SOURCE_DIR}/tools")
+            BQTV_TOOLS="${CMAKE_CURRENT_SOURCE_DIR}/tools"
+            BQTV_LOOK_FONTS="${CMAKE_CURRENT_SOURCE_DIR}/../qt-look/fonts")
         add_test(NAME ${name} COMMAND ${name})
         set_tests_properties(${name} PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     endfunction()
@@ -92,4 +103,14 @@ if(Qt6Test_FOUND)
     bqtv_add_test(tst_announcer)
     bqtv_add_test(tst_scheduler)
     bqtv_add_test(tst_adcache)
+    bqtv_add_test(tst_brand_assets)
+
+    # The screen itself: every layout and palette, offscreen, any QML warning fails.
+    qt_add_executable(tst_qml_pages tests/tst_qml_pages.cpp)
+    target_link_libraries(tst_qml_pages PRIVATE bqtv_core bqtv_qmlplugin bq_look bq_lookplugin
+                          Qt6::Test Qt6::Quick Qt6::Qml Qt6::Multimedia)
+    target_compile_definitions(tst_qml_pages PRIVATE BQTV_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures"
+                               BQTV_LOOK_FONTS="${CMAKE_CURRENT_SOURCE_DIR}/../qt-look/fonts")
+    add_test(NAME tst_qml_pages COMMAND tst_qml_pages)
+    set_tests_properties(tst_qml_pages PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 endif()

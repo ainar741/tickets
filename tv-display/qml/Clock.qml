@@ -21,14 +21,17 @@ Column {
         anchors.right: parent.right
         text: Qt.formatTime(root.now, "HH:mm")
         color: root.color
+        font.family: tv.font_latin
         font.pixelSize: root.pixel_size
         font.weight: Font.Bold
+        font.features: { "tnum": 1 }
     }
     Text {
         anchors.right: parent.right
         text: Qt.formatDate(root.now, "dd/MM/yyyy")
         color: root.color
         opacity: 0.8
+        font.family: tv.font_latin
         font.pixelSize: root.pixel_size * 0.4
     }
 }

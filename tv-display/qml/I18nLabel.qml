@@ -4,6 +4,7 @@ import "Strings.js" as S
 // A label shown in the screen languages (display.languages):
 // side by side, stacked, or alternating (display.language_mode).
 // Arabic is right-to-left; digits follow display.digits inside Arabic text.
+// Arabic uses the bank's Arabic font, the other languages its Latin font.
 Item {
     id: root
 
@@ -44,6 +45,7 @@ Item {
                 required property string modelData
                 text: root.text_for(modelData)
                 color: root.color
+                font.family: S.is_rtl(modelData) ? tv.font_arabic : tv.font_latin
                 font.pixelSize: root.pixel_size
                 font.weight: root.weight
                 LayoutMirroring.enabled: S.is_rtl(modelData)
@@ -63,6 +65,7 @@ Item {
                 width: col.width
                 text: root.text_for(modelData)
                 color: root.color
+                font.family: S.is_rtl(modelData) ? tv.font_arabic : tv.font_latin
                 font.pixelSize: root.pixel_size
                 font.weight: root.weight
                 horizontalAlignment: root.alignment
