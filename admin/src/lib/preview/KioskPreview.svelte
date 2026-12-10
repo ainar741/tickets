@@ -6,7 +6,8 @@
   // offers more than one language. Follows unsaved edits.
   import { font_stack } from '$lib/branding/fonts';
   import { t } from '$lib/i18n/index.svelte';
-  import { asset_url, catalog_text, color, in_lang, is_lang, lang_list, type preview_data } from './model';
+  import { css_style, theme_from } from './look';
+  import { asset_url, catalog_text, in_lang, is_lang, lang_list, type preview_data } from './model';
 
   type screen_t = 'services' | 'welcome';
   let { data, screen = 'services' }: { data: preview_data; screen?: screen_t } = $props();
@@ -26,24 +27,16 @@
   const background = $derived(asset_url(data.assets, v('brand.background')));
   const services = $derived([...data.services].filter((s) => s.active).sort((a, b) => a.sort_order - b.sort_order));
   const columns = $derived(template === 'grid' ? (services.length > 6 ? 3 : 2) : 1);
-  const primary = $derived(color(v('theme.primary'), '#0B3D91'));
+  const theme = $derived(theme_from(v));
   const show_count = $derived(v('kiosk.show_waiting_count') !== false);
   const show_wait = $derived(v('kiosk.show_estimated_wait') === true);
   const with_image = $derived(!!background && (shown === 'services' || idle === 'background'));
   const style = $derived(
-    [
-      `--p-primary:${primary}`,
-      `--p-accent:${color(v('theme.accent'), '#F2A900')}`,
-      `--p-bg:${color(v('theme.background'), '#061E48')}`,
-      `--p-surface:${color(v('theme.surface'), '#0E2F66')}`,
-      `--p-text:${color(v('theme.text'), '#FFFFFF')}`,
-      `--p-on-primary:${color(v('theme.text_on_primary'), '#FFFFFF')}`,
+    css_style(theme, [
       `--p-font:${lang === 'ar' ? font_stack(data.fonts.arabic, data.fonts.latin) : font_stack(data.fonts.latin)}`,
       `--p-cols:${columns}`,
       with_image ? `--p-bg-image:url(${JSON.stringify(background)})` : '',
-    ]
-      .filter(Boolean)
-      .join(';'),
+    ]),
   );
 </script>
 
@@ -56,7 +49,7 @@
 {/snippet}
 
 <figure class="frame" aria-label={t('preview.kiosk')}>
-  <div class="screen" {style} {dir} lang={lang} data-testid="kiosk-preview" data-template={template} data-screen={shown}>
+  <div class="screen" class:glass={theme.glass} {style} {dir} lang={lang} data-testid="kiosk-preview" data-template={template} data-screen={shown} data-gradient={theme.gradient}>
     {#if shown === 'welcome'}
       <div class="welcome-screen" data-testid="kiosk-welcome" data-idle={idle}>
         {#if idle === 'logo' && logo}<img class="big-logo" src={logo} alt="" data-testid="kiosk-logo" />{/if}
@@ -75,7 +68,7 @@
       <div class="services {template}" data-testid="kiosk-services">
         {#each services as s (s.id)}
           {@const icon = asset_url(data.assets, s.icon)}
-          <div class="svc" style:background={s.color ?? primary} data-service={s.id}>
+          <div class="svc" style:background={s.color ?? theme.primary} data-service={s.id}>
             {#if icon}<img src={icon} alt="" class="icon" />{/if}
             <span class="name">{in_lang(s.name, lang)}</span>
             {#if show_count || show_wait}
@@ -102,7 +95,9 @@
     inline-size: 100%;
     display: flex;
     flex-direction: column;
-    background: var(--p-bg) var(--p-bg-image, none) center / cover no-repeat;
+    background:
+      var(--p-bg-image, none) center / cover no-repeat,
+      var(--p-bg-fill);
     color: var(--p-text);
     font-family: var(--p-font);
     border-radius: 4px;
@@ -115,7 +110,7 @@
     align-items: center;
     gap: 0.8em;
     padding: 0.6em 1em;
-    background: var(--p-primary);
+    background: var(--p-primary-fill);
     color: var(--p-on-primary);
   }
   .logo {
@@ -211,10 +206,14 @@
     justify-content: center;
     gap: 1em;
     padding: 0.4em;
-    background: var(--p-surface);
+    background: var(--p-glass);
+    border-block-start: 1px solid var(--p-glass-border);
+  }
+  .glass .langs {
+    backdrop-filter: blur(8px);
   }
   .langs .on {
-    color: var(--p-accent);
+    color: var(--p-number-on-bg);
     font-weight: 700;
   }
   .welcome-screen {
@@ -246,7 +245,7 @@
   .lang-buttons span {
     padding: 0.6em 1.4em;
     border-radius: 8px;
-    background: var(--p-primary);
+    background: var(--p-primary-fill);
     color: var(--p-on-primary);
     font-weight: 700;
     font-size: 1.2em;

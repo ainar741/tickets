@@ -4,7 +4,8 @@
   // the branch's first service and counter. Follows unsaved edits.
   import { font_stack } from '$lib/branding/fonts';
   import { t } from '$lib/i18n/index.svelte';
-  import { asset_url, catalog_text, color, in_lang, lang_list, sample_call, type preview_data } from './model';
+  import { css_style, theme_from } from './look';
+  import { asset_url, catalog_text, in_lang, lang_list, sample_call, type preview_data } from './model';
 
   let { data }: { data: preview_data } = $props();
 
@@ -22,21 +23,13 @@
       .slice(1, 4)
       .map((s, i) => ({ number: `${s.code}0${40 - i * 3}`, counter: i + 1 })),
   );
+  const theme = $derived(theme_from(v));
   const style = $derived(
-    [
-      `--p-primary:${color(v('theme.primary'), '#0B3D91')}`,
-      `--p-accent:${color(v('theme.accent'), '#F2A900')}`,
-      `--p-bg:${color(v('theme.background'), '#061E48')}`,
-      `--p-surface:${color(v('theme.surface'), '#0E2F66')}`,
-      `--p-text:${color(v('theme.text'), '#FFFFFF')}`,
-      `--p-on-primary:${color(v('theme.text_on_primary'), '#FFFFFF')}`,
-      `--p-on-accent:${color(v('theme.text_on_accent'), '#1A1A1A')}`,
+    css_style(theme, [
       `--p-latin:${font_stack(data.fonts.latin)}`,
       `--p-arabic:${font_stack(data.fonts.arabic, data.fonts.latin)}`,
       background ? `--p-bg-image:url(${JSON.stringify(background)})` : '',
-    ]
-      .filter(Boolean)
-      .join(';'),
+    ]),
   );
   const tx = (key: string, lang: (typeof langs)[number]) => catalog_text(data.texts, key, lang);
 </script>
@@ -46,7 +39,7 @@
 {/snippet}
 
 <figure class="frame" aria-label={t('preview.tv')}>
-  <div class="screen layout-{layout}" {style} data-testid="tv-preview" data-layout={layout} dir="ltr">
+  <div class="screen layout-{layout}" class:glass={theme.glass} {style} data-testid="tv-preview" data-layout={layout} data-gradient={theme.gradient} dir="ltr">
     <header class="bar">
       {#if logo}<img class="logo" src={logo} alt="" data-testid="tv-logo" />{/if}
       <span class="bank">
@@ -88,7 +81,9 @@
     inline-size: 100%;
     display: flex;
     flex-direction: column;
-    background: var(--p-bg) var(--p-bg-image, none) center / cover no-repeat;
+    background:
+      var(--p-bg-image, none) center / cover no-repeat,
+      var(--p-bg-fill);
     color: var(--p-text);
     font-family: var(--p-latin);
     border-radius: 4px;
@@ -108,8 +103,9 @@
     align-items: center;
     gap: 0.8em;
     padding: 0.5em 0.9em;
-    background: var(--p-primary);
-    color: var(--p-on-primary);
+    background: var(--p-glass);
+    border-block-end: 1px solid var(--p-glass-border);
+    color: var(--p-text);
   }
   .logo {
     block-size: 2.2em;
@@ -173,9 +169,10 @@
     flex-direction: row;
   }
   .now {
-    background: var(--p-primary);
+    background: var(--p-primary-fill);
     color: var(--p-on-primary);
-    border-radius: 3px;
+    box-shadow: 0 0.3em 1.2em var(--p-shadow);
+    border-radius: 6px;
     padding: 0.6em;
     text-align: center;
     flex: 1;
@@ -191,7 +188,7 @@
     font-size: 3em;
     font-weight: 800;
     line-height: 1.1;
-    color: var(--p-accent);
+    color: var(--p-number-on-primary);
   }
   .layout-adsFullscreen .num {
     font-size: 2em;
@@ -200,8 +197,10 @@
     font-size: 1.1em;
   }
   .recent {
-    background: var(--p-surface);
-    border-radius: 3px;
+    background: var(--p-glass);
+    border: 1px solid var(--p-glass-border);
+    box-shadow: inset 0 1px 0 var(--p-glass-highlight);
+    border-radius: 6px;
     padding: 0.5em 0.7em;
     flex: 1;
   }
@@ -217,7 +216,11 @@
     font-variant-numeric: tabular-nums;
   }
   .arrow {
-    color: var(--p-accent);
+    color: var(--p-number-on-bg);
+  }
+  .glass .bar,
+  .glass .recent {
+    backdrop-filter: blur(8px);
   }
   .ticker {
     background: var(--p-accent);

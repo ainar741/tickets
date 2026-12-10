@@ -115,6 +115,14 @@ export function pick_text(bg: string, preferred: string, fallback: string, min =
   return contrast(preferred, bg) >= min ? preferred.toUpperCase() : fallback.toUpperCase();
 }
 
+/**
+ * A large number's colour on a surface (look-rendering §3): the accent when it reaches 3:1 on
+ * every colour of the surface (both ends of a gradient), otherwise `fallback`.
+ */
+export function number_color(accent: string, surfaces: readonly string[], fallback: string): string {
+  return surfaces.every((bg) => contrast(accent, bg) >= 3) ? accent.toUpperCase() : fallback.toUpperCase();
+}
+
 // ---------------------------------------------------------------- theme
 
 /** The effective theme (data-model §2) from a setting getter; NEUTRAL for missing or bad values. */
@@ -186,6 +194,9 @@ export function contrast_pairs(t: theme_t): pair_t[] {
   return out;
 }
 
+/** The colours of the primary surface: one, or both ends of the gradient. */
+export const primary_ends = (t: theme_t): string[] => (t.gradient === 'none' ? [t.primary] : [t.primary, t.primary_end]);
+
 /** The CSS custom properties a preview or the admin itself draws with. */
 export function css_vars(t: theme_t, prefix = '--p-'): Record<string, string> {
   return {
@@ -206,5 +217,11 @@ export function css_vars(t: theme_t, prefix = '--p-'): Record<string, string> {
     [`${prefix}danger`]: t.danger,
     [`${prefix}success`]: t.success,
     [`${prefix}warning`]: t.warning,
+    [`${prefix}number-on-primary`]: number_color(t.accent, primary_ends(t), t.text_on_primary),
+    [`${prefix}number-on-bg`]: number_color(t.accent, background_ends(t), t.text),
   };
 }
+
+/** css_vars as an inline `style` string, followed by `extra` declarations. */
+export const css_style = (t: theme_t, extra: readonly string[] = []): string =>
+  [...Object.entries(css_vars(t)).map(([k, v]) => `${k}:${v}`), ...extra.filter(Boolean)].join(';');

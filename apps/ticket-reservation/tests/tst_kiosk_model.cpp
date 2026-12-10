@@ -404,6 +404,30 @@ private slots:
         QCOMPARE(theme.size(), 10);
     }
 
+    // 004 US1: the gradient and glass keys reach this kiosk before it knows them; it ignores
+    // them and shows exactly what it showed before.
+    void the_new_look_keys_change_nothing()
+    {
+        kiosk_model before;
+        fake_t f1;
+        wire(before, f1);
+        kiosk_model after;
+        fake_t f2;
+        QJsonObject live = kiosk_live_fixture();
+        QJsonObject settings = live.value(QLatin1String("settings")).toObject();
+        settings.insert(QStringLiteral("theme.gradient"), QStringLiteral("linear"));
+        settings.insert(QStringLiteral("theme.gradient_angle"), 135);
+        settings.insert(QStringLiteral("theme.background_end"), QStringLiteral("#0D3B1C"));
+        settings.insert(QStringLiteral("theme.primary_end"), QStringLiteral("#2A5E10"));
+        settings.insert(QStringLiteral("theme.glass"), false);
+        settings.insert(QStringLiteral("theme.text_on_danger"), QStringLiteral("#1A0505"));
+        live.insert(QStringLiteral("settings"), settings);
+        wire(after, f2, live);
+        QCOMPARE(after.theme(), before.theme());
+        QCOMPARE(after.services(), before.services());
+        QCOMPARE(after.template_name(), before.template_name());
+    }
+
     void the_assets_the_screen_and_the_ticket_need()
     {
         kiosk_model m;

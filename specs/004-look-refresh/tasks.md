@@ -79,24 +79,25 @@ description: "Tasks for epic 004: look refresh"
 
 **Independent Test**: spec.md US1. As `super`, set a linear gradient and save. Every client receives the values, the kiosk and TV keep working unchanged, and the defaults show no gradient.
 
-- [ ] T011 [US1] Add the six keys to `contracts/settings.json`, after `theme.danger`, modelled on `theme.primary`.
+- [X] T011 [US1] Add the six keys to `contracts/settings.json`, after `theme.danger`, modelled on `theme.primary`.
   - The keys, as data-model.md §1 defines them: `theme.gradient`, `theme.gradient_angle`, `theme.background_end`, `theme.primary_end`, `theme.glass`, `theme.text_on_danger`. Use the labels and descriptions of data-model.md §1.
   - Change the `brand.font_latin` and `brand.font_arabic` descriptions to name the bundled defaults.
   - Validate the file against `contracts/settings.schema.json`.
-- [ ] T012 [US1] Run `go generate ./internal/catalog` in `golang/` and check that `diff` against the contract is empty. Then `dev/go-api.sh up HEAD`, and check that:
+- [X] T012 [US1] Run `go generate ./internal/catalog` in `golang/` and check that `diff` against the contract is empty. Then `dev/go-api.sh up HEAD`, and check that:
   - `GET /settings/schema` lists the keys;
   - `PATCH /settings` accepts `theme.gradient_angle=135` and rejects `400` and `#12345`;
   - `/live?client=kiosk` and `?client=display` carry the new values.
-- [ ] T013 [P] [US1] Add "Waiting for jiro: theme gradient and glass keys (004)" to `contracts/go-api-mismatches.md`, with the list of keys.
-- [ ] T014 [P] [US1] Add the end-colour pairs (look-rendering §4, pairs 1, 3, 4 and 5) to `admin/src/lib/branding/contrast.ts`, with unit tests in `admin/tests/unit/contrast.test.ts`.
-- [ ] T015 [US1] Make `admin/src/lib/preview/KioskPreview.svelte` and `TvPreview.svelte` read the new keys through `look.ts`: the gradient background and primary surfaces, glass cards, and `text_on_danger`. Keep the existing preview tests green, and add one for the gradient style string.
-- [ ] T016 [US1] Add a kiosk fixture case in `apps/ticket-reservation/tests/tst_kiosk_model.cpp` and a TV run with a fixture that holds the new keys, proving that both still behave exactly as before (the keys are ignored).
-- [ ] T017 [US1] Add an e2e test in `admin/tests/e2e/look-gradient.spec.ts`:
+- [X] T013 [P] [US1] Add "Waiting for jiro: theme gradient and glass keys (004)" to `contracts/go-api-mismatches.md`, with the list of keys.
+- [X] T014 [P] [US1] Add the end-colour pairs (look-rendering §4, pairs 1, 3, 4 and 5) to `admin/src/lib/branding/contrast.ts`, with unit tests in `admin/tests/unit/contrast.test.ts`.
+- [X] T015 [US1] Make `admin/src/lib/preview/KioskPreview.svelte` and `TvPreview.svelte` read the new keys through `look.ts`: the gradient background and primary surfaces, glass cards, and `text_on_danger`. Keep the existing preview tests green, and add one for the gradient style string.
+- [X] T016 [US1] Add a kiosk fixture case in `apps/ticket-reservation/tests/tst_kiosk_model.cpp` and a TV run with a fixture that holds the new keys, proving that both still behave exactly as before (the keys are ignored).
+- [X] T017 [US1] Add an e2e test in `admin/tests/e2e/look-gradient.spec.ts`:
   - as `super`, the Look page shows the six fields;
   - changing the gradient updates both previews before saving;
   - saving reaches `/live`;
   - reset the settings afterwards.
-- [ ] T018 [US1] Run the US1 Independent Test, mark T011–T018, and commit US1.
+- [X] T018 [US1] Run the US1 Independent Test, mark T011–T018, and commit US1.
+  - Done: the API took the keys with no Go change (schema, PATCH range/options/colour checks, `/live` for kiosk and display). The end colours and the angle use `depends_on` so they show only with a gradient. `settings.schema.json`'s key pattern is still camelCase (an older gap, noted for jiro). The previews' big number follows look-rendering §3, so `us05-branding` now expects the readable colour. Admin unit 396, e2e 81, kiosk 6 and TV 8 suites green.
 
 **Checkpoint**: The contract, the API and the admin know the look settings; no screen uses them yet.
 
@@ -193,6 +194,7 @@ description: "Tasks for epic 004: look refresh"
   - the offline strip in `danger` with `text_on_danger`;
   - a 150 ms fade between pages (look-rendering §6).
 - [ ] T042 [US3] Update `apps/ticket-reservation/qml/{Big_button,Service_button,Language_bar,Category_page}.qml`:
+  - Make `admin/src/lib/preview/KioskPreview.svelte`'s service buttons match (glass with the service colour as the edge) and update `admin/tests/e2e/us07-kiosk-ticket.spec.ts`, which checks the service colour as the button fill.
   - glass service buttons with the service colour as the accent edge and glow;
   - gradient primary buttons;
   - press scale 0.97 over 120 ms.

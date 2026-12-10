@@ -10,7 +10,7 @@
   import { can_edit_asset_kind, can_edit_setting } from '$lib/auth/permissions';
   import { session } from '$lib/auth/session.svelte';
   import AssetUploader from '$lib/branding/AssetUploader.svelte';
-  import { contrast_warnings, format_ratio, MIN_RATIO } from '$lib/branding/contrast';
+  import { contrast_warnings, format_ratio } from '$lib/branding/contrast';
   import { localized, t } from '$lib/i18n/index.svelte';
   import KioskPreview from '$lib/preview/KioskPreview.svelte';
   import { preview_source } from '$lib/preview/source.svelte';
@@ -80,11 +80,11 @@
 
       {#if warnings.length}
         <div class="warnings" role="status" data-testid="contrast-warnings">
-          <p class="title">{t('branding.contrast.title', { min: MIN_RATIO })}</p>
+          <p class="title">{t('branding.contrast.title')}</p>
           <ul>
             {#each warnings as w (w.fg + w.bg)}
               <li data-testid="contrast-warning" data-pair="{w.fg}/{w.bg}">
-                {t('branding.contrast.pair', { fg: label(w.fg), bg: label(w.bg), ratio: format_ratio(w.ratio) })}
+                {t('branding.contrast.pair', { fg: label(w.fg), bg: label(w.bg), ratio: format_ratio(w.ratio), min: w.min })}
                 <span class="muted">{t('branding.contrast.screens', { screens: w.screens.map((s) => t(`screen.${s}`)).join(', ') })}</span>
               </li>
             {/each}

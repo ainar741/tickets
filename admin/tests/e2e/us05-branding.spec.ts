@@ -62,8 +62,11 @@ test.describe('US5 branding', () => {
       await page.locator('[name="theme.primary"]').fill('#AA0000');
       await expect(page.getByTestId('tv-call')).toHaveCSS('background-color', 'rgb(170, 0, 0)');
       await expect(page.getByTestId('kiosk-header')).toHaveCSS('background-color', 'rgb(170, 0, 0)');
+      // The big number takes the accent only where it is readable (look-rendering §3).
       await page.locator('[name="theme.accent"]').fill('#00AA00');
-      await expect(page.getByTestId('tv-call').locator('.num')).toHaveCSS('color', 'rgb(0, 170, 0)');
+      await expect(page.getByTestId('tv-call').locator('.num')).toHaveCSS('color', 'rgb(255, 255, 255)');
+      await page.locator('[name="theme.accent"]').fill('#FFD54F');
+      await expect(page.getByTestId('tv-call').locator('.num')).toHaveCSS('color', 'rgb(255, 213, 79)');
       await expect(page.getByTestId('ticket-width')).toContainText('80 mm');
 
       // Too little contrast: a warning naming both colours and the screens; saving still works.
@@ -77,7 +80,7 @@ test.describe('US5 branding', () => {
       await page.getByTestId('settings-save').click();
       const live = await tv.until((l) => l.settings['theme.primary'] === '#AA0000', 2000);
       expect(Date.now() - t0).toBeLessThan(2000);
-      expect(live.settings).toMatchObject({ 'brand.logo': logo_id, 'brand.name': { fr: 'Banque Exemple' }, 'theme.accent': '#00AA00', 'theme.text_on_primary': '#B00000' });
+      expect(live.settings).toMatchObject({ 'brand.logo': logo_id, 'brand.name': { fr: 'Banque Exemple' }, 'theme.accent': '#FFD54F', 'theme.text_on_primary': '#B00000' });
       await expect(page.getByTestId('setting-edited')).toHaveCount(0);
       expect(await effective(page, 1)).toMatchObject({ 'brand.logo': logo_id, 'theme.text_on_primary': '#B00000' });
 

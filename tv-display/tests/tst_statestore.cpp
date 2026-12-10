@@ -81,6 +81,32 @@ private slots:
         QCOMPARE(s.setting(QStringLiteral("display.call_highlight_sec")).toInt(), 8); // from settings.json
     }
 
+    // 004 US1: the gradient and glass keys change nothing the TV already shows, and their
+    // defaults come from the contract when the server leaves them out.
+    void the_new_look_keys_change_nothing()
+    {
+        state_store before;
+        before.apply_live(with_calls({ call(2), call(1) }), false);
+        state_store after;
+        QJsonObject l = with_calls({ call(2), call(1) });
+        QJsonObject settings = l.value(QLatin1String("settings")).toObject();
+        settings.insert(QStringLiteral("theme.gradient"), QStringLiteral("linear"));
+        settings.insert(QStringLiteral("theme.gradient_angle"), 135);
+        settings.insert(QStringLiteral("theme.background_end"), QStringLiteral("#0D3B1C"));
+        settings.insert(QStringLiteral("theme.primary_end"), QStringLiteral("#2A5E10"));
+        settings.insert(QStringLiteral("theme.glass"), false);
+        settings.insert(QStringLiteral("theme.text_on_danger"), QStringLiteral("#1A0505"));
+        l.insert(QStringLiteral("settings"), settings);
+        after.apply_live(l, false);
+        for (const char *key : { "display.primary_color", "display.accent_color", "display.layout", "theme.primary" })
+            QCOMPARE(after.setting(QLatin1String(key)), before.setting(QLatin1String(key)));
+        QCOMPARE(after.services().size(), before.services().size());
+        QCOMPARE(after.recent_calls().size(), before.recent_calls().size());
+        QCOMPARE(after.setting(QStringLiteral("theme.gradient")).toString(), QStringLiteral("linear"));
+        QCOMPARE(before.setting(QStringLiteral("theme.gradient")).toString(), QStringLiteral("none")); // contract default
+        QCOMPARE(before.setting(QStringLiteral("theme.glass")).toBool(), true);
+    }
+
     void new_calls_announced_oldest_first_once()
     {
         state_store s;

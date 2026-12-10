@@ -6,11 +6,13 @@ import {
   contrast_pairs,
   css_background,
   css_primary,
+  css_style,
   glass_border,
   glass_fill,
   glass_highlight,
   is_light,
   mix,
+  number_color,
   over,
   pick_text,
   theme_from,
@@ -90,6 +92,23 @@ describe('look rules', () => {
     expect(css_primary(theme({ ...BNA_DARK, 'theme.gradient': 'radial' }))).toBe(
       'radial-gradient(circle farthest-corner, #3E7A17, #2A5E10)',
     );
+  });
+
+  it('gives the previews one style string with the gradient and the readable number', () => {
+    const style = css_style(theme(BNA_DARK), ['--p-cols:2', '']);
+    expect(style).toContain('--p-bg-fill:linear-gradient(135deg, #06210F, #0D3B1C)');
+    expect(style).toContain('--p-primary-fill:linear-gradient(135deg, #3E7A17, #2A5E10)');
+    expect(style).toContain('--p-on-danger:#1A0505');
+    expect(style.endsWith(';--p-cols:2')).toBe(true);
+    // The light green accent is readable on the dark page but not on the green primary.
+    expect(style).toContain('--p-number-on-bg:#8BD45E');
+    expect(style).toContain('--p-number-on-primary:#FFFFFF');
+    expect(css_style(theme(DEFAULT))).toContain('--p-bg-fill:#061E48');
+  });
+
+  it('uses the accent for a number only when it is readable on every colour of the surface', () => {
+    expect(number_color('#F2A900', ['#0B3D91'], '#FFFFFF')).toBe('#F2A900');
+    expect(number_color('#F2A900', ['#0B3D91', '#F2E600'], '#FFFFFF')).toBe('#FFFFFF');
   });
 
   it('falls back on missing or invalid values', () => {

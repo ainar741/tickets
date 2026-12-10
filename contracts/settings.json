@@ -1925,9 +1925,9 @@
         "ar": "الخط (الفرنسية، الإنجليزية)"
       },
       "description": {
-        "fr": "Vide = police du système.",
-        "en": "Empty = system font.",
-        "ar": "فارغ = خط النظام."
+        "fr": "Vide = IBM Plex Sans, incluse avec les applications.",
+        "en": "Empty = IBM Plex Sans, included with the apps.",
+        "ar": "فارغ = IBM Plex Sans، مضمّن مع التطبيقات."
       },
       "asset_kinds": [
         "font"
@@ -1954,9 +1954,9 @@
         "ar": "الخط (العربية)"
       },
       "description": {
-        "fr": "Doit contenir les glyphes arabes. Vide = police du système.",
-        "en": "Must contain Arabic glyphs. Empty = system font.",
-        "ar": "يجب أن يحتوي على الحروف العربية. فارغ = خط النظام."
+        "fr": "Doit contenir les glyphes arabes. Vide = IBM Plex Sans Arabic, incluse avec les applications.",
+        "en": "Must contain Arabic glyphs. Empty = IBM Plex Sans Arabic, included with the apps.",
+        "ar": "يجب أن يحتوي على الحروف العربية. فارغ = IBM Plex Sans Arabic، مضمّن مع التطبيقات."
       },
       "asset_kinds": [
         "font"
@@ -2185,6 +2185,201 @@
         "fr": "Erreur, hors ligne",
         "en": "Error, offline",
         "ar": "خطأ، غير متصل"
+      }
+    },
+    {
+      "key": "theme.gradient",
+      "type": "enum",
+      "default": "none",
+      "scopes": [
+        "global",
+        "branch"
+      ],
+      "audience": [
+        "dashboard",
+        "display",
+        "kiosk",
+        "counter"
+      ],
+      "group": "theme",
+      "edit_role": "superadmin",
+      "label": {
+        "fr": "Dégradé",
+        "en": "Gradient",
+        "ar": "التدرج اللوني"
+      },
+      "description": {
+        "fr": "Remplissage des fonds et des surfaces principales.",
+        "en": "How backgrounds and primary surfaces are filled.",
+        "ar": "طريقة ملء الخلفيات والأسطح الرئيسية."
+      },
+      "options": [
+        {
+          "value": "none",
+          "label": {
+            "fr": "Aucun",
+            "en": "None",
+            "ar": "بدون"
+          }
+        },
+        {
+          "value": "linear",
+          "label": {
+            "fr": "Linéaire",
+            "en": "Linear",
+            "ar": "خطي"
+          }
+        },
+        {
+          "value": "radial",
+          "label": {
+            "fr": "Radial",
+            "en": "Radial",
+            "ar": "دائري"
+          }
+        }
+      ]
+    },
+    {
+      "key": "theme.gradient_angle",
+      "type": "integer",
+      "default": 135,
+      "min": 0,
+      "max": 359,
+      "scopes": [
+        "global",
+        "branch"
+      ],
+      "audience": [
+        "dashboard",
+        "display",
+        "kiosk",
+        "counter"
+      ],
+      "group": "theme",
+      "edit_role": "superadmin",
+      "label": {
+        "fr": "Angle du dégradé (°)",
+        "en": "Gradient angle (°)",
+        "ar": "زاوية التدرج (°)"
+      },
+      "description": {
+        "fr": "0 = vers le haut, 90 = vers la droite.",
+        "en": "0 = towards the top, 90 = towards the right.",
+        "ar": "0 = نحو الأعلى، 90 = نحو اليمين."
+      },
+      "depends_on": {
+        "key": "theme.gradient",
+        "values": [
+          "linear"
+        ]
+      }
+    },
+    {
+      "key": "theme.background_end",
+      "type": "color",
+      "default": "#061E48",
+      "scopes": [
+        "global",
+        "branch"
+      ],
+      "audience": [
+        "dashboard",
+        "display",
+        "kiosk",
+        "counter"
+      ],
+      "group": "theme",
+      "edit_role": "superadmin",
+      "label": {
+        "fr": "Fond : seconde couleur",
+        "en": "Background: second colour",
+        "ar": "الخلفية: اللون الثاني"
+      },
+      "depends_on": {
+        "key": "theme.gradient",
+        "values": [
+          "linear",
+          "radial"
+        ]
+      }
+    },
+    {
+      "key": "theme.primary_end",
+      "type": "color",
+      "default": "#0B3D91",
+      "scopes": [
+        "global",
+        "branch"
+      ],
+      "audience": [
+        "dashboard",
+        "display",
+        "kiosk",
+        "counter"
+      ],
+      "group": "theme",
+      "edit_role": "superadmin",
+      "label": {
+        "fr": "Couleur principale : seconde couleur",
+        "en": "Primary: second colour",
+        "ar": "اللون الرئيسي: اللون الثاني"
+      },
+      "depends_on": {
+        "key": "theme.gradient",
+        "values": [
+          "linear",
+          "radial"
+        ]
+      }
+    },
+    {
+      "key": "theme.glass",
+      "type": "boolean",
+      "default": true,
+      "scopes": [
+        "global",
+        "branch"
+      ],
+      "audience": [
+        "dashboard",
+        "display",
+        "kiosk",
+        "counter"
+      ],
+      "group": "theme",
+      "edit_role": "superadmin",
+      "label": {
+        "fr": "Cartes en verre",
+        "en": "Glass cards",
+        "ar": "بطاقات زجاجية"
+      },
+      "description": {
+        "fr": "Cartes translucides (activé) ou surfaces pleines (désactivé).",
+        "en": "Translucent cards (on) or solid surfaces (off).",
+        "ar": "بطاقات شفافة (مفعّل) أو أسطح مصمتة (معطّل)."
+      }
+    },
+    {
+      "key": "theme.text_on_danger",
+      "type": "color",
+      "default": "#FFFFFF",
+      "scopes": [
+        "global",
+        "branch"
+      ],
+      "audience": [
+        "dashboard",
+        "display",
+        "kiosk",
+        "counter"
+      ],
+      "group": "theme",
+      "edit_role": "superadmin",
+      "label": {
+        "fr": "Texte sur couleur d'alerte",
+        "en": "Text on danger colour",
+        "ar": "النص على لون التنبيه"
       }
     },
     {

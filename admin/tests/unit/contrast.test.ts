@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { CONTRAST_PAIRS, contrast_ratio, contrast_warnings, format_ratio, luminance, MIN_RATIO } from '../../src/lib/branding/contrast';
+import { CONTRAST_PAIRS, contrast_ratio, contrast_warnings, format_ratio, LARGE_RATIO, luminance, MIN_RATIO } from '../../src/lib/branding/contrast';
 
 const ALL = ['dashboard', 'display', 'kiosk', 'counter'];
 const defs = new Map(
-  ['theme.text', 'theme.background', 'theme.surface', 'theme.text_on_primary', 'theme.primary', 'theme.text_on_accent', 'theme.accent'].map((k) => [k, { audience: ALL }]),
+  [
+    'theme.text', 'theme.background', 'theme.background_end', 'theme.surface', 'theme.text_on_primary', 'theme.primary',
+    'theme.primary_end', 'theme.text_on_accent', 'theme.accent', 'theme.text_on_danger', 'theme.danger',
+  ].map((k) => [k, { audience: ALL }]),
 ) as never;
 
 /** The contract defaults: every pair is readable. */
@@ -15,6 +18,11 @@ const DEFAULTS: Record<string, string> = {
   'theme.text': '#FFFFFF',
   'theme.text_on_primary': '#FFFFFF',
   'theme.text_on_accent': '#1A1A1A',
+  'theme.text_on_danger': '#FFFFFF',
+  'theme.danger': '#E53935',
+  'theme.gradient': 'none',
+  'theme.background_end': '#061E48',
+  'theme.primary_end': '#0B3D91',
 };
 
 describe('luminance and contrast_ratio (WCAG 2.1)', () => {
@@ -55,25 +63,46 @@ describe('contrast_warnings', () => {
     expect(contrast_warnings(at({}), defs)).toEqual([]);
   });
 
-  it('checks the four pairs of R12', () => {
-    expect(CONTRAST_PAIRS.map((p) => p.join('/'))).toEqual([
-      'theme.text/theme.background',
-      'theme.text/theme.surface',
-      'theme.text_on_primary/theme.primary',
-      'theme.text_on_accent/theme.accent',
+  it('checks the pairs of look-rendering §4, large text at 3:1', () => {
+    expect(CONTRAST_PAIRS.map((p) => `${p.fg}/${p.bg} ${p.min}${p.gradient ? ' gradient' : ''}`)).toEqual([
+      'theme.text/theme.background 4.5',
+      'theme.text/theme.background_end 4.5 gradient',
+      'theme.text/theme.surface 4.5',
+      'theme.text_on_primary/theme.primary 3',
+      'theme.text_on_primary/theme.primary_end 3 gradient',
+      'theme.text_on_accent/theme.accent 4.5',
+      'theme.text_on_danger/theme.danger 3',
     ]);
+  });
+
+  it('checks the second colours only while a gradient is on', () => {
+    const dark_end = { 'theme.background_end': '#F2F2F2', 'theme.primary_end': '#FFFFFF' };
+    expect(contrast_warnings(at(dark_end), defs)).toEqual([]);
+    for (const gradient of ['linear', 'radial']) {
+      const w = contrast_warnings(at({ ...dark_end, 'theme.gradient': gradient }), defs);
+      expect(w.map((x) => `${x.fg}/${x.bg}`)).toEqual(['theme.text/theme.background_end', 'theme.text_on_primary/theme.primary_end']);
+    }
+  });
+
+  it('lets text on primary and danger surfaces pass at 3:1, being always large', () => {
+    // White on a bank green: 4.14:1, fine for large text.
+    expect(contrast_warnings(at({ 'theme.primary': '#4C8C1E' }), defs)).toEqual([]);
+    const w = contrast_warnings(at({ 'theme.danger': '#F47C80' }), defs);
+    expect(w).toMatchObject([{ fg: 'theme.text_on_danger', bg: 'theme.danger', min: LARGE_RATIO }]);
+    expect(w[0]!.ratio).toBeLessThan(LARGE_RATIO);
   });
 
   it('names the pair, the ratio and the screens, not the dashboard', () => {
     const w = contrast_warnings(at({ 'theme.text_on_primary': '#1A4CA0' }), defs);
     expect(w).toHaveLength(1);
-    expect(w[0]).toMatchObject({ fg: 'theme.text_on_primary', bg: 'theme.primary', screens: ['display', 'kiosk', 'counter'] });
-    expect(w[0]!.ratio).toBeLessThan(MIN_RATIO);
+    expect(w[0]).toMatchObject({ fg: 'theme.text_on_primary', bg: 'theme.primary', min: LARGE_RATIO, screens: ['display', 'kiosk', 'counter'] });
+    expect(w[0]!.ratio).toBeLessThan(LARGE_RATIO);
   });
 
   it('flags one text colour against both backgrounds it is drawn on', () => {
     const w = contrast_warnings(at({ 'theme.text': '#0E2F66' }), defs);
     expect(w.map((x) => x.bg)).toEqual(['theme.background', 'theme.surface']);
+    expect(w.every((x) => x.min === MIN_RATIO)).toBe(true);
   });
 
   it('keeps only the screens both colours are used on', () => {

@@ -24,3 +24,18 @@ routes and what the clients rely on.
   contract). A user without a password could never log in.
 - **Statistics metric names:** the contract lists `avg_wait_sec` and `avg_service_sec`; Go
   also accepts the older `avgWaitSec` and `avgServiceSec`.
+
+## Waiting for jiro
+
+- **Theme gradient and glass keys (004, `specs/004-look-refresh`).** Six settings added
+  after `theme.danger` in `settings.json`: `theme.gradient` (enum `none | linear | radial`),
+  `theme.gradient_angle` (integer 0–359), `theme.background_end`, `theme.primary_end`,
+  `theme.glass` (boolean) and `theme.text_on_danger` (colours). All `edit_role: superadmin`,
+  scopes global and branch, sent to every client. They use existing types only, so the Go
+  API needs no code change: `go generate ./internal/catalog` copies the catalog, and the
+  validation (range, options, colour format) and `/live` already work with it. The
+  `brand.font_latin` and `brand.font_arabic` descriptions now name the bundled IBM Plex
+  default. Old apps ignore the new keys.
+- **`settings.schema.json` key pattern** still allows only camelCase
+  (`^[a-z][a-zA-Z]*(\.[a-z][a-zA-Z]*)+$`), so every snake_case key fails a strict check.
+  It should read `^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$`.
