@@ -1,6 +1,6 @@
 // SC-007: for every role, the menu and every page of routes-and-roles.md follow permissions.ts.
 // Later stories extend this file with their action buttons.
-import { can, can_edit_asset_kind, can_edit_setting, can_open, menu_for } from '../../src/lib/auth/permissions';
+import { can, can_edit_asset_kind, can_edit_setting, can_open, menu_for, visible_setting } from '../../src/lib/auth/permissions';
 import { expect, login_as, MOCK, test, USERS, type username, api_of } from './fixtures';
 
 const ROUTES = [
@@ -45,21 +45,17 @@ for (const username of ['viewer', 'manager', 'admin', 'super'] as username[]) {
     if (can(role, 'settings.edit')) await expect(policy, `${role} settings edit`).toBeEnabled();
     else await expect(policy, `${role} settings edit`).toBeDisabled();
     await expect(page.getByTestId('settings-save'), `${role} settings save`).toHaveCount(can(role, 'settings.edit') ? 1 : 0);
+    // 004 US4: the look is not shown below the superadmin; its address is not allowed.
     await page.goto('settings/brand?branch=1');
-    await expect(page.getByTestId('settings-form')).toBeVisible();
-    const brand_name = page.locator('[name="brand.name.fr"]');
-    if (can_edit_setting(role, { edit_role: 'superadmin' })) await expect(brand_name, `${role} brand`).toBeEnabled();
-    else await expect(brand_name, `${role} brand`).toBeDisabled();
+    if (visible_setting(role, { edit_role: 'superadmin' })) await expect(page.locator('[name="brand.name.fr"]'), `${role} brand`).toBeEnabled();
+    else await expect(page.getByTestId('not-allowed'), `${role} brand`).toBeVisible();
 
-    // US5: the look is read only below superadmin; the library offers the kinds the role may change.
+    // US5: the look is the superadmin's (004 US4); the library offers the kinds the role may change.
     if (can_open(role, '/branding')) {
       await page.goto('branding?branch=1');
-      await expect(page.getByTestId('settings-form')).toBeVisible();
-      const primary = page.locator('[name="theme.primary"]');
-      if (can_edit_setting(role, { edit_role: 'superadmin' })) await expect(primary, `${role} theme`).toBeEnabled();
-      else await expect(primary, `${role} theme`).toBeDisabled();
-      await expect(page.getByTestId('branding-readonly'), `${role} branding note`).toHaveCount(can(role, 'branding.edit') ? 0 : 1);
-
+      await expect(page.locator('[name="theme.primary"]'), `${role} theme`).toBeEnabled();
+    }
+    if (can_open(role, '/branding/library')) {
       const { items: defs } = await (await api_of(page).get('/settings/schema')).json();
       await page.goto('branding/library?branch=1');
       await expect(page.locator('[data-kind=logo]')).toBeVisible();
@@ -94,7 +90,7 @@ for (const username of ['viewer', 'manager', 'admin', 'super'] as username[]) {
       else await expect(qr, `${role} ticket edit`).toBeDisabled();
       const logo = page.locator('[name="ticket.logo"]');
       if (can_edit_setting(role, { edit_role: 'superadmin' })) await expect(logo, `${role} ticket logo`).toBeEnabled();
-      else await expect(logo, `${role} ticket logo`).toBeDisabled();
+      else await expect(logo, `${role} ticket logo`).toHaveCount(0);
     }
 
     // US8: managers and above manage the TVs, the ads and the playlists.
@@ -134,12 +130,11 @@ for (const username of ['viewer', 'manager', 'admin', 'super'] as username[]) {
     }
 
     // US12: bank admins and above export and import the client profile; below superadmin a
-    // file that changes the bank's look is refused, and the page says so up front (CR-6).
+    // file that changes the bank's look is refused (CR-6).
     if (can_open(role, '/profile')) {
       await page.goto('profile');
       await expect(page.getByTestId('profile-export'), `${role} profile export`).toHaveCount(can(role, 'profile.export') ? 1 : 0);
       await expect(page.locator('input[name=profile-file]'), `${role} profile import`).toHaveCount(can(role, 'profile.import') ? 1 : 0);
-      await expect(page.getByTestId('profile-look-note'), `${role} profile look`).toHaveCount(can_edit_setting(role, { edit_role: 'superadmin' }) ? 0 : 1);
     }
 
     // US2: cancel and reset on the live view.

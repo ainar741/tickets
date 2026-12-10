@@ -56,7 +56,9 @@ export const ROUTES: readonly route_def[] = [
   { path: '/live', label: 'nav.live', roles: STAFF, menu: true, branch_scoped: true },
   { path: '/setup', label: 'nav.setup', roles: ADMINS, menu: true, branch_scoped: true },
   { path: '/settings', label: 'nav.settings', roles: STAFF, menu: true, branch_scoped: true },
-  { path: '/branding', label: 'nav.branding', roles: ADMINS, menu: true, branch_scoped: true },
+  { path: '/branding', label: 'nav.branding', roles: SUPER, menu: true, branch_scoped: true },
+  // The library under the look: bank admins upload service icons and voice packs there (004 US4).
+  { path: '/branding/library', label: 'nav.library', roles: ADMINS, menu: true, branch_scoped: true },
   { path: '/texts', label: 'nav.texts', roles: STAFF, menu: true, branch_scoped: true },
   { path: '/kiosk', label: 'nav.kiosk', roles: ADMINS, menu: true, branch_scoped: true },
   { path: '/ticket', label: 'nav.ticket', roles: ADMINS, menu: true, branch_scoped: true },
@@ -73,10 +75,12 @@ export const ROUTES: readonly route_def[] = [
 
 export const PUBLIC_ROUTES = ['/login'] as const;
 
-/** The page definition that owns a path (`/setup/users` → `/setup`), or undefined. */
+/** The page definition that owns a path (`/setup/users` → `/setup`; the longest wins), or undefined. */
 export function route_of(path: string): route_def | undefined {
   const p = path.length > 1 ? path.replace(/\/+$/, '') : path;
-  return ROUTES.find((r) => p === r.path || p.startsWith(r.path + '/'));
+  let best: route_def | undefined;
+  for (const r of ROUTES) if ((p === r.path || p.startsWith(r.path + '/')) && (!best || r.path.length > best.path.length)) best = r;
+  return best;
 }
 
 /**
@@ -101,6 +105,18 @@ export function rank_at_least(role: role, min: role): boolean {
 /** CR-6: may this role set or clear this setting? (`edit_role` absent = bank_admin) */
 export function can_edit_setting(role: role | null | undefined, def: Pick<setting_definition, 'edit_role'>): boolean {
   return !!role && can(role, 'settings.edit') && rank_at_least(role, def.edit_role ?? 'bank_admin');
+}
+
+/**
+ * Is this setting shown to this role at all (004 data-model §4, FR-040)? A role that edits
+ * settings sees only what it may edit; the read-only roles see what a bank admin sees. What only
+ * the superadmin may change (the bank's look) is never shown below the superadmin.
+ */
+export function visible_setting(role: role | null | undefined, def: Pick<setting_definition, 'edit_role'>): boolean {
+  if (!role) return false;
+  if (role === 'superadmin') return true;
+  if (can(role, 'settings.edit')) return can_edit_setting(role, def);
+  return RANK[def.edit_role ?? 'bank_admin'] <= RANK.bank_admin;
 }
 
 /**

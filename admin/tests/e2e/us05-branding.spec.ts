@@ -1,6 +1,6 @@
 // US5 independent test: as `super`, upload a logo and a font, set the name and two colours, see
 // the previews follow before saving, and a connected TV receives the change within 2 seconds
-// (SC-006); as `admin`, the same page is read only. Plus the acceptance scenarios: a font as a
+// (SC-006); as `admin`, the page is not allowed (004 US4). Plus the acceptance scenarios: a font as a
 // logo is refused, low contrast warns without blocking, the library says where each file is
 // used, a used file cannot be deleted, a branch-level background changes only that branch, and
 // bank admins may upload only service icons and voice packs (AS8).
@@ -38,7 +38,6 @@ test.describe('US5 branding', () => {
     try {
       await login_as(page, 'super', 'branding?branch=1');
       await expect(page.getByTestId('settings-form')).toBeVisible();
-      await expect(page.getByTestId('branding-readonly')).toHaveCount(0);
 
       // A logo, uploaded from the branding page; a font is refused as a logo.
       await page.getByTestId('branding-upload').locator('summary').click();
@@ -162,20 +161,14 @@ test.describe('US5 branding', () => {
     }
   });
 
-  test('a bank admin sees the look read only and may upload only icons and voice packs', async ({ page }) => {
+  test('a bank admin has no look page and may upload only icons and voice packs', async ({ page }) => {
     await login_as(page, 'admin', 'branding?branch=1');
-    await expect(page.getByTestId('settings-form')).toBeVisible();
-    await expect(page.getByTestId('branding-readonly')).toBeVisible();
-    const form = page.getByTestId('settings-form');
-    await expect(form.locator('input, select, textarea').first()).toBeVisible();
-    await expect(form.locator('input:enabled, select:enabled, textarea:enabled')).toHaveCount(0);
-    await expect(page.getByTestId('settings-save')).toHaveCount(0);
-    await expect(page.getByTestId('branding-upload')).toHaveCount(0);
-    await expect(page.getByTestId('tv-preview')).toBeVisible();
-    await expect(page.getByTestId('kiosk-preview')).toBeVisible();
-    await expect(page.getByTestId('ticket-preview')).toBeVisible();
+    await expect(page.getByTestId('not-allowed')).toBeVisible();
+    await expect(page.locator('nav [data-route="/branding"]')).toHaveCount(0);
 
-    await page.getByRole('link', { name: 'Bibliothèque de fichiers' }).click();
+    await page.locator('nav [data-route="/branding/library"]').click();
+    await expect(page.getByRole('heading', { name: 'Fichiers' })).toBeVisible();
+    await expect(page.locator('nav.tabs')).toHaveCount(0);
     await expect(page.getByTestId('asset-uploader')).toBeVisible();
     const kinds = await page.locator('select[name=upload-kind] option').evaluateAll((os) => os.map((o) => (o as HTMLOptionElement).value));
     expect(kinds).toEqual(['icon', 'voicePack']);

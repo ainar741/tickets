@@ -6,7 +6,7 @@
   import { onDestroy } from 'svelte';
   import { api, call } from '$lib/api/client';
   import type { setting_definition } from '$lib/api/types';
-  import { can, rank_at_least } from '$lib/auth/permissions';
+  import { can } from '$lib/auth/permissions';
   import { session } from '$lib/auth/session.svelte';
   import { issue_message } from '$lib/i18n/errors';
   import { i18n, localized, t } from '$lib/i18n/index.svelte';
@@ -32,8 +32,6 @@
   import { toasts } from '$lib/ui/toast.svelte';
 
   const role = $derived(session.user?.role);
-  /** A bank admin may import a file only if it leaves the bank's look as it is. */
-  const look_is_vendors = $derived(!!role && !rank_at_least(role, 'superadmin'));
   const collator = $derived(new Intl.Collator(i18n.lang, { sensitivity: 'base', numeric: true }));
   const count = (n: number) => new Intl.NumberFormat(i18n.lang).format(n);
 
@@ -147,7 +145,6 @@
 <section class="card block" aria-labelledby="import-title" data-testid="profile-import" data-state={imp.state}>
   <h2 id="import-title">{t('profile.import.title')}</h2>
   <p class="muted">{t('profile.import.body')}</p>
-  {#if look_is_vendors}<p class="muted note" data-testid="profile-look-note">{t('profile.import.look_note')}</p>{/if}
 
   {#if can(role, 'profile.import')}
     <div class="pick">
@@ -248,10 +245,6 @@
   .block h2 {
     margin-block: 0 0.4rem;
     font-size: 1.15rem;
-  }
-  .note {
-    border-inline-start: 3px solid var(--border);
-    padding-inline-start: 0.6rem;
   }
   .pick {
     display: flex;

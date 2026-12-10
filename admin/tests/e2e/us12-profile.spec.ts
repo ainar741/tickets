@@ -66,7 +66,6 @@ test.describe('US12 client profile', () => {
 
     // AS6: a bank admin may not change the look; nothing is applied.
     await open_profile(page, 'admin');
-    await expect(page.getByTestId('profile-look-note')).toBeVisible();
     await choose(page, file);
     await expect(import_block(page)).toHaveAttribute('data-state', 'failed');
     await expect(page.getByTestId('profile-error')).toContainText('seul le fournisseur peut l’importer');
@@ -76,7 +75,6 @@ test.describe('US12 client profile', () => {
 
     // AS2: the vendor sees the changes grouped by kind; nothing has changed yet.
     await open_profile(page, 'super');
-    await expect(page.getByTestId('profile-look-note')).toHaveCount(0);
     await choose(page, file);
     await expect(import_block(page)).toHaveAttribute('data-state', 'ready');
     const groups = page.getByTestId('profile-group');

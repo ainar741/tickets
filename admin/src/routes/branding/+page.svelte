@@ -1,13 +1,13 @@
 <script lang="ts">
   // The bank's look (US5, FR-022..FR-025): name, logos, background, fonts and palette through
   // the settings form, at bank or branch level; previews of the TV, the kiosk and the ticket
-  // that follow unsaved edits; contrast warnings. The look is the vendor's (CR-6): bank admins
-  // see every value and preview, read only.
+  // that follow unsaved edits; contrast warnings. The look is the vendor's (CR-6): only the
+  // superadmin opens this page (004 US4).
   import { goto } from '$app/navigation';
   import { base } from '$app/paths';
   import { page } from '$app/state';
   import type { asset_kind } from '$lib/api/types';
-  import { can_edit_asset_kind, can_edit_setting } from '$lib/auth/permissions';
+  import { can_edit_asset_kind } from '$lib/auth/permissions';
   import { session } from '$lib/auth/session.svelte';
   import AssetUploader from '$lib/branding/AssetUploader.svelte';
   import { contrast_warnings, format_ratio } from '$lib/branding/contrast';
@@ -35,7 +35,6 @@
   const branch_id = $derived(session.selected_branch_id);
   const definitions = $derived(form.definitions.filter((d) => LOOK_GROUPS.includes(d.group)));
   const scopes = $derived((['global', 'branch'] as scope_t[]).filter((s) => definitions.some((d) => d.scopes.includes(s))));
-  const read_only = $derived(form.loaded && definitions.length > 0 && !definitions.some((d) => can_edit_setting(role, d)));
   const upload_kinds = $derived(LOOK_KINDS.filter((k) => can_edit_asset_kind(role, k, form.definitions)));
 
   const target = $derived.by(() => {
@@ -73,9 +72,6 @@
 {:else}
   <div class="layout">
     <section class="edit">
-      {#if read_only}
-        <p class="note" data-testid="branding-readonly">{t('branding.read_only')}</p>
-      {/if}
       <ScopePicker {scope} service_id={null} {scopes} branch={session.selected_branch} services={[]} disabled={form.dirty || form.saving} onchange={(s) => pick(s)} />
 
       {#if warnings.length}
@@ -145,13 +141,6 @@
   .small {
     margin: 0;
     font-size: 0.85rem;
-  }
-  .note {
-    background: var(--surface-2);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    padding-block: 0.5rem;
-    padding-inline: 0.75rem;
   }
   .warnings {
     border: 1px solid var(--warning);

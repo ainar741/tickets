@@ -7,6 +7,7 @@
   import { page } from '$app/state';
   import { api, call } from '$lib/api/client';
   import type { asset, service } from '$lib/api/types';
+  import { visible_setting } from '$lib/auth/permissions';
   import { id_of, session } from '$lib/auth/session.svelte';
   import { t } from '$lib/i18n/index.svelte';
   import { branch_store } from '$lib/live/branch_store.svelte';
@@ -17,6 +18,7 @@
   import SettingsForm from '$lib/settings/SettingsForm.svelte';
   import { say } from '$lib/setup/text';
   import Button from '$lib/ui/Button.svelte';
+  import NotAllowed from '$lib/ui/NotAllowed.svelte';
 
   const form = new form_state();
 
@@ -26,7 +28,9 @@
   const service_id = $derived(scope === 'service' ? id_of(params.get('service')) : null);
   const branch_id = $derived(session.selected_branch_id);
 
-  const definitions = $derived(form.definitions.filter((d) => d.group === group));
+  const in_group = $derived(form.definitions.filter((d) => d.group === group));
+  // Only what this role may see (004 US4); a group with nothing for it is not allowed.
+  const definitions = $derived(in_group.filter((d) => visible_setting(session.user?.role, d)));
   const scopes = $derived(SCOPES.filter((s) => definitions.some((d) => d.scopes.includes(s))));
   const needs_assets = $derived(definitions.some((d) => d.type === 'asset'));
   const needs_services = $derived(scopes.includes('service'));
@@ -84,6 +88,9 @@
   const list_href = $derived(`${base}/settings${branch_id ? `?branch=${encodeURIComponent(branch_id)}` : ''}`);
 </script>
 
+{#if form.loaded && in_group.length > 0 && definitions.length === 0}
+  <NotAllowed />
+{:else}
 <p class="crumbs"><a href={list_href}>{t('nav.settings')}</a></p>
 <h1>{group_title(group)}</h1>
 
@@ -102,6 +109,7 @@
   {:else}
     <p class="muted">{t('common.loading')}</p>
   {/if}
+{/if}
 {/if}
 
 <style>

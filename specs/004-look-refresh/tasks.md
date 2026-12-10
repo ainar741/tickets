@@ -109,17 +109,18 @@ description: "Tasks for epic 004: look refresh"
 
 **Independent Test**: spec.md US4. As `admin`: no Look entry, no brand or theme group, no locked row anywhere. As `super`: everything. As `viewer`: read-only real data.
 
-- [ ] T019 [P] [US4] Add unit tests in `admin/tests/unit/permissions.test.ts` for `visible_setting(role, def)`, for each role and each `edit_role` (data-model.md §4). Also test that `menu_for('bank_admin')` has no `/branding` and that `can_open('bank_admin', '/branding')` is false.
+- [X] T019 [P] [US4] Add unit tests in `admin/tests/unit/permissions.test.ts` for `visible_setting(role, def)`, for each role and each `edit_role` (data-model.md §4). Also test that `menu_for('bank_admin')` has no `/branding` and that `can_open('bank_admin', '/branding')` is false.
   - In `admin/tests/unit/groups.test.ts`: `groups_of(defs, role)` drops the brand and theme groups below superadmin.
-- [ ] T020 [US4] Add `visible_setting` to `admin/src/lib/auth/permissions.ts`, and make the `/branding` route `roles: ['superadmin']`.
-- [ ] T021 [US4] `admin/src/lib/settings/groups.ts`: `groups_of(defs, role)` keeps only groups with a visible setting. Use it in `admin/src/routes/settings/+page.svelte` and in `settings/[group]` (a hidden group's address shows the not-allowed card).
-- [ ] T022 [US4] In `admin/src/lib/settings/SettingsForm.svelte` and `SettingRow.svelte`, filter the rows through `visible_setting`.
+- [X] T020 [US4] Add `visible_setting` to `admin/src/lib/auth/permissions.ts`, and make the `/branding` route `roles: ['superadmin']`.
+- [X] T021 [US4] `admin/src/lib/settings/groups.ts`: `groups_of(defs, role)` keeps only groups with a visible setting. Use it in `admin/src/routes/settings/+page.svelte` and in `settings/[group]` (a hidden group's address shows the not-allowed card).
+- [X] T022 [US4] In `admin/src/lib/settings/SettingsForm.svelte` and `SettingRow.svelte`, filter the rows through `visible_setting`.
   - Remove the "🔒 Superadmin only" badge and its keys in `admin/src/lib/i18n/{en,fr,ar}.json`.
   - Keep the read-only banner for roles without `settings.edit`.
-- [ ] T023 [P] [US4] In `admin/src/routes/displays/+page.svelte` and `admin/src/lib/displays/overrides.ts`, hide override rows the role can't edit, instead of locking them.
-- [ ] T024 [P] [US4] In `admin/src/routes/profile/+page.svelte`, show the look part of an import (and `profile.import.look_note`) only to the superadmin. Check that the Ticket page no longer shows the `ticket.logo` row to a bank admin while its preview still shows the logo.
-- [ ] T025 [US4] Add `admin/tests/e2e/role-visibility.spec.ts`, signed in as `admin`, `viewer` and `super` (SC-002): count zero lock badges, no Look menu entry, no brand or theme card, and `/branding` shows not-allowed.
-- [ ] T026 [US4] Run the US4 Independent Test, the admin unit and e2e suites, and `build:check`; mark T019–T026 and commit US4.
+- [X] T023 [P] [US4] In `admin/src/routes/displays/+page.svelte` and `admin/src/lib/displays/overrides.ts`, hide override rows the role can't edit, instead of locking them.
+- [X] T024 [P] [US4] In `admin/src/routes/profile/+page.svelte`, show the look part of an import (and `profile.import.look_note`) only to the superadmin. Check that the Ticket page no longer shows the `ticket.logo` row to a bank admin while its preview still shows the logo.
+- [X] T025 [US4] Add `admin/tests/e2e/role-visibility.spec.ts`, signed in as `admin`, `viewer` and `super` (SC-002): count zero lock badges, no Look menu entry, no brand or theme card, and `/branding` shows not-allowed.
+- [X] T026 [US4] Run the US4 Independent Test, the admin unit and e2e suites, and `build:check`; mark T019–T026 and commit US4.
+  - Done: the file library stays open to bank admins (their only place to upload service icons and voice packs), as its own menu entry "Files" (`/branding/library`, no Look tab below the superadmin); `route_of` now picks the longest matching route. The profile page's "only the vendor can import the look" note was itself a lock mark (FR-040) and is gone; such a file still fails with its own error. The Look page's read-only mode is gone with its last user. Admin unit 402, e2e 84, initial JS 83.6 kB.
 
 **Checkpoint**: The admin shows each role only what it can use.
 

@@ -4,11 +4,12 @@
   import '../app.css';
   import { base } from '$app/paths';
   import { page } from '$app/state';
-  import { menu_for } from '$lib/auth/permissions';
+  import { menu_for, route_of } from '$lib/auth/permissions';
   import { session, sign_out } from '$lib/auth/session.svelte';
   import { i18n, t } from '$lib/i18n/index.svelte';
   import { server_clock } from '$lib/time/server_clock';
   import { format_time } from '$lib/time/format';
+  import NotAllowed from '$lib/ui/NotAllowed.svelte';
   import BranchSelector from '$lib/ui/BranchSelector.svelte';
   import LanguageSwitch from '$lib/ui/LanguageSwitch.svelte';
   import Toast from '$lib/ui/Toast.svelte';
@@ -51,7 +52,7 @@
       <ul>
         {#each menu as item (item.path)}
           {@const href = `${base}${START[item.path] ?? item.path}${item.branch_scoped ? branch_query : ''}`}
-          {@const active = path === item.path || path.startsWith(item.path + '/')}
+          {@const active = route_of(path)?.path === item.path}
           <li><a {href} data-route={item.path} class:active aria-current={active ? 'page' : undefined}>{t(item.label)}</a></li>
         {/each}
       </ul>
@@ -61,11 +62,7 @@
       {#if data.allowed}
         {@render children()}
       {:else}
-        <section class="card blocked" data-testid="not-allowed">
-          <h1>{t('not_allowed.title')}</h1>
-          <p>{t('not_allowed.body')}</p>
-          <a href="{base}/">{t('not_allowed.home')}</a>
-        </section>
+        <NotAllowed />
       {/if}
     </main>
 
@@ -148,8 +145,5 @@
     padding-block: 0.4rem;
     padding-inline: 1.25rem;
     font-size: 0.85rem;
-  }
-  .blocked {
-    max-inline-size: 36rem;
   }
 </style>

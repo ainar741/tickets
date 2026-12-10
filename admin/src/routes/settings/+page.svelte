@@ -1,5 +1,6 @@
 <script lang="ts">
-  // Settings (US4): the groups of settings.json, each with the settings it holds.
+  // Settings (US4): the groups of settings.json, each with the settings it holds. A role sees
+  // only the groups with a setting it may see (004 US4).
   import { base } from '$app/paths';
   import type { setting_definition } from '$lib/api/types';
   import { session } from '$lib/auth/session.svelte';
@@ -27,7 +28,7 @@
     void load();
   });
 
-  const groups = $derived(groups_of(defs));
+  const groups = $derived(groups_of(defs, session.user?.role ?? null));
   const query = $derived(session.selected_branch_id ? `?branch=${encodeURIComponent(session.selected_branch_id)}` : '');
 </script>
 

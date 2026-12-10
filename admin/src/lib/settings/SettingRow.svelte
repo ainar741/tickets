@@ -14,10 +14,9 @@
     /** The user may not change this setting (role, or the bank's look: CR-6). */
     readonly: boolean;
     /** Why it is read-only, when the page should say (superadmin-only settings). */
-    locked_reason?: string;
     assets: asset[];
   }
-  let { def, form, readonly, locked_reason, assets }: props = $props();
+  let { def, form, readonly, assets }: props = $props();
 
   const id = $derived(`set-${def.key.replace(/\./g, '-')}`);
   const Control = $derived(field_of(def));
@@ -41,7 +40,6 @@
     {/if}
     <span class="source" data-testid="setting-source" data-source={source}>{t(`settings.source.${source}`)}</span>
     {#if edited}<span class="pending" data-testid="setting-edited">{t('settings.unsaved')}</span>{/if}
-    {#if locked_reason}<span class="lock muted">🔒 {locked_reason}</span>{/if}
   </div>
   {#if help}<p class="help muted" id="{id}-help">{help}</p>{/if}
   <div class="control">
@@ -95,9 +93,6 @@
   .pending {
     border-color: var(--primary);
     color: var(--primary);
-  }
-  .lock {
-    font-size: 0.85rem;
   }
   .help {
     margin-block: 0.2rem 0.4rem;

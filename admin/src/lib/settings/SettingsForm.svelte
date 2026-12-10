@@ -1,10 +1,10 @@
 <script lang="ts">
   // A settings form built from definitions (research R8): one row per setting shown at this
   // level, the banner for settings someone else changed meanwhile (R9), save and cancel.
-  // Read-only without `settings.edit`, and per setting when its `edit_role` is above the user's
-  // (CR-6). A failed save keeps every edit.
+  // Read-only without `settings.edit`. A setting whose `edit_role` is above the user's is not
+  // shown at all (004 US4, `visible_setting`). A failed save keeps every edit.
   import type { asset, setting_definition } from '$lib/api/types';
-  import { can, can_edit_setting } from '$lib/auth/permissions';
+  import { can, can_edit_setting, visible_setting } from '$lib/auth/permissions';
   import { session } from '$lib/auth/session.svelte';
   import { localized, t } from '$lib/i18n/index.svelte';
   import { say } from '$lib/setup/text';
@@ -23,7 +23,7 @@
 
   const role = $derived(session.user?.role);
   const may_edit = $derived(can(role, 'settings.edit'));
-  const shown = $derived(definitions.filter((d) => form.visible(d)));
+  const shown = $derived(definitions.filter((d) => visible_setting(role, d) && form.visible(d)));
   const editable = $derived(shown.some((d) => can_edit_setting(role, d)));
   const conflicts = $derived(form.conflicts.map((k) => form.by_key.get(k)).filter((d): d is setting_definition => !!d));
   const pending = $derived(Object.keys(form.edits).length);
@@ -65,7 +65,7 @@
 
   {#each shown as def (def.key)}
     {@const field_editable = can_edit_setting(role, def)}
-    <SettingRow {def} {form} {assets} readonly={!field_editable || form.saving} locked_reason={may_edit && !field_editable ? t('settings.superadmin_only') : undefined} />
+    <SettingRow {def} {form} {assets} readonly={!field_editable || form.saving} />
   {/each}
 
   {#if may_edit && editable}

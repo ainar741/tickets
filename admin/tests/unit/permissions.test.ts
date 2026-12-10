@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { role, setting_definition } from '../../src/lib/api/types';
-import { ACTIONS, can, can_edit_asset_kind, can_edit_setting, can_open, menu_for, type action } from '../../src/lib/auth/permissions';
+import { ACTIONS, can, can_edit_asset_kind, can_edit_setting, can_open, menu_for, route_of, visible_setting, type action } from '../../src/lib/auth/permissions';
 
 const roles: role[] = ['viewer', 'branch_manager', 'bank_admin', 'superadmin'];
 
@@ -15,7 +15,7 @@ const PAGES: Record<string, [boolean, boolean, boolean, boolean]> = {
   '/setup/counters': [false, false, true, true],
   '/setup/users': [false, false, true, true],
   '/settings/missed_call': [true, true, true, true],
-  '/branding': [false, false, true, true],
+  '/branding': [false, false, false, true], // 004 US4: the look is the superadmin's
   '/branding/library': [false, false, true, true],
   '/texts': [true, true, true, true],
   '/kiosk': [false, false, true, true],
@@ -84,6 +84,20 @@ describe('pages', () => {
   it('a viewer menu has no editing section', () => {
     expect(menu_for('viewer').map((r) => r.path)).toEqual(['/live', '/settings', '/texts', '/stats']);
   });
+
+  it('a bank admin has the file library but not the look (004 US4)', () => {
+    const paths = menu_for('bank_admin').map((r) => r.path);
+    expect(paths).not.toContain('/branding');
+    expect(paths).toContain('/branding/library');
+    expect(can_open('bank_admin', '/branding')).toBe(false);
+    expect(menu_for('superadmin').map((r) => r.path)).toEqual(expect.arrayContaining(['/branding', '/branding/library']));
+  });
+
+  it('the longest route owns a path', () => {
+    expect(route_of('/branding/library/')?.path).toBe('/branding/library');
+    expect(route_of('/branding')?.path).toBe('/branding');
+    expect(route_of('/setup/users')?.path).toBe('/setup');
+  });
 });
 
 describe('actions', () => {
@@ -116,6 +130,26 @@ describe('field-level rights (CR-6)', () => {
     expect(can_edit_setting('bank_admin', def('kiosk.template'))).toBe(true);
     expect(can_edit_setting('branch_manager', def('kiosk.template'))).toBe(false);
     expect(can_edit_setting('viewer', def('missed_call.grace_minutes'))).toBe(false);
+  });
+
+  it('a role sees only the settings it may edit; read-only roles see what a bank admin edits (004 US4)', () => {
+    // data-model.md §4: role → [no edit_role, edit_role bank_admin, edit_role superadmin]
+    const table: Record<string, [boolean, boolean, boolean]> = {
+      superadmin: [true, true, true],
+      bank_admin: [true, true, false],
+      branch_manager: [true, true, false],
+      viewer: [true, true, false],
+      agent: [true, true, false],
+    };
+    for (const [role, expected] of Object.entries(table)) {
+      const got = [{}, { edit_role: 'bank_admin' as const }, { edit_role: 'superadmin' as const }].map((d) => visible_setting(role as never, d));
+      expect(got, role).toEqual(expected);
+    }
+    expect(visible_setting(null, {})).toBe(false);
+    for (const key of ['brand.name', 'theme.primary', 'theme.gradient', 'ticket.logo']) {
+      expect(visible_setting('bank_admin', def(key)), key).toBe(false);
+      expect(visible_setting('superadmin', def(key)), key).toBe(true);
+    }
   });
 
   it('asset kinds follow the settings that use them', () => {

@@ -150,11 +150,11 @@ test.describe('US7 kiosk and ticket', () => {
     expect((await effective(page, 1))['ticket.qr_content']).toBe('Q-{number}');
   });
 
-  test('the printed logo is read only for a bank admin, the rest editable', async ({ page }) => {
+  test('the printed logo is hidden from a bank admin, the rest editable', async ({ page }) => {
     await login_as(page, 'admin', 'ticket?branch=1');
     await expect(page.getByTestId('settings-form')).toBeVisible();
-    await expect(page.locator('select[name="ticket.logo"]')).toBeDisabled();
-    await expect(page.locator('[data-setting="ticket.logo"]')).toContainText('🔒');
+    await expect(page.locator('[data-setting="ticket.logo"]')).toHaveCount(0);
+    await expect(page.getByTestId('ticket-preview')).toBeVisible();
     for (const name of ['ticket.paper_width_mm', 'ticket.qr_content', 'ticket.header_text.fr', 'ticket.footer_text.fr', 'ticket.fields.qr']) {
       await expect(page.locator(`[name="${name}"]`), name).toBeEnabled();
     }

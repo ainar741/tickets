@@ -117,7 +117,8 @@
     open = true;
   }
 
-  const shown = $derived(visible_overrides(defs, overrides, branch_settings));
+  // Only the settings this role may change (004 US4): the bank's look stays with the superadmin.
+  const shown = $derived(visible_overrides(defs, overrides, branch_settings).filter((d) => can_override(role, d)));
   const groups = $derived(groups_of(shown));
 
   const without_errors_of = (key: string) => Object.fromEntries(Object.entries(errors).filter(([p]) => !(p === key || p.startsWith(key + '.'))));
@@ -281,7 +282,6 @@
           <div class="head">
             <label class="label" id="{id}-label" for={id}>{localized(def.label)}</label>
             <span class="chip" data-testid="override-source" data-own={own}>{own ? t('displays.own_value') : t('displays.same_as_branch')}</span>
-            {#if !editable}<span class="muted small">🔒 {t('settings.superadmin_only')}</span>{/if}
           </div>
           <Control
             {def}
