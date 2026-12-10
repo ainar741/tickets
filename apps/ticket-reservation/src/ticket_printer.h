@@ -18,6 +18,11 @@ namespace ticket_printer {
 // ticket.logo asset (null image: no logo block).
 QByteArray build(const QJsonObject &live, const QJsonObject &ticket, const QImage &logo = {});
 
+// Text in the printer's code page, WPC1252 (selected with ESC t 16): Latin-1
+// plus the 0x80-0x9F characters such as ’ € œ. A character the code page
+// lacks (Arabic, emoji) becomes one '?'.
+QByteArray cp1252(const QString &s);
+
 // Writes bytes to the printer device (or file). Returns false when it
 // can't be opened or written.
 bool send(const QString &device, const QByteArray &bytes);

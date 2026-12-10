@@ -444,11 +444,11 @@ characters in CP1252 print correctly.
 **Independent Test**: spec.md US6. Build the ISO, install it in a two-screen VM, reboot, and
 check that the new screen is on the kiosk screen.
 
-- [ ] T048 [P] [US6] Add a `app/tests/tst_ticket_printer.cpp` case: `’`, `€` and `œ` encode
+- [X] T048 [P] [US6] Add a `app/tests/tst_ticket_printer.cpp` case: `’`, `€` and `œ` encode
   to 0x92, 0x80 and 0x9C, and Arabic or other text outside CP1252 encodes to `?` (FR-055).
-- [ ] T049 [US6] Fix FR-055 in `app/src/ticket_printer.cpp` (R7): replace `latin1()` with a
+- [X] T049 [US6] Fix FR-055 in `app/src/ticket_printer.cpp` (R7): replace `latin1()` with a
   `cp1252()` encoder (Latin-1 plus the 0x80–0x9F table).
-- [ ] T050 [US6] Run `./build-qt-apps.sh` and check:
+- [X] T050 [US6] Run `./build-qt-apps.sh` and check:
   - every ctest passes in the container;
   - `ticket-reservation` links `libqt6quick6`;
   - `runtime-packages.txt` lists the Quick and Qml libraries.
@@ -462,6 +462,26 @@ check that the new screen is on the kiosk screen.
   - the fallback with a single screen and no screen manager.
 
   Then commit US6.
+
+**Notes from implementation**:
+- FR-055: `ticket_printer::cp1252()` replaces `toLatin1()`. It reads code points, so an
+  emoji is one `?`, not two, and the 0x80-0x9F holes (0x81, 0x8D, 0x8F, 0x90, 0x9D) take
+  nothing. The QR content stays UTF-8, as QR byte mode wants. Against the dev API, the
+  service "Retrait d’espèces" now prints `d\x92esp\xe8ces`; before, the `’` was a `?`.
+- T050 ran with Docker in place of podman, through a `podman` shim (`exec docker "$@"`) on
+  the PATH; the script itself is unchanged. In the Debian 13.8 container (Qt 6.8.2), the
+  6 kiosk suites and the 8 TV suites pass. `ticket-reservation` needs `libQt6Quick` and
+  `libQt6Qml`, and `runtime-packages.txt` lists `libqt6quick6`, `libqt6qml6`,
+  `libqt6qmlmodels6` and `libqt6qmlworkerscript6`. The kiosk QML imports only `QtQuick`
+  and `QtQuick.Layouts`, which `QT_PKGS` covers, so `build-iso.sh` needs no change.
+- Extra check in place of the VM: a plain `debian:13.8` container with only `QT_PKGS`
+  and `runtime-packages.txt` installed runs the built binary against the dev API. The
+  start page shows in fr and ar (mirrored), and a ticket is issued and printed, with no
+  missing QML module.
+- Deployment needs no change: `cage@.service` and `scripts/main.sh` still start
+  `/usr/local/bin/ticket-reservation`, which now shows the Qt Quick screen.
+- T051 is still open: this machine has no QEMU and no xorriso, so the ISO can't be built
+  and installed in a VM here. It needs a machine with both, or the branch hardware.
 
 ---
 

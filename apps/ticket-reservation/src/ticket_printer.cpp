@@ -19,13 +19,13 @@ QByteArray bold(bool on) { return QByteArray("\x1b\x45", 2) + char(on ? 1 : 0); 
 QByteArray size(int w, int h) { return QByteArray("\x1d\x21", 2) + char(((w - 1) << 4) | (h - 1)); }
 const QByteArray k_cut("\x1d\x56\x42\x03", 4);    // GS V B: feed 3 lines and cut
 
-QByteArray latin1(const QString &s)
-{
-    // The printer's code page has the French letters; anything else prints as '?'.
-    return s.toLatin1();
-}
+// WPC1252 at 0x80-0x9F (0 = no character there).
+const char16_t k_cp1252_high[32] = {
+    0x20AC, 0, 0x201A, 0x0192, 0x201E, 0x2026, 0x2020, 0x2021, 0x02C6, 0x2030, 0x0160, 0x2039, 0x0152, 0, 0x017D, 0,
+    0, 0x2018, 0x2019, 0x201C, 0x201D, 0x2022, 0x2013, 0x2014, 0x02DC, 0x2122, 0x0161, 0x203A, 0x0153, 0, 0x017E, 0x0178,
+};
 
-QByteArray line(const QString &s) { return latin1(s) + '\n'; }
+QByteArray line(const QString &s) { return cp1252(s) + '\n'; }
 
 QByteArray qr_code(const QByteArray &data)
 {
@@ -211,6 +211,27 @@ QByteArray build(const QJsonObject &live, const QJsonObject &ticket, const QImag
         }
     }
     return out + align(0) + k_cut;
+}
+
+QByteArray cp1252(const QString &s)
+{
+    QByteArray out;
+    out.reserve(s.size());
+    for (const char32_t c : s.toUcs4()) {
+        if (c < 0x80 || (c >= 0xA0 && c <= 0xFF)) {
+            out += char(c);
+            continue;
+        }
+        char b = '?';
+        for (int i = 0; i < 32; ++i) {
+            if (k_cp1252_high[i] != 0 && k_cp1252_high[i] == c) {
+                b = char(0x80 + i);
+                break;
+            }
+        }
+        out += b;
+    }
+    return out;
 }
 
 bool send(const QString &device, const QByteArray &bytes)

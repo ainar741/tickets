@@ -42,6 +42,40 @@ private slots:
         QVERIFY(!b.contains("Main branch"));
     }
 
+    void encodes_the_printers_code_page_data()
+    {
+        QTest::addColumn<QString>("text");
+        QTest::addColumn<QByteArray>("bytes");
+        QTest::newRow("ascii") << QStringLiteral("A007") << QByteArray("A007");
+        QTest::newRow("latin-1") << QStringLiteral("é à ç") << QByteArray("\xe9 \xe0 \xe7");
+        QTest::newRow("apostrophe") << QStringLiteral("l’agence") << QByteArray("l\x92" "agence");
+        QTest::newRow("euro, oe") << QStringLiteral("€œŒ") << QByteArray("\x80\x9c\x8c");
+        QTest::newRow("quotes, dashes, dots") << QStringLiteral("“”‘–—…") << QByteArray("\x93\x94\x91\x96\x97\x85");
+        QTest::newRow("arabic") << QStringLiteral("رقم") << QByteArray("???");
+        QTest::newRow("emoji is one character") << QStringLiteral("a😀b") << QByteArray("a?b");
+        // 0x81 is a hole in WPC1252: the C1 control U+0081 has no place there.
+        QTest::newRow("c1 control") << QString(QChar(0x81)) << QByteArray("?");
+    }
+
+    void encodes_the_printers_code_page()
+    {
+        QFETCH(QString, text);
+        QFETCH(QByteArray, bytes);
+        QCOMPARE(ticket_printer::cp1252(text), bytes);
+    }
+
+    void prints_the_typographic_apostrophe()
+    {
+        QJsonObject live = live_fixture();
+        QJsonObject settings = live.value(QLatin1String("settings")).toObject();
+        settings.insert(QStringLiteral("ticket.footer_text"),
+                     QJsonObject{{QStringLiteral("fr"), QStringLiteral("Merci, à bientôt dans l’agence")},
+                                 {QStringLiteral("en"), QStringLiteral("Thank you")}});
+        live.insert(QStringLiteral("settings"), settings);
+        const QByteArray b = ticket_printer::build(live, ticket_fixture());
+        QVERIFY(b.contains("bient\xf4t dans l\x92" "agence"));
+    }
+
     void follows_ticket_fields_order_and_choice()
     {
         QJsonObject live = live_fixture();
