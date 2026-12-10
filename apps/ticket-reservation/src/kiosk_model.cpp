@@ -1,0 +1,419 @@
+#include "kiosk_model.h"
+
+#include <QColor>
+#include <QDateTime>
+#include <QJsonArray>
+#include <QtMath>
+
+#include "catalog.h"
+#include "texts.h"
+
+namespace {
+
+const QStringList k_templates{QStringLiteral("grid"), QStringLiteral("list"), QStringLiteral("largeButtons")};
+const QStringList k_theme_keys{QStringLiteral("primary"), QStringLiteral("accent"), QStringLiteral("background"),
+                               QStringLiteral("surface"), QStringLiteral("text"), QStringLiteral("text_on_primary"),
+                               QStringLiteral("text_on_accent"), QStringLiteral("success"), QStringLiteral("warning"),
+                               QStringLiteral("danger")};
+
+int id_of(const QJsonObject &o) { return o.value(QLatin1String("id")).toInt(); }
+
+} // namespace
+
+kiosk_model::kiosk_model(QObject *parent)
+    : QObject(parent)
+{
+    m_back_to_start.setSingleShot(true);
+    connect(&m_back_to_start, &QTimer::timeout, this, &kiosk_model::go_start);
+
+    m_request_timeout.setSingleShot(true);
+    connect(&m_request_timeout, &QTimer::timeout, this, [this] {
+        ++m_request; // the answer, if it still comes, is dropped
+        show_message(t(QStringLiteral("kiosk.service_unavailable")));
+    });
+
+    m_idle.setSingleShot(true);
+    connect(&m_idle, &QTimer::timeout, this, [this] {
+        // Not while a ticket is being issued or shown: those pages end by themselves.
+        if (m_page == QLatin1String("working") || m_page == QLatin1String("result")) {
+            restart_idle();
+            return;
+        }
+        go_start();
+    });
+}
+
+void kiosk_model::apply(const QJsonObject &live, const QJsonObject &status, bool online)
+{
+    const QString lang_before = lang();
+    m_live = live;
+    m_status = status;
+    if (online != m_online) {
+        m_online = online;
+        emit onlineChanged();
+    }
+    if (lang() != lang_before)
+        emit langChanged();
+    emit contentChanged();
+    if (m_page == QLatin1String("start") || m_page == QLatin1String("closed"))
+        set_page(start_page());
+    if (!m_idle.isActive())
+        restart_idle();
+}
+
+// ---------------------------------------------------------------- language
+
+QString kiosk_model::default_lang() const
+{
+    const QJsonArray offered = texts::setting(m_live, QStringLiteral("kiosk.languages")).toArray();
+    const QString wanted = texts::setting(m_live, QStringLiteral("kiosk.default_language")).toString();
+    if (offered.contains(wanted) || (offered.isEmpty() && !wanted.isEmpty()))
+        return wanted;
+    return offered.isEmpty() ? QStringLiteral("fr") : offered.first().toString();
+}
+
+QString kiosk_model::lang() const
+{
+    if (!m_lang.isEmpty() && texts::setting(m_live, QStringLiteral("kiosk.languages")).toArray().contains(m_lang))
+        return m_lang;
+    return default_lang();
+}
+
+QString kiosk_model::t(const QString &key, const QMap<QString, QString> &vars) const
+{
+    return texts::text(m_live, key, lang(), vars);
+}
+
+QVariantMap kiosk_model::tx() const
+{
+    QStringList keys = catalog::text_keys(QStringLiteral("kiosk."));
+    const QJsonObject live_texts = m_live.value(QLatin1String("texts")).toObject();
+    for (auto it = live_texts.constBegin(); it != live_texts.constEnd(); ++it)
+        if (it.key().startsWith(QLatin1String("kiosk.")) && !keys.contains(it.key()))
+            keys << it.key();
+    QVariantMap out;
+    for (const QString &k : std::as_const(keys))
+        out.insert(k, t(k));
+    return out;
+}
+
+QVariantList kiosk_model::languages() const
+{
+    const QJsonArray offered = texts::setting(m_live, QStringLiteral("kiosk.languages")).toArray();
+    if (offered.size() < 2)
+        return {};
+    QVariantList out;
+    for (const QJsonValue &v : offered)
+        out << QVariantMap{{QStringLiteral("code"), v.toString()}, {QStringLiteral("label"), catalog::language_label(v.toString())}};
+    return out;
+}
+
+void kiosk_model::choose_language(const QString &code)
+{
+    restart_idle();
+    if (m_page != QLatin1String("start") && m_page != QLatin1String("closed") && m_page != QLatin1String("idle"))
+        return;
+    if (code == lang())
+        return;
+    m_lang = code;
+    emit langChanged();
+    emit contentChanged();
+}
+
+// ---------------------------------------------------------------- content
+
+QString kiosk_model::template_name() const
+{
+    const QString v = texts::setting(m_live, QStringLiteral("kiosk.template")).toString();
+    return k_templates.contains(v) ? v : QStringLiteral("grid");
+}
+
+QVariantMap kiosk_model::theme() const
+{
+    QVariantMap out;
+    for (const QString &k : k_theme_keys) {
+        const QString key = QStringLiteral("theme.") + k;
+        QString v = texts::setting(m_live, key).toString();
+        if (!QColor::isValidColorName(v))
+            v = catalog::setting_default(key).toString();
+        out.insert(k, v);
+    }
+    return out;
+}
+
+QString kiosk_model::brand_name() const
+{
+    return texts::localized(texts::setting(m_live, QStringLiteral("brand.name")), lang(), default_lang());
+}
+
+QString kiosk_model::welcome_text() const
+{
+    return texts::localized(texts::setting(m_live, QStringLiteral("kiosk.welcome_text")), lang(), default_lang());
+}
+
+QString kiosk_model::meta_text(int waiting_count, const QJsonValue &wait_sec) const
+{
+    QStringList info;
+    if (texts::setting(m_live, QStringLiteral("kiosk.show_waiting_count")).toBool(true))
+        info << t(QStringLiteral("kiosk.people_waiting"), {{QStringLiteral("count"), QString::number(waiting_count)}});
+    if (texts::setting(m_live, QStringLiteral("kiosk.show_estimated_wait")).toBool(false) && wait_sec.isDouble())
+        info << t(QStringLiteral("kiosk.estimated_wait"),
+                  {{QStringLiteral("minutes"), QString::number(qCeil(wait_sec.toDouble() / 60.0))}});
+    return info.join(QStringLiteral("  ·  "));
+}
+
+QJsonObject kiosk_model::service(int service_id) const
+{
+    for (const QJsonValue &v : m_live.value(QLatin1String("services")).toArray())
+        if (id_of(v.toObject()) == service_id)
+            return v.toObject();
+    return {};
+}
+
+QString kiosk_model::service_code(int service_id) const
+{
+    return service(service_id).value(QLatin1String("code")).toString();
+}
+
+int kiosk_model::service_id_for_code(const QString &code) const
+{
+    for (const QJsonValue &v : m_live.value(QLatin1String("services")).toArray())
+        if (v.toObject().value(QLatin1String("code")).toString() == code)
+            return id_of(v.toObject());
+    return 0;
+}
+
+QVariantList kiosk_model::services() const
+{
+    QList<QJsonObject> active;
+    for (const QJsonValue &v : m_live.value(QLatin1String("services")).toArray())
+        if (v.toObject().value(QLatin1String("active")).toBool(true))
+            active << v.toObject();
+    std::stable_sort(active.begin(), active.end(), [](const QJsonObject &a, const QJsonObject &b) {
+        return a.value(QLatin1String("sort_order")).toInt() < b.value(QLatin1String("sort_order")).toInt();
+    });
+    QHash<int, QJsonObject> queues;
+    for (const QJsonValue &q : m_live.value(QLatin1String("queues")).toArray())
+        queues.insert(q.toObject().value(QLatin1String("service_id")).toInt(), q.toObject());
+
+    QVariantList out;
+    for (const QJsonObject &s : std::as_const(active)) {
+        const QJsonObject q = queues.value(id_of(s));
+        const QString color = s.value(QLatin1String("color")).toString();
+        out << QVariantMap{
+            {QStringLiteral("id"), id_of(s)},
+            {QStringLiteral("code"), s.value(QLatin1String("code")).toString()},
+            {QStringLiteral("name"), texts::localized(s.value(QLatin1String("name")), lang(), default_lang())},
+            {QStringLiteral("color"), QColor::isValidColorName(color) ? color : QString()},
+            {QStringLiteral("icon_url"), QString()},
+            {QStringLiteral("meta"), meta_text(q.value(QLatin1String("waiting_count")).toInt(),
+                                               q.value(QLatin1String("estimated_wait_sec")))},
+        };
+    }
+    return out;
+}
+
+QVariantList kiosk_model::categories() const
+{
+    const QJsonArray list = m_live.value(QLatin1String("priority_categories")).toArray();
+    if (list.isEmpty())
+        return {};
+    // The first choice takes a normal ticket.
+    QVariantList out{QVariantMap{{QStringLiteral("id"), 0}, {QStringLiteral("name"), t(QStringLiteral("kiosk.take_ticket"))}}};
+    for (const QJsonValue &c : list)
+        out << QVariantMap{{QStringLiteral("id"), id_of(c.toObject())},
+                           {QStringLiteral("name"), texts::localized(c.toObject().value(QLatin1String("name")), lang(), default_lang())}};
+    return out;
+}
+
+QString kiosk_model::chosen_service_name() const
+{
+    return texts::localized(service(m_chosen_service).value(QLatin1String("name")), lang(), default_lang());
+}
+
+QString kiosk_model::closed_text() const
+{
+    return t(QStringLiteral("kiosk.branch_closed"));
+}
+
+QString kiosk_model::opens_at_text() const
+{
+    if (start_page() != QLatin1String("closed"))
+        return {};
+    // The first opening of hours.weekly after now, on the server's clock:
+    // the weekday from /live server_time (in the branch's offset), the time
+    // of day from the status's local_time.
+    const QJsonObject weekly = texts::setting(m_live, QStringLiteral("hours.weekly")).toObject();
+    const QDateTime server = QDateTime::fromString(m_live.value(QLatin1String("server_time")).toString(), Qt::ISODateWithMs);
+    if (!server.isValid())
+        return {};
+    QString now = m_status.value(QLatin1String("local_time")).toString();
+    if (now.isEmpty())
+        now = server.time().toString(QStringLiteral("HH:mm"));
+    const int today = server.date().dayOfWeek() % 7; // 0 = Sunday, as in hours.weekly
+    for (int d = 0; d < 7; ++d) {
+        for (const QJsonValue &r : weekly.value(QString::number((today + d) % 7)).toArray()) {
+            const QString from = r.toObject().value(QLatin1String("from")).toString();
+            if (d > 0 || from > now)
+                return t(QStringLiteral("kiosk.opens_at"), {{QStringLiteral("time"), from}});
+        }
+    }
+    return {};
+}
+
+// ---------------------------------------------------------------- pages
+
+QString kiosk_model::start_page() const
+{
+    if (!m_status.isEmpty() && !m_status.value(QLatin1String("open")).toBool(true))
+        return QStringLiteral("closed");
+    return QStringLiteral("start");
+}
+
+void kiosk_model::set_page(const QString &page)
+{
+    if (page == m_page)
+        return;
+    m_page = page;
+    emit pageChanged();
+}
+
+void kiosk_model::go_start()
+{
+    m_back_to_start.stop();
+    m_request_timeout.stop();
+    ++m_request;
+    m_chosen_service = 0;
+    const bool lang_reset = !m_lang.isEmpty() && m_lang != default_lang();
+    m_lang.clear();
+    if (lang_reset)
+        emit langChanged();
+    emit contentChanged();
+    set_page(start_page());
+    restart_idle();
+}
+
+void kiosk_model::restart_idle()
+{
+    int ms = m_durations.idle_ms;
+    if (ms < 0)
+        ms = qMax(10, texts::setting(m_live, QStringLiteral("kiosk.idle_timeout_sec")).toInt(30)) * 1000;
+    m_idle.start(ms);
+}
+
+void kiosk_model::touched()
+{
+    restart_idle();
+}
+
+void kiosk_model::choose_service(int service_id)
+{
+    restart_idle();
+    if (m_page != QLatin1String("start"))
+        return; // closed, or a request is already on its way
+    const QJsonObject s = service(service_id);
+    if (s.isEmpty() || !s.value(QLatin1String("active")).toBool(true)) {
+        show_message(t(QStringLiteral("kiosk.service_unavailable")));
+        return;
+    }
+    if (!m_online) {
+        show_message(t(QStringLiteral("kiosk.offline")));
+        return;
+    }
+    m_chosen_service = service_id;
+    if (m_live.value(QLatin1String("priority_categories")).toArray().isEmpty()) {
+        issue(service_id, 0);
+        return;
+    }
+    emit contentChanged(); // chosen_service_name
+    set_page(QStringLiteral("category"));
+}
+
+void kiosk_model::choose_category(int priority_category_id)
+{
+    restart_idle();
+    if (m_page != QLatin1String("category"))
+        return;
+    issue(m_chosen_service, priority_category_id);
+}
+
+void kiosk_model::back()
+{
+    if (m_page == QLatin1String("category"))
+        go_start();
+}
+
+void kiosk_model::ok()
+{
+    if (m_page == QLatin1String("result") || m_page == QLatin1String("message"))
+        go_start();
+}
+
+void kiosk_model::issue(int service_id, int priority_category_id)
+{
+    set_page(QStringLiteral("working"));
+    const int request = ++m_request;
+    m_request_timeout.start(m_durations.request_ms);
+    if (!m_issue_fn) {
+        on_issued({false, {}, QStringLiteral("offline")});
+        return;
+    }
+    m_issue_fn(service_id, priority_category_id, lang(), [this, request](const issue_answer &answer) {
+        if (request != m_request || m_page != QLatin1String("working"))
+            return; // too late: the customer has gone
+        on_issued(answer);
+    });
+}
+
+void kiosk_model::on_issued(const issue_answer &answer)
+{
+    m_request_timeout.stop();
+    if (!answer.ok) {
+        static const QMap<QString, QString> messages{
+            {QStringLiteral("branch_closed"), QStringLiteral("kiosk.branch_closed")},
+            {QStringLiteral("branch_inactive"), QStringLiteral("kiosk.branch_closed")},
+            {QStringLiteral("daily_limit_reached"), QStringLiteral("kiosk.daily_limit_reached")},
+            {QStringLiteral("service_inactive"), QStringLiteral("kiosk.service_unavailable")},
+            {QStringLiteral("offline"), QStringLiteral("kiosk.offline")},
+        };
+        show_message(t(messages.value(answer.error_code, QStringLiteral("kiosk.service_unavailable"))));
+        return;
+    }
+    const QJsonObject &ticket = answer.ticket;
+    m_ticket_number = ticket.value(QLatin1String("number")).toString();
+    m_ticket_service = texts::localized(service(ticket.value(QLatin1String("service_id")).toInt(m_chosen_service))
+                                            .value(QLatin1String("name")),
+                                        lang(), default_lang());
+    QStringList info;
+    const QJsonValue position = ticket.value(QLatin1String("position"));
+    if (position.isDouble() && texts::setting(m_live, QStringLiteral("kiosk.show_waiting_count")).toBool(true))
+        info << t(QStringLiteral("kiosk.people_waiting"), {{QStringLiteral("count"), QString::number(qMax(0, position.toInt() - 1))}});
+    const QJsonValue wait = ticket.value(QLatin1String("estimated_wait_sec"));
+    if (wait.isDouble() && texts::setting(m_live, QStringLiteral("kiosk.show_estimated_wait")).toBool(false))
+        info << t(QStringLiteral("kiosk.estimated_wait"), {{QStringLiteral("minutes"), QString::number(qCeil(wait.toDouble() / 60.0))}});
+    m_ticket_meta = info.join(QStringLiteral("  ·  "));
+    m_print_state = QStringLiteral("printing");
+    emit ticketChanged();
+    set_page(QStringLiteral("result"));
+
+    const int request = m_request;
+    auto printed = [this, request](bool ok) {
+        if (request != m_request || m_page != QLatin1String("result"))
+            return;
+        m_print_state = ok ? QStringLiteral("printed") : QStringLiteral("failed");
+        emit ticketChanged();
+        m_back_to_start.start(ok ? m_durations.result_ms : m_durations.result_unprinted_ms);
+    };
+    if (m_print_fn)
+        m_print_fn(ticket, printed);
+    else
+        printed(false);
+}
+
+void kiosk_model::show_message(const QString &text)
+{
+    m_message_text = text;
+    emit ticketChanged();
+    set_page(QStringLiteral("message"));
+    m_back_to_start.start(m_durations.message_ms);
+}

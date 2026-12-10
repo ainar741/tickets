@@ -48,3 +48,63 @@ inline QJsonObject ticket_fixture()
       "grace_until": null, "transferred_from_service_id": null, "position": 5, "estimated_wait_sec": 1250
     })").object();
 }
+
+// A /live answer with what the kiosk screen reads: three services (one
+// inactive, sort_order out of order, one with an icon), two priority
+// categories, kiosk / brand / theme settings, and texts that lack Arabic
+// for one key.
+inline QJsonObject kiosk_live_fixture()
+{
+    return QJsonDocument::fromJson(R"({
+      "server_time": "2026-12-09T09:00:00+01:00",
+      "branch": {"id": 1, "code": "main", "name": {"fr": "Agence principale", "ar": "الوكالة الرئيسية"}},
+      "services": [
+        {"id": 5, "code": "C", "name": {"fr": "Conseil", "en": "Advice", "ar": "استشارة"}, "active": true, "sort_order": 2, "color": null, "icon": null},
+        {"id": 3, "code": "A", "name": {"fr": "Caisse", "en": "Cash desk", "ar": "الصندوق"}, "active": true, "sort_order": 0, "color": "#0B3D91", "icon": 9},
+        {"id": 4, "code": "B", "name": {"fr": "Fermé", "ar": "مغلق"}, "active": false, "sort_order": 1, "color": null, "icon": null}
+      ],
+      "priority_categories": [
+        {"id": 2, "name": {"fr": "Personnes âgées", "en": "Elderly", "ar": "كبار السن"}},
+        {"id": 3, "name": {"fr": "Femmes enceintes", "en": "Pregnant women", "ar": "الحوامل"}}
+      ],
+      "queues": [
+        {"service_id": 3, "waiting_count": 4, "estimated_wait_sec": 600},
+        {"service_id": 5, "waiting_count": 0, "estimated_wait_sec": null}
+      ],
+      "settings": {
+        "kiosk.template": "grid",
+        "kiosk.languages": ["fr", "ar", "en"],
+        "kiosk.default_language": "fr",
+        "kiosk.welcome_text": {"fr": "Bienvenue", "en": "Welcome", "ar": "مرحبا"},
+        "kiosk.idle_timeout_sec": 30,
+        "kiosk.idle_screen": "logo",
+        "kiosk.show_waiting_count": true,
+        "kiosk.show_estimated_wait": true,
+        "brand.name": {"fr": "Banque Test", "en": "Test Bank", "ar": "بنك تجريبي"},
+        "brand.logo": 7,
+        "theme.primary": "#112233"
+      },
+      "texts": {
+        "kiosk.people_waiting": {"fr": "{count} en attente", "en": "{count} waiting", "ar": "{count} في الانتظار"},
+        "kiosk.estimated_wait": {"fr": "~{minutes} min", "en": "~{minutes} min", "ar": "~{minutes} د"},
+        "kiosk.choose_service": {"fr": "Choisissez un service", "en": "Choose a service"}
+      },
+      "assets": [
+        {"id": 7, "kind": "logo", "sha256": "1111111111111111111111111111111111111111111111111111111111111111"},
+        {"id": 9, "kind": "icon", "sha256": "2222222222222222222222222222222222222222222222222222222222222222"}
+      ]
+    })").object();
+}
+
+// GET /branches/{id}/status.
+inline QJsonObject status_fixture(bool open)
+{
+    QJsonObject o = QJsonDocument::fromJson(R"({
+      "open": true, "reason": null, "enforced": true,
+      "server_time": "2026-12-09T08:00:00Z", "local_time": "09:00"
+    })").object();
+    o.insert(QStringLiteral("open"), open);
+    if (!open)
+        o.insert(QStringLiteral("reason"), QStringLiteral("outsideHours"));
+    return o;
+}

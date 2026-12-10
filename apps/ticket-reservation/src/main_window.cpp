@@ -9,7 +9,7 @@
 #include <QStandardPaths>
 #include <QWindow>
 
-#include "kiosk_window.h"
+#include "kiosk_view.h"
 #include "setup_wizard.h"
 
 main_window::main_window(const kiosk_config &config, QWidget *parent)
@@ -23,10 +23,11 @@ main_window::main_window(const kiosk_config &config, QWidget *parent)
 
 void main_window::start()
 {
-    if (QFile::exists(wizard_done_flag_path()) || qEnvironmentVariableIsSet("BQ_SKIP_WIZARD"))
+    if (QFile::exists(wizard_done_flag_path()) || qEnvironmentVariableIsSet("BQ_SKIP_WIZARD")) {
         show_kiosk();
-    else
-        show_wizard();
+        return;
+    }
+    show_wizard();
     place_on_primary_screen();
 }
 
@@ -50,22 +51,26 @@ void main_window::show_wizard()
         if (file.open(QIODevice::WriteOnly))
             file.close();
 
-        show_kiosk();
         // Remove the wizard completely: no way to go back.
         m_stack->removeWidget(wizard);
         wizard->deleteLater();
+        show_kiosk();
     });
 }
 
 void main_window::show_kiosk()
 {
-    auto *kiosk = new kiosk_window(m_config, this);
-    m_stack->addWidget(kiosk);
-    m_stack->setCurrentWidget(kiosk);
+    // The kiosk is its own (Qt Quick) window; this widget window is only
+    // for the wizard.
+    m_kiosk = new kiosk_view(m_config);
+    m_kiosk->start();
+    hide();
 }
 
 void main_window::place_on_primary_screen()
 {
+    if (m_kiosk)
+        return; // the kiosk window places itself
     QScreen *primary = QGuiApplication::primaryScreen();
     if (!primary)
         return;

@@ -34,12 +34,12 @@ again.
 
 **Purpose**: The contract texts, the build and the test scaffolding.
 
-- [ ] T001 Add `kiosk.note_number` and `kiosk.ok` to `contracts/strings.json`:
+- [X] T001 Add `kiosk.note_number` and `kiosk.ok` to `contracts/strings.json`:
   - audience `["kiosk"]`, with the max lengths and fr/en/ar defaults from
     `specs/003-kiosk/contracts/kiosk-ui.md` §1;
   - commit this alone ("Add the kiosk's OK and note-your-number texts");
   - flag it for jiro's agreement in the commit body (Principle I).
-- [ ] T002 Update `app/CMakeLists.txt`:
+- [X] T002 Update `app/CMakeLists.txt`:
   - find `Qt6::Quick` and `Qt6::Qml` for the executable;
   - add `qt_add_resources(kiosk_core "contracts" PREFIX /contracts BASE ../../contracts FILES ../../contracts/settings.json ../../contracts/strings.json)`, as `tv-display/CMakeLists.txt` does;
   - add `qt_add_qml_module(ticket-reservation URI BankQueue.Kiosk QML_FILES qml/*.qml)`;
@@ -48,8 +48,8 @@ again.
   - add the new tests `tst_kiosk_model`, `tst_asset_store` and `tst_qml_pages` to the
     existing test loop (`tst_qml_pages` also links `Qt6::Quick`);
   - remove `kiosk_window` from the sources.
-- [ ] T003 [P] Add `apps/ticket-reservation/build/` to `.gitignore`.
-- [ ] T004 [P] Extend `app/tests/fixtures.h` with `kiosk_live_fixture()`:
+- [X] T003 [P] Add `apps/ticket-reservation/build/` to `.gitignore`.
+- [X] T004 [P] Extend `app/tests/fixtures.h` with `kiosk_live_fixture()`:
   - three services, one of them inactive, with `sort_order` out of order, a `color`, and an
     `icon` asset id;
   - `queues` for each service;
@@ -61,7 +61,7 @@ again.
   - an `assets[]` entry with a sha256;
   - add `status_fixture(open)` and `ticket_fixture()` (string `number` "A045",
     `position` 5, `estimated_wait_sec` 600).
-- [ ] T005 [P] Create `app/tests/fake_server.h`: a `QTcpServer` HTTP fake (R6) whose
+- [X] T005 [P] Create `app/tests/fake_server.h`: a `QTcpServer` HTTP fake (R6) whose
   per-path answers the tests can program:
   - status, body and delay per path;
   - `/events` held open, with a method that sends an event line;
@@ -76,29 +76,29 @@ builds on.
 
 **⚠️ No story work starts before this phase is done.**
 
-- [ ] T006 Implement `app/src/catalog.{h,cpp}` (R3):
+- [X] T006 Implement `app/src/catalog.{h,cpp}` (R3):
   - load the defaults from the `:/contracts/settings.json` and `:/contracts/strings.json`
     resources: `setting_default(key)`, `text_default(key, lang)`;
   - `language_label(code)` gives the `kiosk.languages` option label in that language
     itself.
-- [ ] T007 Extend `app/src/texts.{h,cpp}`:
+- [X] T007 Extend `app/src/texts.{h,cpp}`:
   - `setting()` falls back to `catalog::setting_default` when `/live` lacks the key;
   - `text()` falls back: requested language → `kiosk.default_language` →
     `catalog::text_default` → key (FR-014).
 
   This replaces the current fallback to French. Keep the existing signatures.
-- [ ] T008 [P] Extend `app/tests/tst_texts.cpp`:
+- [X] T008 [P] Extend `app/tests/tst_texts.cpp`:
   - defaults when `/live` is empty;
   - the fallback order of `text()`;
   - `language_label("ar") == "العربية"`.
-- [ ] T009 Create `app/src/kiosk_model.{h,cpp}` (R2), a skeleton QObject in `kiosk_core`:
+- [X] T009 Create `app/src/kiosk_model.{h,cpp}` (R2), a skeleton QObject in `kiosk_core`:
   - the properties and invokables from `data-model.md` "Screen model";
   - `apply(live, status, online)`;
   - the injected `issue_fn` and `print_fn` (`std::function`);
   - a `set_durations()` test hook for the 8 s, 20 s, 5 s, 10 s and idle times;
   - `t(key, vars)` through `texts::text`, which bumps `texts_revision`;
   - `lang`, `rtl` and `online` working. The pages come in US1.
-- [ ] T010 Create `app/src/kiosk_view.{h,cpp}` (R1), in the executable:
+- [X] T010 Create `app/src/kiosk_view.{h,cpp}` (R1), in the executable:
   - a `QQuickView` that sets the context property `kiosk` and loads
     `qrc:/qt/qml/BankQueue/Kiosk/qml/Main.qml`;
   - it goes full screen on the primary screen and follows `primaryScreenChanged`, as
@@ -107,11 +107,11 @@ builds on.
     into `kiosk_model::apply`;
   - `issue_fn` calls `api_client::issue_ticket`, and `print_fn` calls
     `ticket_printer::build`/`send` (the logo via `fetch_asset`).
-- [ ] T011 Change `app/src/main_window.cpp`:
+- [X] T011 Change `app/src/main_window.cpp`:
   - `show_kiosk()` creates a `kiosk_view`, shows it, and hides and closes the Widgets window;
   - drop the `kiosk_window` include;
   - delete `app/src/kiosk_window.{h,cpp}`.
-- [ ] T012 Create `app/qml/Main.qml` as a shell:
+- [X] T012 Create `app/qml/Main.qml` as a shell:
   - a root `Item` with `LayoutMirroring.enabled: kiosk.rtl` and
     `LayoutMirroring.childrenInherit: true`;
   - the background colour from `kiosk.theme.background`;
@@ -134,7 +134,7 @@ after 8 s (20 s with the printer unplugged).
 
 ### Tests for User Story 1
 
-- [ ] T013 [P] [US1] Write `app/tests/tst_kiosk_model.cpp` cases for the page flow, using the
+- [X] T013 [P] [US1] Write `app/tests/tst_kiosk_model.cpp` cases for the page flow, using the
   fake `issue_fn`/`print_fn` and short durations:
   - active services sorted by `sort_order` (FR-001);
   - service → `working` → `result` without categories; service → `category` with them;
@@ -145,13 +145,13 @@ after 8 s (20 s with the printer unplugged).
   - each `meta` line follows `kiosk.show_waiting_count` and `kiosk.show_estimated_wait`
     (FR-006), and `ticket_meta` shows `position - 1` (data-model.md "Rules carried from the
     spec").
-- [ ] T014 [P] [US1] Add a `tst_qml_pages.cpp` test that loads `Main.qml` in a
+- [X] T014 [P] [US1] Add a `tst_qml_pages.cpp` test that loads `Main.qml` in a
   `QQuickView` with a `kiosk_model` fed by the fixture, sets each page in turn, and fails on
   any QML warning (`QTest::failOnWarning`).
 
 ### Implementation for User Story 1
 
-- [ ] T015 [US1] Implement the pages in `app/src/kiosk_model.cpp` (data-model.md "Pages"):
+- [X] T015 [US1] Implement the pages in `app/src/kiosk_model.cpp` (data-model.md "Pages"):
   - `choose_service`, `choose_category`, `back`, `ok`;
   - the busy guard;
   - the result timers (8 s / 20 s), using `print_fn`'s bool for `printed`;
@@ -159,30 +159,44 @@ after 8 s (20 s with the printer unplugged).
   - the `categories` list;
   - the `ticket_*` fields;
   - every return to the start resets `lang`.
-- [ ] T016 [P] [US1] Create `app/qml/Start_page.qml` and `app/qml/Service_button.qml`:
+- [X] T016 [P] [US1] Create `app/qml/Start_page.qml` and `app/qml/Service_button.qml`:
   - the welcome text, then `kiosk.choose_service`, then the services in a `GridLayout`
     (2 columns, 3 above 6 services);
   - each button shows `name` and `meta` and calls `kiosk.choose_service(id)`.
-- [ ] T017 [P] [US1] Create `app/qml/Category_page.qml`: the service name as title, one
+- [X] T017 [P] [US1] Create `app/qml/Category_page.qml`: the service name as title, one
   button per `kiosk.categories` entry, and a `kiosk.back` button.
-- [ ] T018 [P] [US1] Create `app/qml/Working_overlay.qml`: a dimmed overlay with a busy
+- [X] T018 [P] [US1] Create `app/qml/Working_overlay.qml`: a dimmed overlay with a busy
   indicator that blocks input while `kiosk.page === "working"`.
-- [ ] T019 [P] [US1] Create `app/qml/Result_page.qml`:
+- [X] T019 [P] [US1] Create `app/qml/Result_page.qml`:
   - `kiosk.your_number`, the large `ticket_number`, `ticket_service` and `ticket_meta`;
   - then `kiosk.take_ticket` when printed, or `kiosk.printer_error` and `kiosk.note_number`
     when not;
   - a `kiosk.ok` button.
-- [ ] T020 [P] [US1] Create `app/qml/Message_page.qml`: the `message_text` in large type.
-- [ ] T021 [US1] Port the headless hooks to `app/src/kiosk_view.cpp`
+- [X] T020 [P] [US1] Create `app/qml/Message_page.qml`: the `message_text` in large type.
+- [X] T021 [US1] Port the headless hooks to `app/src/kiosk_view.cpp`
   (contracts/kiosk-ui.md §3):
   - `BQ_SCREENSHOT_START`, `BQ_AUTO_SERVICE`, which picks "normal" on the category page, and
     `BQ_SCREENSHOT`, using `grabWindow()`;
   - the new `BQ_KIOSK_LANG`.
-- [ ] T022 [US1] Run the US1 Independent Test against `dev/go-api.sh up` with
+- [X] T022 [US1] Run the US1 Independent Test against `dev/go-api.sh up` with
   `BQ_AUTO_SERVICE` and `printer=/tmp/ticket.bin`, then `printer=/nonexistent`. Then commit
   US1.
 
 **Checkpoint**: the MVP. The new screen issues and prints tickets like jiro's did.
+
+**Notes from implementation**:
+- QML reads texts from a `tx` map property (every `kiosk.*` text already in the current
+  language) instead of `t()` plus `texts_revision`. Bindings then update without a revision
+  counter.
+- To match jiro's screen (FR-003), US1 already has the language buttons, labelled from the
+  catalog, and a `Closed_page.qml` with the next opening time. T025 and T045 only refine them.
+- The QML lives in a static module, `kiosk_qml`, that the app and `tst_qml_pages` both link.
+  The project now requires Qt 6.8, since `loadFromModule` needs 6.7 or later.
+- Checked on 2026-12-10 against `dev/go-api.sh up HEAD`:
+  - start page in fr and ar, then result A002 printed;
+  - with `printer=/nonexistent`: C001 with the printer error and "note your number";
+  - both tickets in the queue;
+  - all 5 test programs pass, including jiro's live-API cases (`BQ_API_URL`).
 
 ---
 

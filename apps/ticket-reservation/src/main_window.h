@@ -5,9 +5,11 @@
 #include "config.h"
 
 class QStackedLayout;
+class kiosk_view;
 
 // One fullscreen window, always on the primary screen.
-// First boot: setup wizard -> kiosk. Later boots: kiosk only.
+// First boot: setup wizard -> kiosk. Later boots: kiosk only. The kiosk
+// is its own window (kiosk_view); this one then hides.
 // There is no way back to the wizard once it is finished.
 class main_window : public QWidget
 {
@@ -26,4 +28,5 @@ private:
 
     kiosk_config m_config;
     QStackedLayout *m_stack;
+    kiosk_view *m_kiosk = nullptr;
 };

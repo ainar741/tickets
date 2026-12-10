@@ -1,0 +1,292 @@
+#include <QJsonArray>
+#include <QSignalSpy>
+#include <QTest>
+
+#include "fixtures.h"
+#include "kiosk_model.h"
+
+// The kiosk screen's logic (specs/003-kiosk/data-model.md, "Screen model"),
+// with a fake server and printer and short page durations.
+class tst_kiosk_model : public QObject
+{
+    Q_OBJECT
+
+    struct fake_t {
+        int issued = 0;
+        int last_service = -1;
+        int last_category = -1;
+        QString last_lang;
+        bool answer_now = true;
+        kiosk_model::issue_answer answer{true, ticket_fixture(), {}};
+        std::function<void(const kiosk_model::issue_answer &)> pending;
+        bool print_ok = true;
+        int printed = 0;
+    };
+
+    // A model on the kiosk fixture, wired to f.
+    static void wire(kiosk_model &m, fake_t &f, const QJsonObject &live = kiosk_live_fixture(),
+                     const QJsonObject &status = status_fixture(true), bool online = true)
+    {
+        m.set_durations({200, 400, 150, 300, 5000});
+        m.set_issue_fn([&f](int service, int category, const QString &lang,
+                            std::function<void(const kiosk_model::issue_answer &)> done) {
+            ++f.issued;
+            f.last_service = service;
+            f.last_category = category;
+            f.last_lang = lang;
+            if (f.answer_now)
+                done(f.answer);
+            else
+                f.pending = done;
+        });
+        m.set_print_fn([&f](const QJsonObject &, std::function<void(bool)> done) {
+            ++f.printed;
+            done(f.print_ok);
+        });
+        m.apply(live, status, online);
+    }
+
+    static QJsonObject without_categories()
+    {
+        QJsonObject live = kiosk_live_fixture();
+        live.insert(QStringLiteral("priority_categories"), QJsonArray());
+        return live;
+    }
+
+    static QStringList service_names(const kiosk_model &m)
+    {
+        QStringList out;
+        for (const QVariant &v : m.services())
+            out << v.toMap().value(QStringLiteral("name")).toString();
+        return out;
+    }
+
+private slots:
+    void active_services_in_the_admins_order()
+    {
+        kiosk_model m;
+        fake_t f;
+        wire(m, f);
+        QCOMPARE(service_names(m), (QStringList{QStringLiteral("Caisse"), QStringLiteral("Conseil")}));
+        const QVariantMap first = m.services().first().toMap();
+        QCOMPARE(first.value(QStringLiteral("color")).toString(), QStringLiteral("#0B3D91"));
+        QCOMPARE(m.services().at(1).toMap().value(QStringLiteral("color")).toString(), QString()); // theme colour
+    }
+
+    void meta_follows_the_kiosk_settings()
+    {
+        kiosk_model m;
+        fake_t f;
+        wire(m, f);
+        QCOMPARE(m.services().first().toMap().value(QStringLiteral("meta")).toString(),
+                 QStringLiteral("4 en attente  ·  ~10 min"));
+        // No estimate for a service without one.
+        QCOMPARE(m.services().at(1).toMap().value(QStringLiteral("meta")).toString(), QStringLiteral("0 en attente"));
+
+        QJsonObject live = kiosk_live_fixture();
+        QJsonObject settings = live.value(QLatin1String("settings")).toObject();
+        settings.insert(QStringLiteral("kiosk.show_waiting_count"), false);
+        settings.insert(QStringLiteral("kiosk.show_estimated_wait"), false);
+        live.insert(QStringLiteral("settings"), settings);
+        m.apply(live, status_fixture(true), true);
+        QCOMPARE(m.services().first().toMap().value(QStringLiteral("meta")).toString(), QString());
+    }
+
+    void a_tap_without_categories_issues_a_normal_ticket()
+    {
+        kiosk_model m;
+        fake_t f;
+        wire(m, f, without_categories());
+        QCOMPARE(m.page(), QStringLiteral("start"));
+        m.choose_service(3);
+        QCOMPARE(f.issued, 1);
+        QCOMPARE(f.last_service, 3);
+        QCOMPARE(f.last_category, 0);
+        QCOMPARE(f.last_lang, QStringLiteral("fr"));
+        QCOMPARE(m.page(), QStringLiteral("result"));
+        QCOMPARE(m.ticket_number(), QStringLiteral("A007"));
+        QCOMPARE(m.ticket_service(), QStringLiteral("Caisse"));
+        QCOMPARE(m.ticket_meta(), QStringLiteral("4 en attente  ·  ~21 min")); // position 5: 4 ahead
+        QCOMPARE(m.print_state(), QStringLiteral("printed"));
+        QCOMPARE(f.printed, 1);
+    }
+
+    void categories_come_after_the_service_normal_first()
+    {
+        kiosk_model m;
+        fake_t f;
+        wire(m, f);
+        m.choose_service(3);
+        QCOMPARE(m.page(), QStringLiteral("category"));
+        QCOMPARE(f.issued, 0);
+        QCOMPARE(m.chosen_service_name(), QStringLiteral("Caisse"));
+        const QVariantList cats = m.categories();
+        QCOMPARE(cats.size(), 3);
+        QCOMPARE(cats.first().toMap().value(QStringLiteral("id")).toInt(), 0);
+        QCOMPARE(cats.at(1).toMap().value(QStringLiteral("name")).toString(), QStringLiteral("Personnes âgées"));
+
+        m.choose_category(2);
+        QCOMPARE(f.last_category, 2);
+        QCOMPARE(m.page(), QStringLiteral("result"));
+    }
+
+    void back_from_the_categories()
+    {
+        kiosk_model m;
+        fake_t f;
+        wire(m, f);
+        m.choose_service(3);
+        m.back();
+        QCOMPARE(m.page(), QStringLiteral("start"));
+        QCOMPARE(f.issued, 0);
+    }
+
+    void a_printed_ticket_stays_8_s_or_until_ok()
+    {
+        kiosk_model m;
+        fake_t f;
+        wire(m, f, without_categories());
+        m.choose_service(3);
+        QCOMPARE(m.page(), QStringLiteral("result"));
+        QTest::qWait(120);
+        QCOMPARE(m.page(), QStringLiteral("result"));
+        QTRY_COMPARE_WITH_TIMEOUT(m.page(), QStringLiteral("start"), 1000); // result_ms = 200
+
+        m.choose_service(3);
+        m.ok();
+        QCOMPARE(m.page(), QStringLiteral("start"));
+    }
+
+    void a_failed_print_stays_longer()
+    {
+        kiosk_model m;
+        fake_t f;
+        f.print_ok = false;
+        wire(m, f, without_categories());
+        m.choose_service(3);
+        QCOMPARE(m.print_state(), QStringLiteral("failed"));
+        QTest::qWait(280); // past result_ms (200), before result_unprinted_ms (400)
+        QCOMPARE(m.page(), QStringLiteral("result"));
+        QTRY_COMPARE_WITH_TIMEOUT(m.page(), QStringLiteral("start"), 1000);
+    }
+
+    void one_ticket_per_tap()
+    {
+        kiosk_model m;
+        fake_t f;
+        f.answer_now = false;
+        wire(m, f, without_categories());
+        m.choose_service(3);
+        QCOMPARE(m.page(), QStringLiteral("working"));
+        m.choose_service(3);
+        m.choose_service(5);
+        QCOMPARE(f.issued, 1);
+        f.pending(f.answer);
+        QCOMPARE(m.page(), QStringLiteral("result"));
+    }
+
+    void a_late_answer_is_dropped()
+    {
+        kiosk_model m;
+        fake_t f;
+        f.answer_now = false;
+        wire(m, f, without_categories());
+        m.choose_service(3);
+        QTRY_COMPARE_WITH_TIMEOUT(m.page(), QStringLiteral("message"), 1000); // request_ms = 300
+        QCOMPARE(m.message_text(), QStringLiteral("Service momentanément indisponible"));
+        f.pending(f.answer);
+        QCOMPARE(m.page(), QStringLiteral("message"));
+        QCOMPARE(f.printed, 0);
+    }
+
+    void refusals_show_their_text()
+    {
+        const QList<std::pair<QString, QString>> cases{
+            {QStringLiteral("branch_closed"), QStringLiteral("kiosk.branch_closed")},
+            {QStringLiteral("daily_limit_reached"), QStringLiteral("kiosk.daily_limit_reached")},
+            {QStringLiteral("service_inactive"), QStringLiteral("kiosk.service_unavailable")},
+            {QStringLiteral("offline"), QStringLiteral("kiosk.offline")},
+            {QStringLiteral("validation_failed"), QStringLiteral("kiosk.service_unavailable")},
+        };
+        for (const auto &[code, key] : cases) {
+            kiosk_model m;
+            fake_t f;
+            f.answer = {false, {}, code};
+            wire(m, f, without_categories());
+            m.choose_service(3);
+            QCOMPARE(m.page(), QStringLiteral("message"));
+            QCOMPARE(m.message_text(), m.t(key));
+            QTRY_COMPARE_WITH_TIMEOUT(m.page(), QStringLiteral("start"), 1000);
+        }
+    }
+
+    void the_closed_branch_offers_no_service()
+    {
+        kiosk_model m;
+        fake_t f;
+        wire(m, f, kiosk_live_fixture(), status_fixture(false));
+        QCOMPARE(m.page(), QStringLiteral("closed"));
+        m.choose_service(3);
+        QCOMPARE(f.issued, 0);
+        m.apply(kiosk_live_fixture(), status_fixture(true), true);
+        QCOMPARE(m.page(), QStringLiteral("start"));
+    }
+
+    void the_next_opening_follows_the_server_clock()
+    {
+        kiosk_model m;
+        fake_t f;
+        QJsonObject live = kiosk_live_fixture();
+        QJsonObject settings = live.value(QLatin1String("settings")).toObject();
+        // server_time is Wednesday 2026-12-09 09:00 +01:00; the branch opens at 13:00 that day.
+        settings.insert(QStringLiteral("hours.weekly"),
+                        QJsonDocument::fromJson(R"({"3": [{"from": "13:00", "to": "16:00"}]})").object());
+        live.insert(QStringLiteral("settings"), settings);
+        wire(m, f, live, status_fixture(false));
+        QVERIFY2(m.opens_at_text().contains(QStringLiteral("13:00")), qPrintable(m.opens_at_text()));
+    }
+
+    void the_language_resets_for_the_next_customer()
+    {
+        kiosk_model m;
+        fake_t f;
+        wire(m, f, without_categories());
+        QSignalSpy lang(&m, &kiosk_model::langChanged);
+        m.choose_language(QStringLiteral("ar"));
+        QCOMPARE(m.lang(), QStringLiteral("ar"));
+        QVERIFY(m.rtl());
+        QCOMPARE(service_names(m).first(), QStringLiteral("الصندوق"));
+        m.choose_service(3);
+        QCOMPARE(f.last_lang, QStringLiteral("ar"));
+        m.ok();
+        QCOMPARE(m.lang(), QStringLiteral("fr"));
+        QVERIFY(!m.rtl());
+        QCOMPARE(lang.count(), 2);
+    }
+
+    void texts_for_qml_are_in_the_current_language()
+    {
+        kiosk_model m;
+        fake_t f;
+        wire(m, f);
+        QCOMPARE(m.tx().value(QStringLiteral("kiosk.choose_service")).toString(), QStringLiteral("Choisissez un service"));
+        QCOMPARE(m.tx().value(QStringLiteral("kiosk.ok")).toString(), QStringLiteral("OK"));
+        m.choose_language(QStringLiteral("ar"));
+        QCOMPARE(m.tx().value(QStringLiteral("kiosk.ok")).toString(), QStringLiteral("حسناً"));
+    }
+
+    void offline_taps_issue_nothing()
+    {
+        kiosk_model m;
+        fake_t f;
+        wire(m, f, without_categories(), status_fixture(true), false);
+        QVERIFY(!m.online());
+        m.choose_service(3);
+        QCOMPARE(f.issued, 0);
+        QCOMPARE(m.page(), QStringLiteral("message"));
+        QCOMPARE(m.message_text(), m.t(QStringLiteral("kiosk.offline")));
+    }
+};
+
+QTEST_GUILESS_MAIN(tst_kiosk_model)
+#include "tst_kiosk_model.moc"

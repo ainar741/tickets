@@ -1,0 +1,33 @@
+import QtQuick
+
+// The branch is closed: say so, and when it opens next. No service.
+Item {
+    id: page
+
+    readonly property real u: Math.min(width, height * 1.6) / 100
+
+    Column {
+        anchors.centerIn: parent
+        width: parent.width - 10 * page.u
+        spacing: 3 * page.u
+
+        Text {
+            width: parent.width
+            text: kiosk.closed_text
+            color: kiosk.theme.text
+            font.pixelSize: 6 * page.u
+            font.bold: true
+            horizontalAlignment: Text.AlignHCenter
+            wrapMode: Text.WordWrap
+        }
+        Text {
+            width: parent.width
+            visible: text !== ""
+            text: kiosk.opens_at_text
+            color: kiosk.theme.text
+            font.pixelSize: 4 * page.u
+            horizontalAlignment: Text.AlignHCenter
+            wrapMode: Text.WordWrap
+        }
+    }
+}

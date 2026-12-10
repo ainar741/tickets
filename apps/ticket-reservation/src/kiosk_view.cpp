@@ -1,0 +1,143 @@
+#include "kiosk_view.h"
+
+#include <QGuiApplication>
+#include <QImage>
+#include <QJsonArray>
+#include <QQmlContext>
+#include <QQmlEngine>
+#include <QScreen>
+#include <QTimer>
+#include <QtQml/QQmlExtensionPlugin>
+
+#include "api_client.h"
+#include "kiosk_model.h"
+#include "texts.h"
+#include "ticket_printer.h"
+
+Q_IMPORT_QML_PLUGIN(BankQueue_KioskPlugin)
+
+kiosk_view::kiosk_view(const kiosk_config &config, QWindow *parent)
+    : QQuickView(parent)
+    , m_config(config)
+    , m_api(new api_client(config.server, config.branch_id, this))
+    , m_model(new kiosk_model(this))
+{
+    setResizeMode(QQuickView::SizeRootObjectToView);
+    setTitle(QStringLiteral("ticket-reservation"));
+    setCursor(Qt::BlankCursor); // touch only
+
+    m_model->set_issue_fn([this](int service_id, int category_id, const QString &lang,
+                                 std::function<void(const kiosk_model::issue_answer &)> done) {
+        m_api->issue_ticket(service_id, category_id, lang, [done](const api_client::issue_result &r) {
+            done({r.ok, r.ticket, r.error_code});
+        });
+    });
+    m_model->set_print_fn([this](const QJsonObject &ticket, std::function<void(bool)> done) { print(ticket, done); });
+
+    auto apply = [this] {
+        m_model->apply(m_api->live(), m_api->status(), m_api->online());
+        autotest_step();
+    };
+    connect(m_api, &api_client::live_changed, this, apply);
+    connect(m_api, &api_client::status_changed, this, apply);
+    connect(m_api, &api_client::online_changed, this, apply);
+    connect(m_model, &kiosk_model::pageChanged, this, &kiosk_view::autotest_step);
+    connect(m_model, &kiosk_model::ticketChanged, this, &kiosk_view::autotest_step);
+
+    if (qEnvironmentVariableIsSet("BQ_KIOSK_LANG"))
+        connect(m_api, &api_client::live_changed, this, [this] {
+            if (!m_autotest_started)
+                m_model->choose_language(qEnvironmentVariable("BQ_KIOSK_LANG"));
+        });
+
+    rootContext()->setContextProperty(QStringLiteral("kiosk"), m_model);
+    loadFromModule("BankQueue.Kiosk", "Main");
+    if (status() == QQuickView::Error)
+        for (const QQmlError &e : errors())
+            qWarning("kiosk: %s", qPrintable(e.toString()));
+
+    // Follow the primary screen if it changes (e.g. main monitor replugged).
+    connect(qGuiApp, &QGuiApplication::primaryScreenChanged, this, &kiosk_view::place_on_primary_screen);
+}
+
+void kiosk_view::start()
+{
+    place_on_primary_screen();
+    m_model->apply(m_api->live(), m_api->status(), m_api->online());
+    m_api->start();
+}
+
+bool kiosk_view::event(QEvent *event)
+{
+    // Any touch keeps the kiosk awake (idle timer).
+    if (event->type() == QEvent::TouchBegin || event->type() == QEvent::MouseButtonPress)
+        m_model->touched();
+    return QQuickView::event(event);
+}
+
+void kiosk_view::place_on_primary_screen()
+{
+    if (QScreen *primary = QGuiApplication::primaryScreen()) {
+        setScreen(primary);
+        setGeometry(primary->geometry());
+    }
+    showFullScreen();
+}
+
+void kiosk_view::print(const QJsonObject &ticket, std::function<void(bool)> done)
+{
+    auto send = [this, ticket, done](const QImage &logo) {
+        done(ticket_printer::send(m_config.printer, ticket_printer::build(m_api->live(), ticket, logo)));
+    };
+    const QJsonObject live = m_api->live();
+    const QJsonValue logo_id = texts::setting(live, QStringLiteral("ticket.logo"));
+    const bool wants_logo = texts::setting(live, QStringLiteral("ticket.fields")).toArray().contains(QStringLiteral("logo"));
+    if (logo_id.isDouble() && wants_logo) {
+        m_api->fetch_asset(logo_id.toInt(), [send](const QByteArray &bytes) { send(QImage::fromData(bytes)); });
+        return;
+    }
+    // Let the "printing" line show before the (blocking) write.
+    QTimer::singleShot(0, this, [send] { send({}); });
+}
+
+void kiosk_view::save_and_quit(const QString &file)
+{
+    m_autotest_done = true;
+    QTimer::singleShot(300, this, [this, file] {
+        if (!file.isEmpty() && !grabWindow().save(file))
+            qWarning("kiosk: could not save %s", qPrintable(file));
+        QGuiApplication::quit();
+    });
+}
+
+void kiosk_view::autotest_step()
+{
+    if (m_autotest_done || m_api->live().isEmpty())
+        return;
+    const QString start_shot = qEnvironmentVariable("BQ_SCREENSHOT_START");
+    if (!start_shot.isEmpty()) {
+        save_and_quit(start_shot);
+        return;
+    }
+    const QString code = qEnvironmentVariable("BQ_AUTO_SERVICE");
+    if (code.isEmpty())
+        return;
+    const QString page = m_model->page();
+    if (!m_autotest_started && page == QLatin1String("start") && m_api->online()) {
+        m_autotest_started = true;
+        const int id = m_model->service_id_for_code(code);
+        if (id == 0) {
+            qWarning("autotest: no service %s", qPrintable(code));
+            save_and_quit({});
+            return;
+        }
+        QTimer::singleShot(0, m_model, [this, id] { m_model->choose_service(id); });
+    } else if (m_autotest_started && page == QLatin1String("category")) {
+        QTimer::singleShot(0, m_model, [this] { m_model->choose_category(0); });
+    } else if (m_autotest_started && ((page == QLatin1String("result") && m_model->print_state() != QLatin1String("printing"))
+                                      || page == QLatin1String("message"))) {
+        if (page == QLatin1String("message"))
+            qWarning("autotest: %s", qPrintable(m_model->message_text()));
+        save_and_quit(qEnvironmentVariable("BQ_SCREENSHOT"));
+    }
+}

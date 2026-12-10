@@ -88,13 +88,14 @@ Every return to `start` resets `lang` to the default language.
 | `online` | bool | Offline marker |
 | `closed_text`, `opens_at_text` | string | Closed page texts |
 | `ticket_number`, `ticket_service`, `ticket_meta` | string | Result page |
-| `printed` | bool | Result page variant |
 | `message_text` | string | Message page |
-| `texts_revision` | int | Increases when the language or texts change, so QML bindings on `t()` re-read |
+| `tx` | map | Every `kiosk.*` text in `lang`, filled with fallbacks: `kiosk.tx["kiosk.ok"]` |
+| `chosen_service_name` | string | Title of the category page |
+| `print_state` | string | `printing`, `printed` or `failed` (replaces `printed`) |
 
 ### Invokables
 
-`t(key, vars)`, `choose_language(code)`, `choose_service(id)`, `choose_category(id)`,
+`choose_language(code)`, `choose_service(id)`, `choose_category(id)`,
 `back()`, `ok()`, `touched()` (any touch: restarts the idle timer and leaves `idle`).
 
 ### Rules carried from the spec
