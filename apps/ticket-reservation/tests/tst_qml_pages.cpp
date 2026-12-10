@@ -185,6 +185,19 @@ private slots:
         QVERIFY(icon_ready);
     }
 
+    void the_offline_marker_follows_the_connection()
+    {
+        settle();
+        QVERIFY(!find(QStringLiteral("offline_marker"))->isVisible());
+        m_model->apply(kiosk_live_fixture(), status_fixture(true), false);
+        settle();
+        QVERIFY(find(QStringLiteral("offline_marker"))->isVisible());
+        QVERIFY(find(QStringLiteral("service_A"))); // the last services stay
+        m_model->apply(kiosk_live_fixture(), status_fixture(true), true);
+        settle();
+        QVERIFY(!find(QStringLiteral("offline_marker"))->isVisible());
+    }
+
     void each_template_data()
     {
         QTest::addColumn<QString>("tpl");

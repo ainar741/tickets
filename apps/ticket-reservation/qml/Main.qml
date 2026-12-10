@@ -26,10 +26,21 @@ Item {
         asynchronous: true
     }
 
+    Offline_marker {
+        id: offline_marker
+        anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.right: parent.right
+        u: Math.min(root.width, root.height * 1.6) / 100
+    }
+
     Loader {
         id: page_loader
         objectName: "page_loader"
-        anchors.fill: parent
+        anchors.top: offline_marker.bottom
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
         sourceComponent: {
             switch (kiosk.page) {
             case "category": return category_page
@@ -45,6 +56,7 @@ Item {
         anchors.fill: parent
         visible: kiosk.page === "working"
     }
+
 
     Component { id: start_page; Start_page {} }
     Component { id: category_page; Category_page {} }

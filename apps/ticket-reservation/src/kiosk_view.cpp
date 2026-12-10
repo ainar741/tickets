@@ -56,6 +56,9 @@ kiosk_view::kiosk_view(const kiosk_config &config, QWindow *parent)
     connect(m_api, &api_client::live_changed, this, apply);
     connect(m_api, &api_client::status_changed, this, apply);
     connect(m_api, &api_client::online_changed, this, apply);
+    connect(m_api, &api_client::online_changed, this, [](bool online) {
+        qInfo("kiosk: %s", online ? "online" : "offline (showing the last known state)");
+    });
     connect(m_model, &kiosk_model::pageChanged, this, &kiosk_view::autotest_step);
     connect(m_model, &kiosk_model::ticketChanged, this, &kiosk_view::autotest_step);
 
@@ -92,8 +95,15 @@ void kiosk_view::load_fonts()
         }
         return m_font_families.value(path);
     };
-    m_model->set_fonts(family(m_model->font_asset(QStringLiteral("latin"))),
-                       family(m_model->font_asset(QStringLiteral("arabic"))));
+    // Never an empty family: QML would then pick any font (often a
+    // monospaced one). Without a bank font, the system's.
+    QString latin = family(m_model->font_asset(QStringLiteral("latin")));
+    if (latin.isEmpty())
+        latin = QGuiApplication::font().family();
+    QString arabic = family(m_model->font_asset(QStringLiteral("arabic")));
+    if (arabic.isEmpty())
+        arabic = latin;
+    m_model->set_fonts(latin, arabic);
 }
 
 bool kiosk_view::event(QEvent *event)

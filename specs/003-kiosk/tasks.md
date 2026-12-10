@@ -334,7 +334,7 @@ admin; the kiosk follows within 5 s and matches the admin preview.
 **Independent Test**: spec.md US4. Stop the server while the kiosk runs, restart the kiosk
 with the server down, then start the server again.
 
-- [ ] T037 [P] [US4] Add `app/tests/tst_api_client.cpp` cases with `fake_server.h`. They run
+- [X] T037 [P] [US4] Add `app/tests/tst_api_client.cpp` cases with `fake_server.h`. They run
   without `BQ_API_URL`:
   - with a saved `state.json` and the server down, `start()` emits `live_changed` with the
     saved state and `online()` is false (FR-040);
@@ -342,24 +342,45 @@ with the server down, then start the server again.
   - a good read rewrites the file;
   - `/live` answers 500 once while `/events` stays open, and `api_client` is back online
     with no event sent (FR-054).
-- [ ] T038 [P] [US4] Add `tst_kiosk_model` cases:
+- [X] T038 [P] [US4] Add `tst_kiosk_model` cases:
   - a service tap while offline gives `message` with `kiosk.offline` and does not call
     `issue_fn` (FR-034);
   - `opens_at_text` uses the status `local_time` and `/live.server_time`, never the local
     clock (R8).
-- [ ] T039 [US4] Implement the saved state in `app/src/api_client.{h,cpp}` (R5,
+- [X] T039 [US4] Implement the saved state in `app/src/api_client.{h,cpp}` (R5,
   data-model.md "Saved state"):
   - load it in `start()`;
   - save it after each good `/live` and status read, through a temporary file and a rename;
   - honour `BQ_KIOSK_DATA`.
-- [ ] T040 [US4] Fix FR-054 in `app/src/api_client.cpp` (R6): a failed `read_live` sets
+- [X] T040 [US4] Fix FR-054 in `app/src/api_client.cpp` (R6): a failed `read_live` sets
   offline and schedules another `read_live` with the 1 s → 30 s backoff; a good read resets
   the backoff.
-- [ ] T041 [P] [US4] Create `app/qml/Offline_marker.qml`: a small marker in a corner in
+- [X] T041 [P] [US4] Create `app/qml/Offline_marker.qml`: a small marker in a corner in
   `theme.danger`, with the `kiosk.offline` text, shown while `!kiosk.online`. Place it in
   `Main.qml`.
-- [ ] T042 [US4] Run the US4 Independent Test (quickstart "Offline and restart" and "Bug
+- [X] T042 [US4] Run the US4 Independent Test (quickstart "Offline and restart" and "Bug
   FR-054 by hand"), then commit US4.
+
+**Notes from implementation**:
+- `state.json` holds `{version: 1, saved_at, live, status}`. It is written as `.tmp` and then
+  renamed after each good `/live` or status read, and loaded in `start()` before connecting.
+  `set_data_dir()` and `BQ_KIOSK_DATA` move it for tests.
+- `tst_api_client`'s fake-server cases now always run. Only jiro's two live-API cases still
+  need `BQ_API_URL`, and the whole file keeps its state and cache in a temporary folder.
+- The offline marker is a strip across the top that pushes the page down, so it never covers
+  anything.
+- The view always gives QML a real font family: the bank's, else the system default.
+  `font.family: ""` had made QML pick a monospaced font.
+- The kiosk logs `kiosk: online` and `kiosk: offline (…)`. Qt sends logs to the journal when
+  stderr is not a terminal, so use `QT_FORCE_STDERR_LOGGING=1` to see them in a pipe
+  (README, T052).
+- Checked on 2026-12-10 against `dev/go-api.sh up HEAD`:
+  - a connected run saved `state.json`;
+  - with the API container stopped, a restart showed the last services with the marker;
+  - after the API started again, the kiosk was online 3 s later.
+
+  Stopping only PostgreSQL does not reproduce FR-054 by hand: `/live` then hangs rather than
+  failing, and without an event nothing reads it. The fake-server test reproduces it exactly.
 
 ---
 

@@ -2,11 +2,14 @@
 
 #include "asset_store.h"
 
+#include <QDir>
+#include <QFile>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
 #include <QNetworkRequest>
+#include <QStandardPaths>
 #include <QUrl>
 
 namespace {
@@ -38,12 +41,68 @@ api_client::api_client(const QString &server, int branch_id, QObject *parent)
     m_reconnect.setSingleShot(true);
     connect(&m_reconnect, &QTimer::timeout, this, &api_client::connect_events);
 
+    m_live_retry.setSingleShot(true);
+    connect(&m_live_retry, &QTimer::timeout, this, [this] {
+        if (m_events) // else the reconnect reads /live anyway
+            read_live();
+    });
+
+    m_data_dir = default_data_dir();
+
     m_status_timer.setInterval(k_status_interval_ms);
     connect(&m_status_timer, &QTimer::timeout, this, &api_client::read_status);
 }
 
+QString api_client::default_data_dir()
+{
+    if (qEnvironmentVariableIsSet("BQ_KIOSK_DATA"))
+        return qEnvironmentVariable("BQ_KIOSK_DATA");
+    // e.g. /home/kiosk/.local/share/ticket-reservation
+    return QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+}
+
+void api_client::load_state()
+{
+    QFile f(m_data_dir + QStringLiteral("/state.json"));
+    if (!f.open(QIODevice::ReadOnly))
+        return;
+    const QJsonObject o = QJsonDocument::fromJson(f.readAll()).object();
+    const QJsonObject live = o.value(QLatin1String("live")).toObject();
+    if (o.value(QLatin1String("version")).toInt() != 1 || live.isEmpty()) {
+        qWarning("kiosk: %s is not a saved state; ignored", qPrintable(f.fileName()));
+        return;
+    }
+    m_live = live;
+    m_status = o.value(QLatin1String("status")).toObject();
+    emit live_changed();
+    emit status_changed();
+}
+
+void api_client::save_state()
+{
+    if (m_live.isEmpty())
+        return;
+    QDir().mkpath(m_data_dir);
+    const QString path = m_data_dir + QStringLiteral("/state.json");
+    const QJsonObject o{{QStringLiteral("version"), 1},
+                        {QStringLiteral("saved_at"), m_live.value(QLatin1String("server_time"))},
+                        {QStringLiteral("live"), m_live},
+                        {QStringLiteral("status"), m_status}};
+    // Written aside and renamed: a power cut never leaves half a file.
+    QFile f(path + QStringLiteral(".tmp"));
+    if (!f.open(QIODevice::WriteOnly) || f.write(QJsonDocument(o).toJson(QJsonDocument::Compact)) < 0 || !f.flush()) {
+        qWarning("kiosk: cannot write %s", qPrintable(f.fileName()));
+        return;
+    }
+    f.close();
+    QFile::remove(path);
+    if (!QFile::rename(f.fileName(), path))
+        qWarning("kiosk: cannot write %s", qPrintable(path));
+}
+
 void api_client::start()
 {
+    load_state();
     m_status_timer.start();
     if (m_branch_id == 0)
         find_branch();
@@ -128,9 +187,18 @@ void api_client::read_live()
         const QJsonDocument doc = QJsonDocument::fromJson(reply->readAll());
         if (reply->error() != QNetworkReply::NoError || !doc.isObject()) {
             set_online(false);
+            // The stream may stay open with no event for hours: read again
+            // (FR-054), backing off like a reconnect.
+            if (m_events) {
+                m_live_retry.start(m_live_backoff_ms);
+                m_live_backoff_ms = qMin(m_live_backoff_ms * 2, k_max_backoff_ms);
+            }
             return;
         }
+        m_live_backoff_ms = 1000;
+        m_live_retry.stop();
         m_live = doc.object();
+        save_state();
         set_online(true);
         emit live_changed();
     });
@@ -146,6 +214,7 @@ void api_client::read_status()
         const QJsonDocument doc = QJsonDocument::fromJson(reply->readAll());
         if (reply->error() == QNetworkReply::NoError && doc.isObject()) {
             m_status = doc.object();
+            save_state();
             emit status_changed();
         }
     });

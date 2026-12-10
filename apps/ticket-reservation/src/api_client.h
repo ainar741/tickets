@@ -15,7 +15,9 @@ class QNetworkReply;
 // GET /events and reads GET /live?client=kiosk again on connect and after
 // each event (several events in a row are read once). It also reads the
 // branch status (opening hours pass with time, not with events) every
-// minute, issues tickets and downloads asset files.
+// minute, issues tickets and downloads asset files. The last good /live and
+// status are saved to <data dir>/state.json and shown at the next start
+// while the server cannot be reached (specs/003-kiosk, US4).
 class api_client : public QObject
 {
     Q_OBJECT
@@ -24,7 +26,13 @@ public:
     // branch_id 0: the only branch of the server.
     api_client(const QString &server, int branch_id, QObject *parent = nullptr);
 
+    // Shows the saved state (if any) at once, offline, then connects.
     void start();
+
+    // Where state.json is kept. Default: $BQ_KIOSK_DATA, else the app's data
+    // folder (the one holding the wizard's flag).
+    void set_data_dir(const QString &dir) { m_data_dir = dir; }
+    static QString default_data_dir();
 
     const QJsonObject &live() const { return m_live; }
     const QJsonObject &status() const { return m_status; }
@@ -62,6 +70,8 @@ private:
     void read_status();
     void find_branch();
     void set_online(bool online);
+    void load_state();
+    void save_state();
     QNetworkReply *get(const QString &path);
 
     QString m_server;
@@ -74,6 +84,9 @@ private:
     QTimer m_reconnect;
     QTimer m_status_timer;
     int m_backoff_ms = 1000;
+    QTimer m_live_retry;     // a failed /live read, while the stream stays open
+    int m_live_backoff_ms = 1000;
+    QString m_data_dir;
     bool m_online = false;
     QJsonObject m_live;
     QJsonObject m_status;

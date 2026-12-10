@@ -34,7 +34,7 @@ class kiosk_model : public QObject
     // file:// URLs of the cached images; empty until downloaded and verified.
     Q_PROPERTY(QString logo_url READ logo_url NOTIFY contentChanged)
     Q_PROPERTY(QString background_url READ background_url NOTIFY contentChanged)
-    // The bank's font for the current script; empty: the system font.
+    // The font for the current script (the view always sets one).
     Q_PROPERTY(QString font_family READ font_family NOTIFY contentChanged)
     Q_PROPERTY(QVariantList services READ services NOTIFY contentChanged)
     Q_PROPERTY(QVariantList categories READ categories NOTIFY contentChanged)
