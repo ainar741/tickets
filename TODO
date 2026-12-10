@@ -66,7 +66,13 @@ TODO:
     [x] Service Selection
     [x] Services, waiting counts, texts and languages from the Go API (/live, /events)
     [x] Printing: ESC/POS to /etc/bank-queue/kiosk.conf printer (logo, ticket.fields, QR, cut)
-    [] Check on the real printer (58/80 mm paper, logo, QR scan)
+    [x] Kiosk screen in Qt Quick (specs/003-kiosk): grid/list/large buttons, the bank's
+        colours, fonts, logo and background, ar/fr/en with Arabic right to left, priority
+        categories, closed and idle screens, refusal texts, last state kept offline
+    [x] ’ € œ print as themselves (CP1252), a failed /live read is retried
+    [] Install the ISO in a two-screen VM: wizard, then the kiosk on the touch output
+    [] Check on the real printer (58/80 mm paper, logo, QR scan, ’ in the footer)
+    [] Touch mapping on the real two-screen machine
 
 [] Golang API
     [x] Base setup (net/http server on :8080, Postgres connection, docker-compose for dev)

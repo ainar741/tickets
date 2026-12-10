@@ -487,19 +487,32 @@ check that the new screen is on the kiosk screen.
 
 ## Phase 9: Polish & Cross-Cutting Concerns
 
-- [ ] T052 [P] Write `apps/ticket-reservation/README.md`:
+- [X] T052 [P] Write `apps/ticket-reservation/README.md`:
   - build and offscreen tests;
   - `kiosk.conf`;
   - the environment variables from contracts/kiosk-ui.md §3;
   - the headless hooks;
   - the manual hardware checks: touch mapping, and the real printer with `’` (Principle IV).
-- [ ] T053 [P] Check client-agnosticism (FR-022, SC-007): grep `app/src` and `app/qml` for
+- [X] T053 [P] Check client-agnosticism (FR-022, SC-007): grep `app/src` and `app/qml` for
   colour literals (`#[0-9A-Fa-f]{3,8}`), quoted customer-facing words and language names.
   Each hit must be a catalog lookup or a test.
-- [ ] T054 Add the kiosk tests to `dev/check-all.sh` (a `kiosk` part running the build and
+- [X] T054 Add the kiosk tests to `dev/check-all.sh` (a `kiosk` part running the build and
   `ctest`), and add a kiosk line to the table in `dev/README.md`.
-- [ ] T055 Run every quickstart.md section end to end, tick `TODO` items that are now done,
+- [X] T055 Run every quickstart.md section end to end, tick `TODO` items that are now done,
   and update `checklists/requirements.md` if anything changed.
+
+**Notes from implementation**:
+- T053: the only hits are comments, and `"transparent"` in `Working_overlay.qml` (no
+  colour of the bank's). Every customer-facing word, including the ticket's lines, comes
+  from the catalog or the server.
+- T054: `dev/check-all.sh kiosk` builds (Release) and runs the 6 suites; the default run
+  now has four parts.
+- T055, on the final build against the Go API: the three layouts in fr and ar, a ticket
+  end to end (205 bytes printed), the printer failure with "note your number", and the
+  idle screen, all with no QML warning. Offline and restart were checked in US4; FR-054 by
+  hand can't be reproduced (`/live` hangs rather than fails with PostgreSQL stopped), and
+  its test covers it. The spec did not change, so `checklists/requirements.md` stays as
+  is. The hardware checks and the VM install (T051) are open items in `TODO`.
 
 ---
 

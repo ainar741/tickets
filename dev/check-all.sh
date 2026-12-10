@@ -4,17 +4,19 @@
 #   go      vet + build of the Go API
 #   admin   type check, unit tests, offline build + size budget, Playwright e2e
 #   tv      build of bq-tv, unit tests (ctest)
+#   kiosk   build of ticket-reservation (wizard + kiosk), unit tests (ctest)
 #
-#   dev/check-all.sh                 all three
+#   dev/check-all.sh                 all four
 #   dev/check-all.sh admin tv        only those parts
 #   E2E='us0[4-9] us1' dev/check-all.sh admin    only the e2e specs whose file names match
 #
 # The e2e tests run against the Go API on :8080: start it first (dev/go-api.sh up).
 # Needs: Go, node >= 22 with `npm install` done in admin/, Playwright's chromium,
-# cmake + Qt 6 for the TV (see tv-display/README.md).
+# cmake + Qt 6 for the TV and the kiosk (see tv-display/README.md and
+# apps/ticket-reservation/README.md).
 set -u
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
-PARTS=${*:-go admin tv}
+PARTS=${*:-go admin tv kiosk}
 results=()
 fail=0
 
@@ -38,7 +40,11 @@ for part in $PARTS; do
     tv)
         step "tv: build" bash -c "cmake -S '$ROOT/tv-display' -B '$ROOT/tv-display/build' -DCMAKE_BUILD_TYPE=Release > /dev/null && cmake --build '$ROOT/tv-display/build' -j"
         step "tv: unit tests" bash -c "QT_QPA_PLATFORM=offscreen ctest --test-dir '$ROOT/tv-display/build' --output-on-failure" ;;
-    *) sed -n '2,13p' "$0"; exit 2 ;;
+    kiosk)
+        k=$ROOT/apps/ticket-reservation
+        step "kiosk: build" bash -c "cmake -S '$k' -B '$k/build' -DCMAKE_BUILD_TYPE=Release > /dev/null && cmake --build '$k/build' -j"
+        step "kiosk: unit tests" bash -c "QT_QPA_PLATFORM=offscreen ctest --test-dir '$k/build' --output-on-failure" ;;
+    *) sed -n '2,16p' "$0"; exit 2 ;;
     esac
 done
 

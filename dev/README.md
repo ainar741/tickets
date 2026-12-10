@@ -4,7 +4,7 @@ Not part of the ISO (`build-iso.sh` copies `scripts/`, not this folder).
 
 | Tool | What it does |
 |---|---|
-| `check-all.sh` | Every automated test: Go API, admin dashboard, TV app |
+| `check-all.sh` | Every automated test: Go API, admin dashboard, TV app, kiosk (`ticket-reservation`) |
 | `go-api.sh` | jiro's Go API + PostgreSQL in Docker, on `:8080` |
 | `go-api-check.py` | How far a running API is from `contracts/openapi.yaml` (reads only) |
 
@@ -13,7 +13,7 @@ Not part of the ISO (`build-iso.sh` copies `scripts/`, not this folder).
 ### Automated
 
 ```bash
-dev/check-all.sh                         # go + admin + tv, prints a summary at the end
+dev/check-all.sh                         # go + admin + tv + kiosk, prints a summary at the end
 dev/check-all.sh admin                   # one part
 E2E='us0[3-9] us1' dev/check-all.sh admin   # only the e2e specs of US3 to US12
 ```
