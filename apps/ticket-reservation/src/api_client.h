@@ -8,6 +8,7 @@
 #include <functional>
 
 class QNetworkAccessManager;
+class asset_store;
 class QNetworkReply;
 
 // The kiosk's view of the Go API (contracts/README.md §2): it listens to
@@ -42,9 +43,12 @@ public:
     void issue_ticket(int service_id, int priority_category_id, const QString &lang,
                       std::function<void(const issue_result &)> done);
 
-    // GET /assets/{id}/file, cached by sha256. done gets the bytes (empty
-    // on failure).
+    // GET /assets/{id}/file, from the disk cache (asset_store) or downloaded
+    // and verified first. done gets the bytes (empty on failure).
     void fetch_asset(int asset_id, std::function<void(const QByteArray &)> done);
+
+    // The bank's images and fonts on disk.
+    asset_store *assets() const { return m_assets; }
 
 signals:
     void live_changed();
@@ -73,5 +77,5 @@ private:
     bool m_online = false;
     QJsonObject m_live;
     QJsonObject m_status;
-    QHash<QString, QByteArray> m_asset_cache; // sha256 -> bytes
+    asset_store *m_assets;
 };

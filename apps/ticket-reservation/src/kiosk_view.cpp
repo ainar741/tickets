@@ -1,5 +1,6 @@
 #include "kiosk_view.h"
 
+#include <QFontDatabase>
 #include <QGuiApplication>
 #include <QImage>
 #include <QJsonArray>
@@ -10,6 +11,7 @@
 #include <QtQml/QQmlExtensionPlugin>
 
 #include "api_client.h"
+#include "asset_store.h"
 #include "kiosk_model.h"
 #include "texts.h"
 #include "ticket_printer.h"
@@ -34,8 +36,16 @@ kiosk_view::kiosk_view(const kiosk_config &config, QWindow *parent)
     });
     m_model->set_print_fn([this](const QJsonObject &ticket, std::function<void(bool)> done) { print(ticket, done); });
 
+    m_model->set_asset_path_fn([this](int id) { return m_api->assets()->path_for(id); });
+    connect(m_api->assets(), &asset_store::ready, this, [this] {
+        load_fonts();
+        m_model->assets_changed();
+    });
+
     auto apply = [this] {
         m_model->apply(m_api->live(), m_api->status(), m_api->online());
+        m_api->assets()->want(m_api->live(), m_model->wanted_assets());
+        load_fonts();
         // BQ_KIOSK_LANG: the customer's language, once the offered languages are known.
         if (!m_lang_set && !m_api->live().isEmpty() && qEnvironmentVariableIsSet("BQ_KIOSK_LANG")) {
             m_lang_set = true;
@@ -64,6 +74,26 @@ void kiosk_view::start()
     place_on_primary_screen();
     m_model->apply(m_api->live(), m_api->status(), m_api->online());
     m_api->start();
+}
+
+void kiosk_view::load_fonts()
+{
+    // A font file is loaded once; its family is what QML asks for.
+    auto family = [this](int asset_id) -> QString {
+        const QString path = m_api->assets()->path_for(asset_id);
+        if (path.isEmpty())
+            return {};
+        if (!m_font_families.contains(path)) {
+            const int id = QFontDatabase::addApplicationFont(path);
+            const QStringList families = QFontDatabase::applicationFontFamilies(id);
+            if (families.isEmpty())
+                qWarning("kiosk: %s is not a font", qPrintable(path));
+            m_font_families.insert(path, families.value(0));
+        }
+        return m_font_families.value(path);
+    };
+    m_model->set_fonts(family(m_model->font_asset(QStringLiteral("latin"))),
+                       family(m_model->font_asset(QStringLiteral("arabic"))));
 }
 
 bool kiosk_view::event(QEvent *event)

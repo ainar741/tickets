@@ -7,6 +7,13 @@ Item {
 
     readonly property real u: Math.min(width, height * 1.6) / 100
 
+    Header_bar {
+        anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.right: parent.right
+        u: page.u
+    }
+
     Column {
         anchors.centerIn: parent
         width: parent.width - 10 * page.u
@@ -20,6 +27,7 @@ Item {
             width: parent.width
             text: kiosk.closed_text
             color: kiosk.theme.text
+            font.family: kiosk.font_family
             font.pixelSize: 6 * page.u
             font.bold: true
             horizontalAlignment: Text.AlignHCenter
@@ -30,6 +38,7 @@ Item {
             visible: text !== ""
             text: kiosk.opens_at_text
             color: kiosk.theme.text
+            font.family: kiosk.font_family
             font.pixelSize: 4 * page.u
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.WordWrap

@@ -3,6 +3,7 @@
 #include <QColor>
 #include <QDateTime>
 #include <QJsonArray>
+#include <QUrl>
 #include <QtMath>
 
 #include "catalog.h"
@@ -151,6 +152,63 @@ QString kiosk_model::welcome_text() const
     return texts::localized(texts::setting(m_live, QStringLiteral("kiosk.welcome_text")), lang(), default_lang());
 }
 
+QString kiosk_model::asset_url(const QJsonValue &asset_id) const
+{
+    if (!asset_id.isDouble() || !m_asset_path_fn)
+        return {};
+    const QString path = m_asset_path_fn(asset_id.toInt());
+    return path.isEmpty() ? QString() : QUrl::fromLocalFile(path).toString();
+}
+
+QString kiosk_model::logo_url() const
+{
+    const QString logo = asset_url(texts::setting(m_live, QStringLiteral("brand.logo")));
+    return logo.isEmpty() ? asset_url(texts::setting(m_live, QStringLiteral("brand.logo_mono"))) : logo;
+}
+
+QString kiosk_model::background_url() const
+{
+    return asset_url(texts::setting(m_live, QStringLiteral("brand.background")));
+}
+
+int kiosk_model::font_asset(const QString &script) const
+{
+    return texts::setting(m_live, QStringLiteral("brand.font_") + script).toInt();
+}
+
+void kiosk_model::set_fonts(const QString &latin, const QString &arabic)
+{
+    if (latin == m_font_latin && arabic == m_font_arabic)
+        return;
+    m_font_latin = latin;
+    m_font_arabic = arabic;
+    emit contentChanged();
+}
+
+QString kiosk_model::font_family() const
+{
+    // Arabic text in the bank's Arabic font; without one, the Latin font
+    // (Qt takes the Arabic glyphs from a system font).
+    return rtl() && !m_font_arabic.isEmpty() ? m_font_arabic : m_font_latin;
+}
+
+QList<int> kiosk_model::wanted_assets() const
+{
+    QList<int> ids;
+    for (const char *key : {"brand.logo", "brand.logo_mono", "brand.background", "brand.font_latin", "brand.font_arabic", "ticket.logo"}) {
+        const QJsonValue v = texts::setting(m_live, QLatin1String(key));
+        if (v.isDouble() && !ids.contains(v.toInt()))
+            ids << v.toInt();
+    }
+    for (const QJsonValue &v : m_live.value(QLatin1String("services")).toArray()) {
+        const QJsonObject s = v.toObject();
+        const QJsonValue icon = s.value(QLatin1String("icon"));
+        if (s.value(QLatin1String("active")).toBool(true) && icon.isDouble() && !ids.contains(icon.toInt()))
+            ids << icon.toInt();
+    }
+    return ids;
+}
+
 QString kiosk_model::meta_text(int waiting_count, const QJsonValue &wait_sec) const
 {
     QStringList info;
@@ -205,7 +263,7 @@ QVariantList kiosk_model::services() const
             {QStringLiteral("code"), s.value(QLatin1String("code")).toString()},
             {QStringLiteral("name"), texts::localized(s.value(QLatin1String("name")), lang(), default_lang())},
             {QStringLiteral("color"), QColor::isValidColorName(color) ? color : QString()},
-            {QStringLiteral("icon_url"), QString()},
+            {QStringLiteral("icon_url"), asset_url(s.value(QLatin1String("icon")))},
             {QStringLiteral("meta"), meta_text(q.value(QLatin1String("waiting_count")).toInt(),
                                                q.value(QLatin1String("estimated_wait_sec")))},
         };

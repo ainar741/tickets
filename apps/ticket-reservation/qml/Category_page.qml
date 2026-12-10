@@ -17,6 +17,7 @@ Item {
             Layout.fillWidth: true
             text: kiosk.chosen_service_name
             color: kiosk.theme.text
+            font.family: kiosk.font_family
             font.pixelSize: 5 * page.u
             font.bold: true
             horizontalAlignment: Text.AlignHCenter

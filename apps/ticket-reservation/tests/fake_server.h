@@ -13,10 +13,9 @@
 #include <QTcpSocket>
 #include <QTimer>
 
+// No Q_OBJECT: it has no signals, and a header-only class is not moc'ed.
 class fake_server : public QObject
 {
-    Q_OBJECT
-
 public:
     struct answer_t {
         int status = 200;

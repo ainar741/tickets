@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QHash>
 #include <QQuickView>
 
 #include "config.h"
@@ -30,6 +31,7 @@ protected:
 
 private:
     void place_on_primary_screen();
+    void load_fonts();
     void print(const QJsonObject &ticket, std::function<void(bool)> done);
     void autotest_step();
     void save_and_quit(const QString &file);
@@ -40,4 +42,5 @@ private:
     bool m_autotest_started = false;
     bool m_autotest_done = false;
     bool m_lang_set = false;
+    QHash<QString, QString> m_font_families; // font file -> family
 };

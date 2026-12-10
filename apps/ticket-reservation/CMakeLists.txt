@@ -17,6 +17,7 @@ qt_add_library(kiosk_core STATIC
     src/config.h
     src/catalog.h src/catalog.cpp
     src/texts.h src/texts.cpp
+    src/asset_store.h src/asset_store.cpp
     src/api_client.h src/api_client.cpp
     src/ticket_printer.h src/ticket_printer.cpp
     src/kiosk_model.h src/kiosk_model.cpp
@@ -58,6 +59,7 @@ qt_add_qml_module(kiosk_qml
         qml/Closed_page.qml
         qml/Big_button.qml
         qml/Language_bar.qml
+        qml/Header_bar.qml
 )
 target_link_libraries(kiosk_qml PRIVATE Qt6::Quick)
 target_link_libraries(ticket-reservation PRIVATE kiosk_qmlplugin)
@@ -66,7 +68,7 @@ install(TARGETS ticket-reservation RUNTIME DESTINATION bin)
 
 if(Qt6Test_FOUND)
     enable_testing()
-    foreach(name tst_texts tst_ticket_printer tst_api_client tst_kiosk_model)
+    foreach(name tst_texts tst_ticket_printer tst_api_client tst_kiosk_model tst_asset_store)
         qt_add_executable(${name} tests/${name}.cpp)
         target_link_libraries(${name} PRIVATE kiosk_core Qt6::Test)
         add_test(NAME ${name} COMMAND ${name})

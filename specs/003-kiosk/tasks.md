@@ -251,7 +251,7 @@ admin; the kiosk follows within 5 s and matches the admin preview.
 
 ### Tests for User Story 3
 
-- [ ] T028 [P] [US3] Write `app/tests/tst_asset_store.cpp` with `fake_server.h`:
+- [X] T028 [P] [US3] Write `app/tests/tst_asset_store.cpp` with `fake_server.h`:
   - a download is verified and saved as `<sha256>`;
   - a sha256 mismatch is rejected, leaves no file and is retried;
   - a cached file is not downloaded again after a new `asset_store` is created on the same
@@ -260,7 +260,7 @@ admin; the kiosk follows within 5 s and matches the admin preview.
   - `BQ_KIOSK_CACHE` is honoured.
 
   See data-model.md "Asset cache".
-- [ ] T029 [P] [US3] Add `tst_kiosk_model` cases:
+- [X] T029 [P] [US3] Add `tst_kiosk_model` cases:
   - `template_name` falls back to `grid` for an unknown value;
   - every `theme` key falls back to the contract default when unset;
   - `brand_name` and `welcome_text` follow `lang`;
@@ -269,37 +269,57 @@ admin; the kiosk follows within 5 s and matches the admin preview.
 
 ### Implementation for User Story 3
 
-- [ ] T030 [US3] Implement `app/src/asset_store.{h,cpp}` (R4):
+- [X] T030 [US3] Implement `app/src/asset_store.{h,cpp}` (R4):
   - `want(ids, live_assets)`;
   - downloads of `/assets/{id}/file` through `.part` files with an atomic rename;
   - sha256 verification;
   - retries with 1 s → 30 s backoff;
   - `path_for(sha)`, a `ready(sha)` signal, and `retain(set)`.
-- [ ] T031 [US3] Route `api_client::fetch_asset` in `app/src/api_client.cpp` through
+- [X] T031 [US3] Route `api_client::fetch_asset` in `app/src/api_client.cpp` through
   `asset_store`, so the printed logo also comes from the disk cache. Drop the in-memory
   `m_asset_cache`.
-- [ ] T032 [US3] Implement the branding in `app/src/kiosk_model.cpp`:
+- [X] T032 [US3] Implement the branding in `app/src/kiosk_model.cpp`:
   - `theme`, `brand_name`, `welcome_text`, `template_name`;
   - `logo_url` (`brand.logo`, or else `brand.logo_mono`), `background_url` and the service
     `icon_url`, driven by `asset_store::ready`;
   - `font_latin` and `font_arabic` from `QFontDatabase::addApplicationFont`, loaded in
     `kiosk_view`.
-- [ ] T033 [P] [US3] Create `app/qml/Header_bar.qml`: a `theme.primary` bar with the logo and
+- [X] T033 [P] [US3] Create `app/qml/Header_bar.qml`: a `theme.primary` bar with the logo and
   `brand_name` in `theme.text_on_primary`.
-- [ ] T034 [US3] Apply the templates in `app/qml/Start_page.qml` and
+- [X] T034 [US3] Apply the templates in `app/qml/Start_page.qml` and
   `app/qml/Service_button.qml` (R11):
   - grid, list, or large buttons;
   - the button colour is the service `color`, or else `theme.primary`, with its icon;
   - a `Flickable` scrolls once the buttons reach their 96 px minimum;
   - long names wrap with an ellipsis.
-- [ ] T035 [US3] Apply the theme in `app/qml/Main.qml` and on every page:
+- [X] T035 [US3] Apply the theme in `app/qml/Main.qml` and on every page:
   - `background_url` covers the screen;
   - text uses `theme.text`;
   - the font family is `font_arabic` when `rtl`, otherwise `font_latin`, falling back to
     the default font when empty;
   - no colour or font literal is left in `app/qml/` (grep check).
-- [ ] T036 [US3] Take screenshots for each template in `fr` and `ar`, compare them with the
+- [X] T036 [US3] Take screenshots for each template in `fr` and `ar`, compare them with the
   admin's Kiosk preview (SC-004), check the US3 Independent Test, and commit US3.
+
+**Notes from implementation**:
+- `asset_store` belongs to `api_client`, which serves the printed ticket's logo from the disk
+  cache as well.
+- `kiosk_model::wanted_assets()` lists the logo, the mono logo, the background, both fonts,
+  the ticket logo and the icons of the active services.
+- The view loads each font file once with `QFontDatabase` and passes its family to the model.
+  In Arabic without a bank Arabic font, the Latin font is used and Qt takes the Arabic glyphs
+  from a system font.
+- In the list and large-button templates the service icon sits beside the name, so the short
+  rows don't clip it. In the grid it sits above the name.
+- The language choice moved below the services, as in the admin preview. A header bar with
+  the logo and bank name tops the start and closed pages.
+- Checked on 2026-12-10 against `dev/go-api.sh up HEAD` (account `super`/`demo`):
+  - uploaded a logo, a background, an icon, NotoSerif (Latin) and NotoKufiArabic (Arabic),
+    set the theme and the bank name, and switched the template;
+  - the five files were verified into the cache;
+  - screenshots of grid, list and large buttons in fr and ar match the admin preview's
+    layout and use both fonts;
+  - the dev API was reset afterwards.
 
 ---
 

@@ -1,4 +1,6 @@
+#include <QImage>
 #include <QJsonArray>
+#include <QTemporaryDir>
 #include <QQmlContext>
 #include <QQuickItem>
 #include <QQuickView>
@@ -155,6 +157,32 @@ private slots:
         QVERIFY(find(QStringLiteral("lang_ar")));
         m_model->choose_language(QStringLiteral("ar"));
         QCOMPARE(m_model->closed_text(), QStringLiteral("الوكالة مغلقة"));
+    }
+
+    void the_brand_logo_background_and_icons_show()
+    {
+        QTemporaryDir dir;
+        QImage img(64, 32, QImage::Format_RGB32);
+        img.fill(Qt::red);
+        const QString png = dir.filePath(QStringLiteral("img"));
+        QVERIFY(img.save(png, "PNG")); // no extension, as in the cache
+        QJsonObject live = live_with(QStringLiteral("brand.background"), 11);
+        m_model->set_asset_path_fn([png](int id) { return (id == 7 || id == 9 || id == 11) ? png : QString(); });
+        m_model->apply(live, status_fixture(true), true);
+        m_model->assets_changed();
+        settle();
+        QCOMPARE(find(QStringLiteral("brand_name"))->property("text").toString(), QStringLiteral("Banque Test"));
+        for (const QString &name : {QStringLiteral("logo"), QStringLiteral("background")}) {
+            QQuickItem *image = find(name);
+            QVERIFY(image && image->isVisible());
+            QTRY_COMPARE(image->property("status").toInt(), 1); // Image.Ready
+        }
+        // The cash desk's icon (asset 9) sits in its button.
+        bool icon_ready = false;
+        for (QQuickItem *child : find(QStringLiteral("service_A"))->findChildren<QQuickItem *>())
+            if (child->property("source").toString().startsWith(QLatin1String("file:")))
+                icon_ready = child->isVisible();
+        QVERIFY(icon_ready);
     }
 
     void each_template_data()

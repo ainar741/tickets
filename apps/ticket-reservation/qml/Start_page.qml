@@ -1,9 +1,10 @@
 import QtQuick
 import QtQuick.Layouts
 
-// Welcome, language choice, and the services in the bank's template
+// The bank's bar, welcome, and the services in the bank's template
 // (kiosk.template): grid (2 columns, 3 above 6 services), list, or large
-// buttons. More services than fit: the list scrolls, none is hidden.
+// buttons; the language choice below them, as in the admin preview. More
+// services than fit: the list scrolls, none is hidden.
 Item {
     id: page
 
@@ -16,8 +17,19 @@ Item {
     readonly property real max_button: tpl === "largeButtons" ? 30 * u : (tpl === "list" ? 13 * u : 20 * u)
     readonly property real button_height: Math.max(96, Math.min(max_button, (services_area.height - gap * (rows - 1)) / rows))
 
+    Header_bar {
+        id: header
+        anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.right: parent.right
+        u: page.u
+    }
+
     ColumnLayout {
-        anchors.fill: parent
+        anchors.top: header.bottom
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
         anchors.margins: 3 * page.u
         spacing: 2 * page.u
 
@@ -26,21 +38,18 @@ Item {
             visible: text !== ""
             text: kiosk.welcome_text
             color: kiosk.theme.text
+            font.family: kiosk.font_family
             font.pixelSize: 5 * page.u
             font.bold: true
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.WordWrap
         }
 
-        Language_bar {
-            Layout.alignment: Qt.AlignHCenter
-            u: page.u
-        }
-
         Text {
             Layout.fillWidth: true
             text: page.count > 0 ? kiosk.tx["kiosk.choose_service"] : kiosk.tx["kiosk.service_unavailable"]
             color: kiosk.theme.text
+            font.family: kiosk.font_family
             font.pixelSize: 3.5 * page.u
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.WordWrap
@@ -70,6 +79,11 @@ Item {
                     }
                 }
             }
+        }
+
+        Language_bar {
+            Layout.alignment: Qt.AlignHCenter
+            u: page.u
         }
     }
 }

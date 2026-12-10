@@ -13,6 +13,7 @@ Item {
         width: parent.width - 10 * page.u
         text: kiosk.message_text
         color: kiosk.theme.text
+        font.family: kiosk.font_family
         font.pixelSize: 5 * page.u
         font.bold: true
         horizontalAlignment: Text.AlignHCenter

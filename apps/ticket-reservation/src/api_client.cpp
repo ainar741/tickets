@@ -1,5 +1,7 @@
 #include "api_client.h"
 
+#include "asset_store.h"
+
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QNetworkAccessManager>
@@ -20,6 +22,7 @@ api_client::api_client(const QString &server, int branch_id, QObject *parent)
     , m_server(server)
     , m_branch_id(branch_id)
     , m_net(new QNetworkAccessManager(this))
+    , m_assets(new asset_store(server, {}, this))
 {
     m_read_soon.setSingleShot(true);
     m_read_soon.setInterval(k_read_delay_ms);
@@ -188,25 +191,5 @@ void api_client::issue_ticket(int service_id, int priority_category_id, const QS
 
 void api_client::fetch_asset(int asset_id, std::function<void(const QByteArray &)> done)
 {
-    QString sha;
-    const QJsonArray assets = m_live.value(QLatin1String("assets")).toArray();
-    for (const QJsonValue &a : assets)
-        if (a.toObject().value(QLatin1String("id")).toInt() == asset_id)
-            sha = a.toObject().value(QLatin1String("sha256")).toString();
-    if (sha.isEmpty()) {
-        done({});
-        return;
-    }
-    if (m_asset_cache.contains(sha)) {
-        done(m_asset_cache.value(sha));
-        return;
-    }
-    QNetworkReply *reply = get(QStringLiteral("/assets/%1/file").arg(asset_id));
-    connect(reply, &QNetworkReply::finished, this, [this, reply, sha, done] {
-        reply->deleteLater();
-        const QByteArray bytes = reply->error() == QNetworkReply::NoError ? reply->readAll() : QByteArray();
-        if (!bytes.isEmpty())
-            m_asset_cache.insert(sha, bytes);
-        done(bytes);
-    });
+    m_assets->fetch(m_live, asset_id, std::move(done));
 }

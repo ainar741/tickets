@@ -31,6 +31,11 @@ class kiosk_model : public QObject
     Q_PROPERTY(QVariantMap theme READ theme NOTIFY contentChanged)
     Q_PROPERTY(QString brand_name READ brand_name NOTIFY contentChanged)
     Q_PROPERTY(QString welcome_text READ welcome_text NOTIFY contentChanged)
+    // file:// URLs of the cached images; empty until downloaded and verified.
+    Q_PROPERTY(QString logo_url READ logo_url NOTIFY contentChanged)
+    Q_PROPERTY(QString background_url READ background_url NOTIFY contentChanged)
+    // The bank's font for the current script; empty: the system font.
+    Q_PROPERTY(QString font_family READ font_family NOTIFY contentChanged)
     Q_PROPERTY(QVariantList services READ services NOTIFY contentChanged)
     Q_PROPERTY(QVariantList categories READ categories NOTIFY contentChanged)
     Q_PROPERTY(QString chosen_service_name READ chosen_service_name NOTIFY contentChanged)
@@ -70,6 +75,18 @@ public:
     void set_issue_fn(issue_fn_t fn) { m_issue_fn = std::move(fn); }
     void set_print_fn(print_fn_t fn) { m_print_fn = std::move(fn); }
     void set_durations(const durations_t &d) { m_durations = d; }
+    // The local file of an asset id, empty while it is not cached (asset_store).
+    void set_asset_path_fn(std::function<QString(int)> fn) { m_asset_path_fn = std::move(fn); }
+    // The families of the loaded bank fonts (brand.font_latin, brand.font_arabic).
+    void set_fonts(const QString &latin, const QString &arabic);
+    // An asset finished downloading: images may show now.
+    void assets_changed() { emit contentChanged(); }
+
+    // The asset ids the screen and the printed ticket use: brand logo, mono
+    // logo, background, fonts, ticket logo, active services' icons.
+    QList<int> wanted_assets() const;
+    // brand.font_latin and brand.font_arabic (0: none).
+    int font_asset(const QString &script) const;
 
     // The server's state: /live, the branch status, and whether the server
     // can be reached. Called on every change.
@@ -85,6 +102,9 @@ public:
     QVariantMap theme() const;
     QString brand_name() const;
     QString welcome_text() const;
+    QString logo_url() const;
+    QString background_url() const;
+    QString font_family() const;
     QVariantList services() const;
     QVariantList categories() const;
     QString chosen_service_name() const;
@@ -130,9 +150,13 @@ private:
     void show_message(const QString &text);
     void restart_idle();
     QString meta_text(int waiting_count, const QJsonValue &wait_sec) const;
+    QString asset_url(const QJsonValue &asset_id) const;
 
     issue_fn_t m_issue_fn;
     print_fn_t m_print_fn;
+    std::function<QString(int)> m_asset_path_fn;
+    QString m_font_latin;
+    QString m_font_arabic;
     durations_t m_durations;
     QJsonObject m_live;
     QJsonObject m_status;

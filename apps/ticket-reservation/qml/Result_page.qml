@@ -19,6 +19,7 @@ Item {
             Layout.fillWidth: true
             text: kiosk.tx["kiosk.your_number"]
             color: kiosk.theme.text
+            font.family: kiosk.font_family
             font.pixelSize: 4.5 * page.u
             horizontalAlignment: Text.AlignHCenter
         }
@@ -27,6 +28,7 @@ Item {
             Layout.fillWidth: true
             text: kiosk.ticket_number
             color: kiosk.theme.accent
+            font.family: kiosk.font_family
             font.pixelSize: 22 * page.u
             font.bold: true
             horizontalAlignment: Text.AlignHCenter
@@ -35,6 +37,7 @@ Item {
             Layout.fillWidth: true
             text: kiosk.ticket_service
             color: kiosk.theme.text
+            font.family: kiosk.font_family
             font.pixelSize: 4 * page.u
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.WordWrap
@@ -44,6 +47,7 @@ Item {
             visible: text !== ""
             text: kiosk.ticket_meta
             color: kiosk.theme.text
+            font.family: kiosk.font_family
             font.pixelSize: 3 * page.u
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.WordWrap
@@ -55,6 +59,7 @@ Item {
             text: page.failed ? kiosk.tx["kiosk.printer_error"]
                 : kiosk.print_state === "printed" ? kiosk.tx["kiosk.take_ticket"] : kiosk.tx["kiosk.printing"]
             color: page.failed ? kiosk.theme.danger : kiosk.theme.text
+            font.family: kiosk.font_family
             font.pixelSize: 3.6 * page.u
             font.bold: true
             horizontalAlignment: Text.AlignHCenter
@@ -65,6 +70,7 @@ Item {
             visible: page.failed
             text: kiosk.tx["kiosk.note_number"]
             color: kiosk.theme.text
+            font.family: kiosk.font_family
             font.pixelSize: 3.6 * page.u
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.WordWrap

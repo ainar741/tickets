@@ -372,6 +372,101 @@ private slots:
         QCOMPARE(m.lang(), QStringLiteral("fr"));
     }
 
+    void an_unknown_template_is_the_grid()
+    {
+        kiosk_model m;
+        fake_t f;
+        QJsonObject live = kiosk_live_fixture();
+        QJsonObject settings = live.value(QLatin1String("settings")).toObject();
+        settings.insert(QStringLiteral("kiosk.template"), QStringLiteral("largeButtons"));
+        live.insert(QStringLiteral("settings"), settings);
+        wire(m, f, live);
+        QCOMPARE(m.template_name(), QStringLiteral("largeButtons"));
+        settings.insert(QStringLiteral("kiosk.template"), QStringLiteral("carousel"));
+        live.insert(QStringLiteral("settings"), settings);
+        m.apply(live, status_fixture(true), true);
+        QCOMPARE(m.template_name(), QStringLiteral("grid"));
+    }
+
+    void the_theme_takes_the_banks_colours_or_the_contracts()
+    {
+        kiosk_model m;
+        fake_t f;
+        QJsonObject live = kiosk_live_fixture();
+        QJsonObject settings = live.value(QLatin1String("settings")).toObject();
+        settings.insert(QStringLiteral("theme.accent"), QStringLiteral("not a colour"));
+        live.insert(QStringLiteral("settings"), settings);
+        wire(m, f, live);
+        const QVariantMap theme = m.theme();
+        QCOMPARE(theme.value(QStringLiteral("primary")).toString(), QStringLiteral("#112233")); // the bank's
+        QCOMPARE(theme.value(QStringLiteral("accent")).toString(), QStringLiteral("#F2A900"));  // invalid: default
+        QCOMPARE(theme.value(QStringLiteral("background")).toString(), QStringLiteral("#061E48")); // unset: default
+        QCOMPARE(theme.size(), 10);
+    }
+
+    void the_assets_the_screen_and_the_ticket_need()
+    {
+        kiosk_model m;
+        fake_t f;
+        QJsonObject live = kiosk_live_fixture();
+        QJsonObject settings = live.value(QLatin1String("settings")).toObject();
+        settings.insert(QStringLiteral("brand.background"), 11);
+        settings.insert(QStringLiteral("brand.font_arabic"), 12);
+        settings.insert(QStringLiteral("ticket.logo"), 13);
+        live.insert(QStringLiteral("settings"), settings);
+        wire(m, f, live);
+        QList<int> ids = m.wanted_assets();
+        std::sort(ids.begin(), ids.end());
+        QCOMPARE(ids, (QList<int>{7, 9, 11, 12, 13})); // logo, service icon, background, font, ticket logo
+    }
+
+    void images_show_once_they_are_on_disk()
+    {
+        kiosk_model m;
+        fake_t f;
+        QSet<int> on_disk;
+        m.set_asset_path_fn([&on_disk](int id) { return on_disk.contains(id) ? QStringLiteral("/cache/%1").arg(id) : QString(); });
+        wire(m, f);
+        QCOMPARE(m.logo_url(), QString());
+        QCOMPARE(m.services().first().toMap().value(QStringLiteral("icon_url")).toString(), QString());
+
+        QSignalSpy changed(&m, &kiosk_model::contentChanged);
+        on_disk = {7, 9};
+        m.assets_changed();
+        QCOMPARE(changed.count(), 1);
+        QCOMPARE(m.logo_url(), QStringLiteral("file:///cache/7"));
+        QCOMPARE(m.services().first().toMap().value(QStringLiteral("icon_url")).toString(), QStringLiteral("file:///cache/9"));
+        QCOMPARE(m.background_url(), QString());
+    }
+
+    void the_mono_logo_stands_in_for_the_logo()
+    {
+        kiosk_model m;
+        fake_t f;
+        m.set_asset_path_fn([](int id) { return id == 8 ? QStringLiteral("/cache/8") : QString(); });
+        QJsonObject live = kiosk_live_fixture();
+        QJsonObject settings = live.value(QLatin1String("settings")).toObject();
+        settings.insert(QStringLiteral("brand.logo"), QJsonValue::Null);
+        settings.insert(QStringLiteral("brand.logo_mono"), 8);
+        live.insert(QStringLiteral("settings"), settings);
+        wire(m, f, live);
+        QCOMPARE(m.logo_url(), QStringLiteral("file:///cache/8"));
+    }
+
+    void the_font_follows_the_script()
+    {
+        kiosk_model m;
+        fake_t f;
+        wire(m, f);
+        QCOMPARE(m.font_family(), QString()); // no bank font: the system's
+        m.set_fonts(QStringLiteral("Bank Sans"), QStringLiteral("Bank Arabic"));
+        QCOMPARE(m.font_family(), QStringLiteral("Bank Sans"));
+        m.choose_language(QStringLiteral("ar"));
+        QCOMPARE(m.font_family(), QStringLiteral("Bank Arabic"));
+        m.set_fonts(QStringLiteral("Bank Sans"), QString());
+        QCOMPARE(m.font_family(), QStringLiteral("Bank Sans")); // no Arabic font: the Latin one, Qt falls back per glyph
+    }
+
     void texts_for_qml_are_in_the_current_language()
     {
         kiosk_model m;

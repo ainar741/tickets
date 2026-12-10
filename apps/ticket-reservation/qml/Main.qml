@@ -16,6 +16,16 @@ Item {
         color: kiosk.theme.background
     }
 
+    // The bank's background image (brand.background), over its colour.
+    Image {
+        objectName: "background"
+        anchors.fill: parent
+        visible: kiosk.background_url !== ""
+        source: kiosk.background_url
+        fillMode: Image.PreserveAspectCrop
+        asynchronous: true
+    }
+
     Loader {
         id: page_loader
         objectName: "page_loader"
