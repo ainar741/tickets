@@ -1,3 +1,4 @@
+#include <QColor>
 #include <QImage>
 #include <QJsonArray>
 #include <QTemporaryDir>
@@ -196,6 +197,19 @@ private slots:
         m_model->apply(kiosk_live_fixture(), status_fixture(true), true);
         settle();
         QVERIFY(!find(QStringLiteral("offline_marker"))->isVisible());
+    }
+
+    void the_offline_text_stays_readable_on_a_light_theme()
+    {
+        // A light theme: dark page text, white text on strong colours.
+        QJsonObject live = live_with(QStringLiteral("theme.text"), QStringLiteral("#404041"));
+        QJsonObject settings = live.value(QLatin1String("settings")).toObject();
+        settings.insert(QStringLiteral("theme.text_on_primary"), QStringLiteral("#FFFFFF"));
+        settings.insert(QStringLiteral("theme.danger"), QStringLiteral("#C62828"));
+        live.insert(QStringLiteral("settings"), settings);
+        m_model->apply(live, status_fixture(true), false);
+        settle();
+        QCOMPARE(find(QStringLiteral("offline_label"))->property("color").value<QColor>(), QColor(QStringLiteral("#FFFFFF")));
     }
 
     void the_idle_screen_data()
