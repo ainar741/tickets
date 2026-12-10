@@ -72,7 +72,7 @@ The ISO build compiles the app in a Debian 13 container (`build-iso.sh` →
 ```bash
 dev/go-api.sh up                                   # the Go API on :8080 (admin / demo)
 printf '[kiosk]\nserver=http://127.0.0.1:8080\nprinter=/tmp/ticket.bin\n' > /tmp/kiosk.conf
-BQ_KIOSK_CONFIG=/tmp/kiosk.conf BQ_SKIP_WIZARD=1 apps/ticket-reservation/build/ticket-reservation
+BQ_KIOSK_CONFIG=/tmp/kiosk.conf BQ_SKIP_WIZARD=1 BQ_WINDOWED=1 apps/ticket-reservation/build/ticket-reservation
 ```
 
 The printed bytes go to `/tmp/ticket.bin`. Change the kiosk settings, texts and look in
@@ -102,6 +102,7 @@ The `kiosk` user is in group `lp`, so it can write to the USB printer.
 | `BQ_KIOSK_CACHE` | `~/.cache/ticket-reservation/assets` | Asset cache |
 | `BQ_SKIP_WIZARD` | (unset) | Go straight to the kiosk |
 | `BQ_KIOSK_LANG` | (unset) | Start in this language (`ar`, `fr`, `en`) |
+| `BQ_WINDOWED=1` | (unset) | A 1024×768 window instead of full screen, on a desktop |
 | `QT_FORCE_STDERR_LOGGING=1` | (unset) | Send the log to the terminal; otherwise Qt may send it to journald |
 
 ### Headless hooks (with `QT_QPA_PLATFORM=offscreen`)

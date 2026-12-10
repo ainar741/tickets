@@ -116,6 +116,12 @@ bool kiosk_view::event(QEvent *event)
 
 void kiosk_view::place_on_primary_screen()
 {
+    // BQ_WINDOWED: a normal window on a developer's desktop.
+    if (qEnvironmentVariableIsSet("BQ_WINDOWED")) {
+        resize(1024, 768);
+        show();
+        return;
+    }
     if (QScreen *primary = QGuiApplication::primaryScreen()) {
         setScreen(primary);
         setGeometry(primary->geometry());

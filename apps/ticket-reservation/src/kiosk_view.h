@@ -18,6 +18,7 @@ class kiosk_model;
 //   BQ_SCREENSHOT=<file.png>        save the result (or message) page, quit
 //   BQ_SCREENSHOT_IDLE=<file.png>   save the idle screen once it shows, quit
 //   BQ_KIOSK_LANG=<ar|fr|en>        start in this language
+//   BQ_WINDOWED=1                   a 1024x768 window instead of full screen
 class kiosk_view : public QQuickView
 {
     Q_OBJECT
