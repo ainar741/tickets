@@ -53,8 +53,8 @@ The pairs are checked with the glass fill composited over both ends of the backg
 2. `text` / glass over background (both ends)
 3. `text_on_primary` / `primary`, and `primary_end` when there is a gradient. This pair is **large**: text on a primary surface (headers, buttons, category choices, the current-call card) is always bold and at least the large size, so it needs 3:1. Banks' brand greens and reds often sit between 3:1 and 4.5:1 with white text.
 4. `text_on_accent` / `accent`
-5. `text_on_danger` / `danger`
-6. `danger` / background (the kiosk's printing-failed line)
+5. `text_on_danger` / `danger`. **Large**: the offline strip text is always bold and large.
+6. `danger` / background, both ends: the kiosk's printing-failed line. **Large**: always bold and large. With the contract's neutral defaults these two pairs are 4.23 and 3.86, so they can't be body text.
 7. the ticket number colour (§3) / its background (large)
 
 The admin Look page warns on pairs 1, 3, 4 and 5 using the end colours too (`admin/src/lib/branding/contrast.ts`).

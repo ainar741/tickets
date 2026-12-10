@@ -23,12 +23,12 @@ description: "Tasks for epic 004: look refresh"
 
 **Purpose**: Fonts and the skeleton of the shared Qt look module.
 
-- [ ] T001 [P] Download IBM Plex Sans and IBM Plex Sans Arabic (github.com/IBM/plex, OFL 1.1).
+- [X] T001 [P] Download IBM Plex Sans and IBM Plex Sans Arabic (github.com/IBM/plex, OFL 1.1).
   - Put the TTF files for weights 400, 500, 600 and 700 in `qt-look/fonts/` (`IBMPlexSans-{Regular,Medium,SemiBold,Bold}.ttf`, `IBMPlexSansArabic-…ttf`), with the release's `LICENSE.txt` (research R2).
   - Record the release version in `qt-look/fonts/README.md`.
-- [ ] T002 [P] Put the WOFF2 files for the same weights in `admin/static/fonts/`.
+- [X] T002 [P] Put the WOFF2 files for the same weights in `admin/static/fonts/`.
   - Write `admin/static/LICENSES.md`, covering IBM Plex (OFL 1.1) and the Lucide icon paths (ISC) (research R2, R11).
-- [ ] T003 Create `qt-look/CMakeLists.txt`:
+- [X] T003 Create `qt-look/CMakeLists.txt`:
   - a static QML module `bq_look`, URI `BankQueue.Look`, with `OUTPUT_DIRECTORY` set;
   - the fonts as resources under `/fonts`;
   - `look_fonts.cpp`;
@@ -45,7 +45,7 @@ description: "Tasks for epic 004: look refresh"
 - US1's previews and US5 need T010.
 - US4 needs neither and can start right after Phase 1.
 
-- [ ] T004 [P] Write `qt-look/tests/tst_look.cpp`, which runs `Look.js` in a `QJSEngine` with no window. It checks:
+- [X] T004 [P] Write `qt-look/tests/tst_look.cpp`, which runs `Look.js` in a `QJSEngine` with no window. It checks:
   - `contrast()` against the WCAG reference pairs (white/black is 21, #777/#FFF is about 4.48);
   - `mix`, `with_alpha` and `pick_text`;
   - `gradient_points(angle, w, h)` at 0°, 90°, 135° and 180°, following the CSS convention (look-rendering §1);
@@ -53,20 +53,20 @@ description: "Tasks for epic 004: look refresh"
   - a contrast sweep of every pair in look-rendering §4, for the three reference palettes in quickstart.md: at least 4.5:1, or 3:1 for the pairs marked large.
 
   All of it must fail before T005.
-- [ ] T005 Implement `qt-look/Look.js` (a pure library): `luminance`, `contrast`, `mix`, `with_alpha`, `is_light`, `pick_text`, `glass_fill`, `glass_border`, `glass_highlight`, `gradient_points`, `theme_from(map, defaults)`.
+- [X] T005 Implement `qt-look/Look.js` (a pure library): `luminance`, `contrast`, `mix`, `with_alpha`, `is_light`, `pick_text`, `glass_fill`, `glass_border`, `glass_highlight`, `gradient_points`, `theme_from(map, defaults)`.
   - `theme_from` returns the effective theme of data-model.md §2.
   - Make T004 pass.
-- [ ] T006 [P] Create `qt-look/Gradient_fill.qml`:
+- [X] T006 [P] Create `qt-look/Gradient_fill.qml`:
   - properties `mode` (`none`, `linear` or `radial`, from data-model.md §1 `theme.gradient`), `angle` (`theme.gradient_angle`), `from_color`, `to_color` and `radius`;
   - a `Rectangle` for `none`, a `Shape` + `ShapePath` with `LinearGradient` or `RadialGradient` for the others (research R3, look-rendering §1).
-- [ ] T007 [P] Create `qt-look/Glass_card.qml`:
+- [X] T007 [P] Create `qt-look/Glass_card.qml`:
   - properties `theme`, `glass` (data-model.md §1 `theme.glass`), `edge_color`, `edge_width`, `glow` and `radius`;
   - the fill, border, top highlight, an accent edge on the start side that mirrors in right-to-left, and an optional `Glow` (look-rendering §2).
-- [ ] T008 [P] Create `qt-look/Glow.qml`: a `MultiEffect` shadow/glow wrapper that is active only when `GraphicsInfo.api !== GraphicsInfo.Software`, and otherwise shows its source alone (research R6).
-- [ ] T009 Implement `qt-look/look_fonts.{h,cpp}`:
+- [X] T008 [P] Create `qt-look/Glow.qml`: a `MultiEffect` shadow/glow wrapper that is active only when `GraphicsInfo.api !== GraphicsInfo.Software`, and otherwise shows its source alone (research R6).
+- [X] T009 Implement `qt-look/look_fonts.{h,cpp}`:
   - `look_fonts::load_defaults()` registers the bundled Plex fonts and returns the Latin and Arabic family names, never empty, falling back to the application font;
   - add a `tst_look` case for it.
-- [ ] T010 [P] Write `admin/src/lib/preview/look.ts`, the TypeScript port of the rules: `contrast`, `mix`, `pick_text`, `glass_fill`, `glass_border`, `css_gradient(theme)` (`linear-gradient(<angle>deg, …)` or `radial-gradient(circle farthest-corner, …)`), and `theme_from(settings, defaults)` (data-model.md §2).
+- [X] T010 [P] Write `admin/src/lib/preview/look.ts`, the TypeScript port of the rules: `contrast`, `mix`, `pick_text`, `glass_fill`, `glass_border`, `css_gradient(theme)` (`linear-gradient(<angle>deg, …)` or `radial-gradient(circle farthest-corner, …)`), and `theme_from(settings, defaults)` (data-model.md §2).
   - Add `admin/tests/unit/look.test.ts`, using the same reference values as T004.
 
 **Checkpoint**: `tst_look` and `look.test.ts` pass, and both apps can link `BankQueue.Look`.

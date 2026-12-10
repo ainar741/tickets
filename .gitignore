@@ -27,3 +27,4 @@ admin/playwright-report/
 # build-iso.sh / build-qt-apps.sh outputs
 build-cache/
 qt-apps/
+qt-look/build/
