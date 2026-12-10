@@ -5,7 +5,7 @@
 - Qt 6.8 with `qt6-base-dev` and `qt6-declarative-dev`, CMake ≥ 3.16. Or the build container
   used by `build-qt-apps.sh`.
 - For the end-to-end runs: Docker, and `dev/go-api.sh up`, which starts the Go API and
-  PostgreSQL on `:8080` with login `admin`/`admin1234`.
+  PostgreSQL on `:8080` with login `admin`/`demo` (`super`/`demo` for logo, background and font uploads).
 
 ## Build and unit tests (no server, no screen)
 
@@ -71,6 +71,24 @@ Expected:
 3. Quit the kiosk and start it again with the API still down. The last services, logo and
    colours show at once, with the marker.
 4. `dev/go-api.sh up`. Within 30 s the marker is gone.
+
+## Closed, refusals and idle (US5)
+
+Set `kiosk.idle_timeout_sec` to 10 (its minimum) to wait less.
+
+```bash
+BQ_SCREENSHOT_IDLE=/tmp/kiosk-idle.png \
+  QT_QPA_PLATFORM=offscreen apps/ticket-reservation/build/ticket-reservation
+```
+
+- The picture shows the idle screen in the `kiosk.idle_screen` mode, in the bank's default
+  language: in `logo` mode, the logo, the bank's name, the welcome text and the language
+  buttons; in `background` mode, the welcome text over the background. A touch shows the
+  services again.
+- With `hours.enforce` on and today without hours, `BQ_SCREENSHOT_START` shows the closed
+  page with the next opening time.
+- With `numbering.max_per_day` at 1 and one ticket already issued, `BQ_AUTO_SERVICE` gives
+  the daily-limit text.
 
 ## Bug FR-054 by hand
 

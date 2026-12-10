@@ -16,6 +16,7 @@ class kiosk_model;
 //   BQ_SCREENSHOT_START=<file.png>  save the start page once /live is read, quit
 //   BQ_AUTO_SERVICE=<service code>  take a ticket (normal priority), then
 //   BQ_SCREENSHOT=<file.png>        save the result (or message) page, quit
+//   BQ_SCREENSHOT_IDLE=<file.png>   save the idle screen once it shows, quit
 //   BQ_KIOSK_LANG=<ar|fr|en>        start in this language
 class kiosk_view : public QQuickView
 {

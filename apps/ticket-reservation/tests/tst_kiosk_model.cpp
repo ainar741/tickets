@@ -467,6 +467,124 @@ private slots:
         QCOMPARE(m.font_family(), QStringLiteral("Bank Sans")); // no Arabic font: the Latin one, Qt falls back per glyph
     }
 
+    static QJsonObject with_idle(const QJsonValue &mode)
+    {
+        QJsonObject live = without_categories();
+        QJsonObject settings = live.value(QLatin1String("settings")).toObject();
+        settings.insert(QStringLiteral("kiosk.idle_screen"), mode);
+        live.insert(QStringLiteral("settings"), settings);
+        return live;
+    }
+
+    static void short_idle(kiosk_model &m) { m.set_durations({200, 400, 150, 300, 150}); }
+
+    void idle_shows_the_banks_welcome_screen_data()
+    {
+        QTest::addColumn<QJsonValue>("mode");
+        QTest::addColumn<QString>("expected");
+        QTest::newRow("logo") << QJsonValue(QStringLiteral("logo")) << QStringLiteral("logo");
+        QTest::newRow("background") << QJsonValue(QStringLiteral("background")) << QStringLiteral("background");
+        QTest::newRow("unknown") << QJsonValue(QStringLiteral("video")) << QStringLiteral("logo");
+    }
+
+    void idle_shows_the_banks_welcome_screen()
+    {
+        QFETCH(QJsonValue, mode);
+        QFETCH(QString, expected);
+        kiosk_model m;
+        fake_t f;
+        wire(m, f, with_idle(mode));
+        short_idle(m);
+        m.touched();
+        QCOMPARE(m.idle_mode(), expected);
+        m.choose_language(QStringLiteral("ar"));
+        QTRY_COMPARE_WITH_TIMEOUT(m.page(), QStringLiteral("idle"), 1000);
+        QCOMPARE(m.lang(), QStringLiteral("fr")); // the default language for the next customer
+        // It stays idle (no flicker back to start) until someone touches it.
+        QTest::qWait(400);
+        QCOMPARE(m.page(), QStringLiteral("idle"));
+    }
+
+    void the_services_idle_mode_stays_on_the_start_page()
+    {
+        kiosk_model m;
+        fake_t f;
+        wire(m, f, with_idle(QStringLiteral("services")));
+        short_idle(m);
+        m.touched();
+        m.choose_language(QStringLiteral("ar"));
+        QTRY_COMPARE_WITH_TIMEOUT(m.lang(), QStringLiteral("fr"), 1000);
+        QCOMPARE(m.page(), QStringLiteral("start"));
+    }
+
+    void a_touch_wakes_it_without_a_ticket()
+    {
+        kiosk_model m;
+        fake_t f;
+        wire(m, f, with_idle(QStringLiteral("logo")));
+        short_idle(m);
+        m.touched();
+        QTRY_COMPARE_WITH_TIMEOUT(m.page(), QStringLiteral("idle"), 1000);
+        m.choose_service(3); // a tap where a button was: nothing
+        QCOMPARE(f.issued, 0);
+        QCOMPARE(m.page(), QStringLiteral("idle"));
+        m.wake();
+        QCOMPARE(m.page(), QStringLiteral("start"));
+        QCOMPARE(f.issued, 0);
+    }
+
+    void a_language_on_the_idle_screen_wakes_it_in_that_language()
+    {
+        kiosk_model m;
+        fake_t f;
+        wire(m, f, with_idle(QStringLiteral("logo")));
+        short_idle(m);
+        m.touched();
+        QTRY_COMPARE_WITH_TIMEOUT(m.page(), QStringLiteral("idle"), 1000);
+        m.choose_language(QStringLiteral("ar"));
+        QCOMPARE(m.page(), QStringLiteral("start"));
+        QCOMPARE(m.lang(), QStringLiteral("ar"));
+    }
+
+    void idle_waits_while_a_ticket_is_under_way()
+    {
+        kiosk_model m;
+        fake_t f;
+        f.answer_now = false;
+        wire(m, f, with_idle(QStringLiteral("logo")));
+        m.set_durations({200, 400, 150, 5000, 100});
+        m.choose_service(3);
+        QTest::qWait(300);
+        QCOMPARE(m.page(), QStringLiteral("working"));
+        f.pending(f.answer);
+        QCOMPARE(m.page(), QStringLiteral("result"));
+    }
+
+    void the_closed_branch_also_rests_and_wakes_closed()
+    {
+        kiosk_model m;
+        fake_t f;
+        wire(m, f, with_idle(QStringLiteral("logo")), status_fixture(false));
+        short_idle(m);
+        m.touched();
+        QTRY_COMPARE_WITH_TIMEOUT(m.page(), QStringLiteral("idle"), 1000);
+        m.wake();
+        QCOMPARE(m.page(), QStringLiteral("closed"));
+    }
+
+    void no_active_service_offers_nothing()
+    {
+        kiosk_model m;
+        fake_t f;
+        QJsonObject live = without_categories();
+        live.insert(QStringLiteral("services"), QJsonArray());
+        wire(m, f, live);
+        QVERIFY(m.services().isEmpty());
+        m.choose_service(3);
+        QCOMPARE(f.issued, 0);
+        QCOMPARE(m.message_text(), m.t(QStringLiteral("kiosk.service_unavailable")));
+    }
+
     void texts_for_qml_are_in_the_current_language()
     {
         kiosk_model m;

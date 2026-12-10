@@ -47,6 +47,7 @@ Item {
             case "result": return result_page
             case "message": return message_page
             case "closed": return closed_page
+            case "idle": return idle_page
             default: return start_page // start, and start under the working overlay
             }
         }
@@ -63,4 +64,5 @@ Item {
     Component { id: result_page; Result_page {} }
     Component { id: message_page; Message_page {} }
     Component { id: closed_page; Closed_page {} }
+    Component { id: idle_page; Idle_page {} }
 }

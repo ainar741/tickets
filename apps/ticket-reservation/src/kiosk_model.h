@@ -17,6 +17,8 @@
 //
 // Pages: start (or closed, when the branch is closed) -> category (only when
 // the bank has priority categories) -> working -> result or message -> start.
+// After kiosk.idle_timeout_sec without a touch: idle (the bank's welcome
+// screen, kiosk.idle_screen), in the default language, until a tap wakes it.
 class kiosk_model : public QObject
 {
     Q_OBJECT
@@ -28,6 +30,8 @@ class kiosk_model : public QObject
     Q_PROPERTY(QVariantMap tx READ tx NOTIFY contentChanged)
     Q_PROPERTY(QVariantList languages READ languages NOTIFY contentChanged)
     Q_PROPERTY(QString template_name READ template_name NOTIFY contentChanged)
+    // kiosk.idle_screen: logo, background or services (unknown: logo).
+    Q_PROPERTY(QString idle_mode READ idle_mode NOTIFY contentChanged)
     Q_PROPERTY(QVariantMap theme READ theme NOTIFY contentChanged)
     Q_PROPERTY(QString brand_name READ brand_name NOTIFY contentChanged)
     Q_PROPERTY(QString welcome_text READ welcome_text NOTIFY contentChanged)
@@ -99,6 +103,7 @@ public:
     QVariantMap tx() const;
     QVariantList languages() const;
     QString template_name() const;
+    QString idle_mode() const;
     QVariantMap theme() const;
     QString brand_name() const;
     QString welcome_text() const;
@@ -130,8 +135,10 @@ public:
     Q_INVOKABLE void choose_category(int priority_category_id);
     Q_INVOKABLE void back();
     Q_INVOKABLE void ok();
-    // Any touch on the screen.
+    // Any touch on the screen: the idle time starts again.
     Q_INVOKABLE void touched();
+    // A tap on the idle screen: back to the start (or closed) page, no ticket.
+    Q_INVOKABLE void wake();
 
 signals:
     void pageChanged();

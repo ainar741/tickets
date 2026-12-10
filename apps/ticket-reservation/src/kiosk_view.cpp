@@ -158,10 +158,16 @@ void kiosk_view::autotest_step()
         save_and_quit(start_shot);
         return;
     }
+    const QString page = m_model->page();
+    const QString idle_shot = qEnvironmentVariable("BQ_SCREENSHOT_IDLE");
+    if (!idle_shot.isEmpty()) {
+        if (page == QLatin1String("idle"))
+            save_and_quit(idle_shot);
+        return;
+    }
     const QString code = qEnvironmentVariable("BQ_AUTO_SERVICE");
     if (code.isEmpty())
         return;
-    const QString page = m_model->page();
     if (!m_autotest_started && page == QLatin1String("start") && m_api->online()) {
         m_autotest_started = true;
         const int id = m_model->service_id_for_code(code);

@@ -392,7 +392,7 @@ with the server down, then start the server again.
 **Independent Test**: spec.md US5. Close the hours, set the daily limit to 1, disable a
 service between screen and tap, and leave the kiosk untouched in each idle mode.
 
-- [ ] T043 [P] [US5] Add `tst_kiosk_model` cases:
+- [X] T043 [P] [US5] Add `tst_kiosk_model` cases:
   - the `closed` page while `status.open == false`, and back to `start` when it opens;
   - each refusal code maps to its text (data-model.md "Rules carried from the spec");
   - no answer within 10 s gives `kiosk.service_unavailable`;
@@ -400,17 +400,39 @@ service between screen and tap, and leave the kiosk untouched in each idle mode.
   - `touched()` on `idle` goes to `start` without issuing;
   - an unknown `idle_mode` gives `logo`;
   - no active service gives the `kiosk.service_unavailable` text.
-- [ ] T044 [US5] Implement the closed page, the refusal map, the 10 s request timeout, and
+- [X] T044 [US5] Implement the closed page, the refusal map, the 10 s request timeout, and
   the idle timer and idle page in `app/src/kiosk_model.cpp`:
   - the idle timer restarts on `touched()`;
   - it is paused while `working` or `result`.
-- [ ] T045 [P] [US5] Create `app/qml/Closed_page.qml`: `closed_text` and `opens_at_text`,
+- [X] T045 [P] [US5] Create `app/qml/Closed_page.qml`: `closed_text` and `opens_at_text`,
   under the header.
-- [ ] T046 [P] [US5] Create `app/qml/Idle_page.qml`:
+- [X] T046 [P] [US5] Create `app/qml/Idle_page.qml`:
   - `logo` mode: a large logo, `brand_name` and `welcome_text`, with the language choice
     when there is more than one language;
   - `background` mode: the background image with `welcome_text`.
-- [ ] T047 [US5] Run the US5 Independent Test against the Go API, then commit US5.
+- [X] T047 [US5] Run the US5 Independent Test against the Go API, then commit US5.
+
+**Notes from implementation**:
+- The closed page, the refusal map, the 10 s timeout and the "no active service" text came
+  with US1 (see its notes) and were already tested. US5 added the idle part and the tests
+  for it.
+- Going idle first returns to the start in the bank's default language, so the next
+  customer never meets the last one's language. A touch, or a language button on the idle
+  screen, wakes the kiosk; the language button also sets that language. Neither issues a
+  ticket.
+- The idle timer waits while a ticket is under way (`working`, `result`). The closed page
+  rests too, and wakes back to `closed`. `services` mode never leaves the start page, and
+  an unknown mode is `logo`. `kiosk.idle_timeout_sec` is at least 10 s.
+- `background` mode draws only the welcome text, because `Main.qml` already shows the
+  background image behind every page.
+- New headless hook: `BQ_SCREENSHOT_IDLE=<file.png>` saves the idle screen once it shows.
+- Checked against the Go API with a 10 s timeout, a test logo and background, and the
+  brand name. Pictures: logo mode in fr and ar (mirrored), background mode, the closed
+  page ("Ouverture à 08:00") with `hours.enforce` on and today without hours, the idle
+  screen while closed, and the daily-limit refusal (`numbering.max_per_day` 1). The dev
+  API settings were put back and the test assets deleted.
+- `/live` from the Go API has no `closed` or `opens_at`. The kiosk takes them from the
+  status read, as planned.
 
 ---
 

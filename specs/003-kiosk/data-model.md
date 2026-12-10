@@ -58,7 +58,7 @@ file it saves, and the screen's state machine. Field names are the API's (snake_
 
 | Page | Shown when | Leaves on |
 |------|-----------|-----------|
-| `idle` | The idle timeout passes on any page except `working` and `result`, and `kiosk.idle_screen` is not `services`. | Any touch → `start` |
+| `idle` | The idle timeout passes on any page except `working` and `result`, and `kiosk.idle_screen` is not `services`. | Any touch → `start` (`closed` while closed); a language button also sets the language |
 | `start` | Default | A service tap |
 | `closed` | `start` would show, but the status says the branch is closed | The status opens it again |
 | `category` | A service tap while priority categories exist | A choice → `working`; "back" or idle → `start` |
@@ -96,7 +96,8 @@ Every return to `start` resets `lang` to the default language.
 ### Invokables
 
 `choose_language(code)`, `choose_service(id)`, `choose_category(id)`,
-`back()`, `ok()`, `touched()` (any touch: restarts the idle timer and leaves `idle`).
+`back()`, `ok()`, `touched()` (any touch: restarts the idle timer), `wake()` (a tap on the
+idle screen: back to `start`, or `closed` while closed, without a ticket).
 
 ### Rules carried from the spec
 

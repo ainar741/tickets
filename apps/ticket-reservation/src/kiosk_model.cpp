@@ -11,6 +11,7 @@
 
 namespace {
 
+const QStringList k_idle_modes{QStringLiteral("logo"), QStringLiteral("background"), QStringLiteral("services")};
 const QStringList k_templates{QStringLiteral("grid"), QStringLiteral("list"), QStringLiteral("largeButtons")};
 const QStringList k_theme_keys{QStringLiteral("primary"), QStringLiteral("accent"), QStringLiteral("background"),
                                QStringLiteral("surface"), QStringLiteral("text"), QStringLiteral("text_on_primary"),
@@ -40,7 +41,13 @@ kiosk_model::kiosk_model(QObject *parent)
             restart_idle();
             return;
         }
-        go_start();
+        if (m_page == QLatin1String("idle"))
+            return; // resting already; a tap wakes it
+        go_start(); // the default language for the next customer
+        if (idle_mode() != QLatin1String("services")) {
+            m_idle.stop();
+            set_page(QStringLiteral("idle"));
+        }
     });
 }
 
@@ -111,9 +118,11 @@ QVariantList kiosk_model::languages() const
 
 void kiosk_model::choose_language(const QString &code)
 {
-    restart_idle();
+    touched();
     if (m_page != QLatin1String("start") && m_page != QLatin1String("closed") && m_page != QLatin1String("idle"))
         return;
+    // A language on the idle screen also wakes it.
+    wake();
     if (code == lang() || !texts::setting(m_live, QStringLiteral("kiosk.languages")).toArray().contains(code))
         return;
     m_lang = code;
@@ -127,6 +136,12 @@ QString kiosk_model::template_name() const
 {
     const QString v = texts::setting(m_live, QStringLiteral("kiosk.template")).toString();
     return k_templates.contains(v) ? v : QStringLiteral("grid");
+}
+
+QString kiosk_model::idle_mode() const
+{
+    const QString v = texts::setting(m_live, QStringLiteral("kiosk.idle_screen")).toString();
+    return k_idle_modes.contains(v) ? v : QStringLiteral("logo");
 }
 
 QVariantMap kiosk_model::theme() const
@@ -361,6 +376,15 @@ void kiosk_model::restart_idle()
 
 void kiosk_model::touched()
 {
+    if (m_page != QLatin1String("idle"))
+        restart_idle();
+}
+
+void kiosk_model::wake()
+{
+    if (m_page != QLatin1String("idle"))
+        return;
+    set_page(start_page());
     restart_idle();
 }
 

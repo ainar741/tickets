@@ -198,6 +198,49 @@ private slots:
         QVERIFY(!find(QStringLiteral("offline_marker"))->isVisible());
     }
 
+    void the_idle_screen_data()
+    {
+        QTest::addColumn<QString>("mode");
+        QTest::addColumn<QString>("lang");
+        QTest::newRow("logo fr") << QStringLiteral("logo") << QStringLiteral("fr");
+        QTest::newRow("logo ar") << QStringLiteral("logo") << QStringLiteral("ar");
+        QTest::newRow("background") << QStringLiteral("background") << QStringLiteral("fr");
+    }
+
+    void the_idle_screen()
+    {
+        QFETCH(QString, mode);
+        QFETCH(QString, lang);
+        QJsonObject live = live_with(QStringLiteral("kiosk.idle_screen"), mode);
+        QJsonObject settings = live.value(QLatin1String("settings")).toObject();
+        settings.insert(QStringLiteral("kiosk.default_language"), lang);
+        live.insert(QStringLiteral("settings"), settings);
+        m_model->apply(live, status_fixture(true), true);
+        m_model->set_durations({60000, 60000, 60000, 60000, 50});
+        m_model->touched();
+        QTRY_COMPARE(m_model->page(), QStringLiteral("idle"));
+        settle();
+        QVERIFY(find(QStringLiteral("idle_page")));
+        QCOMPARE(find(QStringLiteral("idle_welcome"))->property("text").toString(), m_model->welcome_text());
+        QVERIFY(find(QStringLiteral("lang_ar")));
+
+        // A tap on a language button wakes it in that language.
+        QQuickItem *fr = find(QStringLiteral("lang_en"));
+        QTest::mouseClick(m_view, Qt::LeftButton, {}, fr->mapToScene(QPointF(fr->width() / 2, fr->height() / 2)).toPoint());
+        QTRY_COMPARE(m_model->page(), QStringLiteral("start"));
+        QCOMPARE(m_model->lang(), QStringLiteral("en"));
+    }
+
+    void a_tap_on_the_idle_screen_shows_the_services()
+    {
+        m_model->set_durations({60000, 60000, 60000, 60000, 50});
+        m_model->touched();
+        QTRY_COMPARE(m_model->page(), QStringLiteral("idle"));
+        settle();
+        QTest::mouseClick(m_view, Qt::LeftButton, {}, QPoint(20, m_view->height() - 20));
+        QTRY_COMPARE(m_model->page(), QStringLiteral("start"));
+    }
+
     void each_template_data()
     {
         QTest::addColumn<QString>("tpl");
