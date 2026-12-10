@@ -209,22 +209,34 @@ language resets at the start.
 **Independent Test**: spec.md US2. Set ar, fr, en with fr as default; check every page in
 each language, and that Arabic is mirrored.
 
-- [ ] T023 [P] [US2] Add `tst_kiosk_model` cases:
+- [X] T023 [P] [US2] Add `tst_kiosk_model` cases:
   - `languages` is empty with one language, and in the bank's order with more;
   - a default language not among those offered gives the first offered one;
   - `choose_language` updates `rtl` and bumps `texts_revision`;
   - the language resets after the result, the message, and the idle timeout (FR-013);
   - service and category names follow `lang` (FR-007).
-- [ ] T024 [US2] Implement `languages` in `app/src/kiosk_model.cpp` from `kiosk.languages`
+- [X] T024 [US2] Implement `languages` in `app/src/kiosk_model.cpp` from `kiosk.languages`
   with `catalog::language_label`, plus `choose_language()` and the default-language rule.
-- [ ] T025 [P] [US2] Create `app/qml/Language_bar.qml`: one button per `kiosk.languages`
+- [X] T025 [P] [US2] Create `app/qml/Language_bar.qml`: one button per `kiosk.languages`
   entry, the current one highlighted, each label in its own language. Place it on
   `Start_page.qml`.
-- [ ] T026 [US2] Make every `Text` in `app/qml/*.qml` re-read `kiosk.t()` when
+- [X] T026 [US2] Make every `Text` in `app/qml/*.qml` re-read `kiosk.t()` when
   `kiosk.texts_revision` changes. Check that no layout uses explicit left/right anchors that
   would ignore `LayoutMirroring`.
-- [ ] T027 [US2] Take `BQ_KIOSK_LANG=ar` and `fr` screenshots (quickstart "Screenshots"),
+- [X] T027 [US2] Take `BQ_KIOSK_LANG=ar` and `fr` screenshots (quickstart "Screenshots"),
   check the US2 Independent Test, and commit US2.
+
+**Notes from implementation**:
+- `choose_language` ignores a language the bank doesn't offer, and does nothing on the
+  working, result and category pages.
+- The language choice also shows on the closed page, as on jiro's screen.
+- The bank's own Arabic and Latin fonts come with the assets in US3 (T032). Until then the
+  system fonts are used (`fonts-noto-core`).
+- Checked on 2026-12-10 against `dev/go-api.sh up HEAD` with `kiosk.languages` set to
+  ar, fr, en:
+  - the start page in each language, with Arabic mirrored;
+  - an Arabic result page, whose "حسناً" comes from the embedded contract because the Go
+    API does not send `kiosk.ok` yet.
 
 ---
 

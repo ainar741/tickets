@@ -113,7 +113,7 @@ void kiosk_model::choose_language(const QString &code)
     restart_idle();
     if (m_page != QLatin1String("start") && m_page != QLatin1String("closed") && m_page != QLatin1String("idle"))
         return;
-    if (code == lang())
+    if (code == lang() || !texts::setting(m_live, QStringLiteral("kiosk.languages")).toArray().contains(code))
         return;
     m_lang = code;
     emit langChanged();

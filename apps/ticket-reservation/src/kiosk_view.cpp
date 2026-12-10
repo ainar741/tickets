@@ -36,6 +36,11 @@ kiosk_view::kiosk_view(const kiosk_config &config, QWindow *parent)
 
     auto apply = [this] {
         m_model->apply(m_api->live(), m_api->status(), m_api->online());
+        // BQ_KIOSK_LANG: the customer's language, once the offered languages are known.
+        if (!m_lang_set && !m_api->live().isEmpty() && qEnvironmentVariableIsSet("BQ_KIOSK_LANG")) {
+            m_lang_set = true;
+            m_model->choose_language(qEnvironmentVariable("BQ_KIOSK_LANG"));
+        }
         autotest_step();
     };
     connect(m_api, &api_client::live_changed, this, apply);
@@ -43,12 +48,6 @@ kiosk_view::kiosk_view(const kiosk_config &config, QWindow *parent)
     connect(m_api, &api_client::online_changed, this, apply);
     connect(m_model, &kiosk_model::pageChanged, this, &kiosk_view::autotest_step);
     connect(m_model, &kiosk_model::ticketChanged, this, &kiosk_view::autotest_step);
-
-    if (qEnvironmentVariableIsSet("BQ_KIOSK_LANG"))
-        connect(m_api, &api_client::live_changed, this, [this] {
-            if (!m_autotest_started)
-                m_model->choose_language(qEnvironmentVariable("BQ_KIOSK_LANG"));
-        });
 
     rootContext()->setContextProperty(QStringLiteral("kiosk"), m_model);
     loadFromModule("BankQueue.Kiosk", "Main");

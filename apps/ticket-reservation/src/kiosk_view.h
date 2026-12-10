@@ -39,4 +39,5 @@ private:
     kiosk_model *m_model;
     bool m_autotest_started = false;
     bool m_autotest_done = false;
+    bool m_lang_set = false;
 };

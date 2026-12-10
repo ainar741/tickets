@@ -32,24 +32,9 @@ Item {
             wrapMode: Text.WordWrap
         }
 
-        Row {
+        Language_bar {
             Layout.alignment: Qt.AlignHCenter
-            visible: kiosk.languages.length > 0
-            spacing: 2 * page.u
-            Repeater {
-                model: kiosk.languages
-                delegate: Big_button {
-                    required property var modelData
-                    objectName: "lang_" + modelData.code
-                    width: 18 * page.u
-                    height: 7 * page.u
-                    color: modelData.code === kiosk.lang ? kiosk.theme.accent : kiosk.theme.surface
-                    text_color: modelData.code === kiosk.lang ? kiosk.theme.text_on_accent : kiosk.theme.text
-                    font_px: 2.6 * page.u
-                    text: modelData.label
-                    onClicked: kiosk.choose_language(modelData.code)
-                }
-            }
+            u: page.u
         }
 
         Text {

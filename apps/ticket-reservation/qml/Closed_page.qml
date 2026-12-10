@@ -1,6 +1,7 @@
 import QtQuick
 
-// The branch is closed: say so, and when it opens next. No service.
+// The branch is closed: say so, and when it opens next, in the customer's
+// language. No service.
 Item {
     id: page
 
@@ -11,6 +12,10 @@ Item {
         width: parent.width - 10 * page.u
         spacing: 3 * page.u
 
+        Language_bar {
+            anchors.horizontalCenter: parent.horizontalCenter
+            u: page.u
+        }
         Text {
             width: parent.width
             text: kiosk.closed_text

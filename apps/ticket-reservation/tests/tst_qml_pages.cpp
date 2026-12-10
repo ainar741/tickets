@@ -124,6 +124,39 @@ private slots:
         QCOMPARE(m_model->page(), QStringLiteral("closed"));
     }
 
+    void arabic_mirrors_the_layout()
+    {
+        settle();
+        const qreal a_fr = find(QStringLiteral("service_A"))->mapToScene({0, 0}).x();
+        const qreal c_fr = find(QStringLiteral("service_C"))->mapToScene({0, 0}).x();
+        QVERIFY(a_fr < c_fr); // first service on the left
+        m_model->choose_language(QStringLiteral("ar"));
+        settle();
+        const qreal a_ar = find(QStringLiteral("service_A"))->mapToScene({0, 0}).x();
+        const qreal c_ar = find(QStringLiteral("service_C"))->mapToScene({0, 0}).x();
+        QVERIFY(a_ar > c_ar); // first service on the right
+        // The language buttons follow the same order, mirrored.
+        QVERIFY(find(QStringLiteral("lang_fr"))->mapToScene({0, 0}).x() > find(QStringLiteral("lang_en"))->mapToScene({0, 0}).x());
+    }
+
+    void one_language_shows_no_choice()
+    {
+        QJsonObject live = live_with(QStringLiteral("kiosk.languages"), QJsonArray{QStringLiteral("fr")});
+        m_model->apply(live, status_fixture(true), true);
+        settle();
+        QVERIFY(!find(QStringLiteral("lang_fr")) || !find(QStringLiteral("lang_fr"))->isVisible());
+    }
+
+    void the_closed_page_offers_the_languages()
+    {
+        m_model->apply(kiosk_live_fixture(), status_fixture(false), true);
+        settle();
+        QCOMPARE(m_model->page(), QStringLiteral("closed"));
+        QVERIFY(find(QStringLiteral("lang_ar")));
+        m_model->choose_language(QStringLiteral("ar"));
+        QCOMPARE(m_model->closed_text(), QStringLiteral("الوكالة مغلقة"));
+    }
+
     void each_template_data()
     {
         QTest::addColumn<QString>("tpl");

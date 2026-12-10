@@ -57,6 +57,7 @@ qt_add_qml_module(kiosk_qml
         qml/Message_page.qml
         qml/Closed_page.qml
         qml/Big_button.qml
+        qml/Language_bar.qml
 )
 target_link_libraries(kiosk_qml PRIVATE Qt6::Quick)
 target_link_libraries(ticket-reservation PRIVATE kiosk_qmlplugin)

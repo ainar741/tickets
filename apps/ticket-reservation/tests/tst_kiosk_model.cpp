@@ -264,6 +264,114 @@ private slots:
         QCOMPARE(lang.count(), 2);
     }
 
+    static QJsonObject with_languages(const QJsonArray &langs, const QString &default_lang)
+    {
+        QJsonObject live = kiosk_live_fixture();
+        QJsonObject settings = live.value(QLatin1String("settings")).toObject();
+        settings.insert(QStringLiteral("kiosk.languages"), langs);
+        settings.insert(QStringLiteral("kiosk.default_language"), default_lang);
+        live.insert(QStringLiteral("settings"), settings);
+        return live;
+    }
+
+    void languages_in_the_banks_order_with_their_own_names()
+    {
+        kiosk_model m;
+        fake_t f;
+        wire(m, f);
+        QStringList codes, labels;
+        for (const QVariant &v : m.languages()) {
+            codes << v.toMap().value(QStringLiteral("code")).toString();
+            labels << v.toMap().value(QStringLiteral("label")).toString();
+        }
+        QCOMPARE(codes, (QStringList{QStringLiteral("fr"), QStringLiteral("ar"), QStringLiteral("en")}));
+        QCOMPARE(labels, (QStringList{QStringLiteral("Français"), QStringLiteral("العربية"), QStringLiteral("English")}));
+    }
+
+    void one_language_shows_no_choice()
+    {
+        kiosk_model m;
+        fake_t f;
+        wire(m, f, with_languages({QStringLiteral("ar")}, QStringLiteral("ar")));
+        QVERIFY(m.languages().isEmpty());
+        QCOMPARE(m.lang(), QStringLiteral("ar"));
+        QVERIFY(m.rtl());
+    }
+
+    void a_default_language_not_offered_takes_the_first_offered()
+    {
+        kiosk_model m;
+        fake_t f;
+        wire(m, f, with_languages({QStringLiteral("ar"), QStringLiteral("en")}, QStringLiteral("fr")));
+        QCOMPARE(m.default_lang(), QStringLiteral("ar"));
+        QCOMPARE(m.lang(), QStringLiteral("ar"));
+        // A language the kiosk does not offer cannot be chosen.
+        m.choose_language(QStringLiteral("fr"));
+        QCOMPARE(m.lang(), QStringLiteral("ar"));
+    }
+
+    void everything_shown_follows_the_language()
+    {
+        kiosk_model m;
+        fake_t f;
+        wire(m, f);
+        m.choose_language(QStringLiteral("en"));
+        QCOMPARE(m.welcome_text(), QStringLiteral("Welcome"));
+        QCOMPARE(m.brand_name(), QStringLiteral("Test Bank"));
+        QCOMPARE(service_names(m), (QStringList{QStringLiteral("Cash desk"), QStringLiteral("Advice")}));
+        QCOMPARE(m.services().first().toMap().value(QStringLiteral("meta")).toString(), QStringLiteral("4 waiting  ·  ~10 min"));
+        m.choose_service(3);
+        QCOMPARE(m.chosen_service_name(), QStringLiteral("Cash desk"));
+        QCOMPARE(m.categories().at(0).toMap().value(QStringLiteral("name")).toString(), QStringLiteral("Please take your ticket"));
+        QCOMPARE(m.categories().at(2).toMap().value(QStringLiteral("name")).toString(), QStringLiteral("Pregnant women"));
+    }
+
+    void a_name_missing_in_the_language_falls_back_to_the_default_language()
+    {
+        kiosk_model m;
+        fake_t f;
+        QJsonObject live = kiosk_live_fixture();
+        QJsonArray services = live.value(QLatin1String("services")).toArray();
+        QJsonObject s = services.at(1).toObject();
+        s.insert(QStringLiteral("name"), QJsonObject{{QStringLiteral("fr"), QStringLiteral("Caisse")}});
+        services.replace(1, s);
+        live.insert(QStringLiteral("services"), services);
+        wire(m, f, live);
+        m.choose_language(QStringLiteral("ar"));
+        QCOMPARE(service_names(m).first(), QStringLiteral("Caisse"));
+        // A text the bank has not translated: the contract's Arabic, never the key.
+        QVERIFY(!m.tx().value(QStringLiteral("kiosk.choose_service")).toString().startsWith(QStringLiteral("kiosk.")));
+    }
+
+    void the_language_resets_after_a_message_and_after_idle()
+    {
+        kiosk_model m;
+        fake_t f;
+        f.answer = {false, {}, QStringLiteral("daily_limit_reached")};
+        wire(m, f, without_categories());
+        m.choose_language(QStringLiteral("ar"));
+        m.choose_service(3);
+        QCOMPARE(m.page(), QStringLiteral("message"));
+        QCOMPARE(m.message_text(), QStringLiteral("لا مزيد من التذاكر لهذه الخدمة اليوم"));
+        QTRY_COMPARE_WITH_TIMEOUT(m.lang(), QStringLiteral("fr"), 1000);
+
+        m.set_durations({200, 400, 150, 300, 150});
+        m.choose_language(QStringLiteral("en"));
+        QCOMPARE(m.lang(), QStringLiteral("en"));
+        QTRY_COMPARE_WITH_TIMEOUT(m.lang(), QStringLiteral("fr"), 1000);
+    }
+
+    void the_language_cannot_change_mid_ticket()
+    {
+        kiosk_model m;
+        fake_t f;
+        f.answer_now = false;
+        wire(m, f, without_categories());
+        m.choose_service(3);
+        m.choose_language(QStringLiteral("ar"));
+        QCOMPARE(m.lang(), QStringLiteral("fr"));
+    }
+
     void texts_for_qml_are_in_the_current_language()
     {
         kiosk_model m;
