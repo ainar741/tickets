@@ -284,6 +284,30 @@
       }
     },
     {
+      "key": "kiosk.note_number",
+      "audience": [
+        "kiosk"
+      ],
+      "max_length": 64,
+      "default": {
+        "fr": "Notez votre numéro",
+        "en": "Please note your number",
+        "ar": "يرجى تدوين رقمك"
+      }
+    },
+    {
+      "key": "kiosk.ok",
+      "audience": [
+        "kiosk"
+      ],
+      "max_length": 16,
+      "default": {
+        "fr": "OK",
+        "en": "OK",
+        "ar": "حسناً"
+      }
+    },
+    {
       "key": "ticket.number",
       "audience": [
         "kiosk"
