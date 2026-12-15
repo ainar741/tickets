@@ -11,7 +11,10 @@ MultiEffect {
     property real lift: 6
 
     shadowEnabled: true
-    shadowColor: glow_color
+    // MultiEffect reads the shadow colour's alpha as a tint strength, not as
+    // opacity: the opacity goes in its own property.
+    shadowColor: Qt.rgba(glow_color.r, glow_color.g, glow_color.b, 1)
+    shadowOpacity: glow_color.a
     shadowBlur: glow_blur
     blurMax: 32
     shadowHorizontalOffset: 0
