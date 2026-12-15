@@ -6,6 +6,7 @@ Not part of the ISO (`build-iso.sh` copies `scripts/`, not this folder).
 |---|---|
 | `check-all.sh` | Every automated test: Go API, admin dashboard, TV app, kiosk (`ticket-reservation`) |
 | `go-api.sh` | jiro's Go API + PostgreSQL in Docker, on `:8080` |
+| `tv.sh` | Builds the TV app from the checked-out git branch and opens it on the local API |
 | `go-api-check.py` | How far a running API is from `contracts/openapi.yaml` (reads only) |
 
 ## 1. Test everything since US3
@@ -34,8 +35,7 @@ Each story's "Independent Test" from `specs/002-admin-dashboard/spec.md`.
 ```bash
 dev/go-api.sh up                                       # terminal 1: Go API on :8080
 cd admin && npm run dev                                # terminal 2: http://localhost:5173/admin/
-tv-display/build/bq-tv --server http://localhost:8080 --branch br_central \
-    --key dev-display-hall --config tv-display/tv.conf # terminal 3 (optional): a TV
+dev/tv.sh                                              # terminal 3 (optional): a TV
 ```
 
 Users: `super`, `admin`, `manager`, `manager2`, `viewer`, `agent1`, password `demo`.
@@ -65,7 +65,7 @@ dev/go-api.sh up                      # builds golang/ of origin/jiro-claude, ad
 dev/go-api.sh up some-other-ref       # or any branch / commit with a golang/ folder
 dev/go-api-check.py                   # which contract routes and behaviours it serves
 cd admin && npm run dev               # the dashboard, now talking to Go
-tv-display/build/bq-tv --server http://localhost:8080 --config tv-display/tv.conf
+dev/tv.sh                             # the TV, built from the git branch checked out now
 dev/go-api.sh logs | down | reset     # follow its log / stop / stop and wipe the database
 ```
 
