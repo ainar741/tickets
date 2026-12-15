@@ -77,6 +77,15 @@ void main_window::place_on_primary_screen()
     if (!windowHandle())
         create();
     windowHandle()->setScreen(primary);
-    setGeometry(primary->geometry());
+    // BQ_WINDOWED=1: a normal 1280x800 window, to try the kiosk on a desktop.
+    if (qEnvironmentVariableIsSet("BQ_WINDOWED")) {
+        resize(1280, 800);
+        show();
+        return;
+    }
+    // No setGeometry(primary->geometry()): inside bq-screen-manager the
+    // "screen" is one output spanning every monitor (e.g. 3520x1080), and a
+    // window that size runs off the bottom of the kiosk panel. Fullscreen
+    // lets the compositor give the window the kiosk screen's size.
     showFullScreen();
 }
