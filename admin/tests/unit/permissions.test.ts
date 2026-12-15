@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { role, setting_definition } from '../../src/lib/api/types';
-import { ACTIONS, can, can_edit_asset_kind, can_edit_setting, can_open, menu_for, route_of, visible_setting, type action } from '../../src/lib/auth/permissions';
+import { ACTIONS, can, can_edit_asset_kind, can_edit_setting, can_open, menu_for, menu_groups_for, menu_path_of, ROUTES, route_of, visible_setting, type action } from '../../src/lib/auth/permissions';
 
 const roles: role[] = ['viewer', 'branch_manager', 'bank_admin', 'superadmin'];
 
@@ -82,7 +82,7 @@ describe('pages', () => {
   });
 
   it('a viewer menu has no editing section', () => {
-    expect(menu_for('viewer').map((r) => r.path)).toEqual(['/live', '/settings', '/texts', '/stats']);
+    expect(menu_for('viewer').map((r) => r.path)).toEqual(['/live', '/stats', '/texts', '/settings']);
   });
 
   it('a bank admin has the file library but not the look (004 US4)', () => {
@@ -90,7 +90,29 @@ describe('pages', () => {
     expect(paths).not.toContain('/branding');
     expect(paths).toContain('/branding/library');
     expect(can_open('bank_admin', '/branding')).toBe(false);
-    expect(menu_for('superadmin').map((r) => r.path)).toEqual(expect.arrayContaining(['/branding', '/branding/library']));
+  });
+
+  it('groups the menu, with each page listed once (004 FR-055)', () => {
+    const shape = (r: role) => Object.fromEntries(menu_groups_for(r).map((g) => [g.id, g.items.map((i) => i.path)]));
+    expect(shape('superadmin')).toEqual({
+      follow: ['/live', '/stats', '/audit'],
+      customer: ['/kiosk', '/ticket', '/displays', '/ads', '/voice', '/texts'],
+      configure: ['/setup', '/settings', '/branding', '/profile'],
+    });
+    expect(shape('bank_admin').configure).toEqual(['/setup', '/settings', '/branding/library', '/profile']);
+    expect(shape('branch_manager')).toEqual({ follow: ['/live', '/stats', '/audit'], customer: ['/displays', '/ads', '/texts'], configure: ['/settings'] });
+    expect(shape('viewer')).toEqual({ follow: ['/live', '/stats'], customer: ['/texts'], configure: ['/settings'] });
+    expect(menu_groups_for('agent')).toEqual([]);
+  });
+
+  it('every listed page a role can open belongs to an entry of its menu', () => {
+    for (const r of roles) {
+      const menu = menu_for(r).map((m) => m.path);
+      for (const route of ROUTES.filter((x) => x.group && can_open(r, x.path))) expect(menu, `${r} ${route.path}`).toContain(menu_path_of(r, route.path));
+    }
+    expect(menu_path_of('superadmin', '/branding/library')).toBe('/branding');
+    expect(menu_path_of('bank_admin', '/branding/library')).toBe('/branding/library');
+    expect(menu_path_of('branch_manager', '/playlists')).toBe('/ads');
   });
 
   it('the longest route owns a path', () => {

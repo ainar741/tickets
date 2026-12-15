@@ -328,6 +328,10 @@ default fonts and the effects, and log no missing modules.
   statistics page.
 - **FR-053**: The admin MUST keep working with no internet access, and its first page MUST
   stay within the existing size budget.
+- **FR-055**: The admin MUST show each thing in one place. The menu is grouped: monitoring
+  (live, statistics, audit log), what customers see and hear, and configuration. A page that
+  is a tab of another is listed only for roles that can't open that other page. The settings
+  list is in sections and leaves out the groups the role edits on their own page.
 - **FR-054**: The admin's kiosk and TV previews MUST follow the new look and the gradient
   and glass settings.
 

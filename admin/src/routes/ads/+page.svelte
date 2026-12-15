@@ -2,6 +2,7 @@
   // Advertising files of the selected branch (US8 AS6, FR-033): upload PNG, JPEG or MP4 up to
   // 500 MB with progress and cancel, the list with the playlists using each ad, delete when
   // unused. A delete the server still refuses (`409 ad_in_use`) names the playlists.
+  import AdsTabs from '$lib/ads/AdsTabs.svelte';
   import { api, call } from '$lib/api/client';
   import { api_error } from '$lib/api/errors';
   import { accept_of, AD_TYPES, new_ad_upload, upload_ad, type ad_upload } from '$lib/api/upload';
@@ -128,7 +129,7 @@
   }
 </script>
 
-<h1>{t('nav.ads')}</h1>
+<AdsTabs value="files" />
 <p class="muted">{t('ads.intro', { branch: localized(session.selected_branch?.name) })}</p>
 
 {#if may_edit}

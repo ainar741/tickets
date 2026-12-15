@@ -53,8 +53,15 @@ test.describe('004 US4 role visibility', () => {
   test('the superadmin sees everything, with no lock either', async ({ page }) => {
     await login_as(page, 'super', 'settings?branch=1');
     await expect(page.locator('nav [data-route="/branding"]')).toBeVisible();
-    await expect(page.locator('[data-group="brand"]')).toBeVisible();
-    await expect(page.locator('[data-group="theme"]')).toBeVisible();
+    await expect(page.locator('[data-group="missed_call"]')).toBeVisible();
+    // The look, the kiosk and the ticket are on their own pages, not here a second time.
+    await expect(page.locator('[data-group="brand"], [data-group="theme"], [data-group="kiosk"], [data-group="ticket"]')).toHaveCount(0);
+    for (const group of ['follow', 'customer', 'configure']) await expect(page.locator(`[data-menu-group="${group}"]`)).toBeVisible();
+    await expect(page.locator('nav [data-route="/branding/library"]')).toHaveCount(0);
+    await page.goto('branding/library?branch=1');
+    await expect(page.locator('nav [data-route="/branding"]')).toHaveAttribute('aria-current', 'page');
+    await page.goto('playlists?branch=1');
+    await expect(page.locator('nav [data-route="/ads"]')).toHaveAttribute('aria-current', 'page');
     await page.goto('ticket?branch=1');
     await expect(page.locator('[name="ticket.logo"]')).toBeEnabled();
     await no_lock(page, 'super ticket');

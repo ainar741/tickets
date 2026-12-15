@@ -41,36 +41,45 @@ export function can(role: role | null | undefined, action: action): boolean {
   return !!role && (ACTIONS[action] as readonly role[]).includes(role);
 }
 
-/** Pages of the dashboard, in menu order. `menu: false` pages are reachable but not listed. */
+/** Menu groups, in order: pages to look at, what customers see and hear, how the bank works. */
+export const MENU_GROUPS = ['follow', 'customer', 'configure'] as const;
+export type menu_group = (typeof MENU_GROUPS)[number];
+
+/** Pages of the dashboard, in menu order. Pages without a `group` are reachable but not listed. */
 export interface route_def {
   path: string;
   /** dictionary key of the menu label */
   label: string;
   roles: readonly role[];
-  menu: boolean;
+  group?: menu_group;
+  /** shown as a tab of this page: listed on its own only for roles that can't open the parent */
+  parent?: string;
   /** the page works on the selected branch (`?branch=` follows it) */
   branch_scoped: boolean;
 }
 
 export const ROUTES: readonly route_def[] = [
-  { path: '/live', label: 'nav.live', roles: STAFF, menu: true, branch_scoped: true },
-  { path: '/setup', label: 'nav.setup', roles: ADMINS, menu: true, branch_scoped: true },
-  { path: '/settings', label: 'nav.settings', roles: STAFF, menu: true, branch_scoped: true },
-  { path: '/branding', label: 'nav.branding', roles: SUPER, menu: true, branch_scoped: true },
-  // The library under the look: bank admins upload service icons and voice packs there (004 US4).
-  { path: '/branding/library', label: 'nav.library', roles: ADMINS, menu: true, branch_scoped: true },
-  { path: '/texts', label: 'nav.texts', roles: STAFF, menu: true, branch_scoped: true },
-  { path: '/kiosk', label: 'nav.kiosk', roles: ADMINS, menu: true, branch_scoped: true },
-  { path: '/ticket', label: 'nav.ticket', roles: ADMINS, menu: true, branch_scoped: true },
-  { path: '/displays', label: 'nav.displays', roles: MANAGERS, menu: true, branch_scoped: true },
-  { path: '/ads', label: 'nav.ads', roles: MANAGERS, menu: true, branch_scoped: true },
-  { path: '/playlists', label: 'nav.playlists', roles: MANAGERS, menu: true, branch_scoped: true },
-  { path: '/voice', label: 'nav.voice', roles: ADMINS, menu: true, branch_scoped: true },
-  { path: '/stats', label: 'nav.stats', roles: STAFF, menu: true, branch_scoped: true },
-  { path: '/audit', label: 'nav.audit', roles: MANAGERS, menu: true, branch_scoped: true },
-  { path: '/profile', label: 'nav.profile', roles: ADMINS, menu: true, branch_scoped: false },
-  { path: '/no-branch', label: 'nav.no_branch', roles: STAFF, menu: false, branch_scoped: false },
-  { path: '/agent', label: 'nav.agent', roles: ['agent'], menu: false, branch_scoped: false },
+  { path: '/live', label: 'nav.live', roles: STAFF, group: 'follow', branch_scoped: true },
+  { path: '/stats', label: 'nav.stats', roles: STAFF, group: 'follow', branch_scoped: true },
+  { path: '/audit', label: 'nav.audit', roles: MANAGERS, group: 'follow', branch_scoped: true },
+
+  { path: '/kiosk', label: 'nav.kiosk', roles: ADMINS, group: 'customer', branch_scoped: true },
+  { path: '/ticket', label: 'nav.ticket', roles: ADMINS, group: 'customer', branch_scoped: true },
+  { path: '/displays', label: 'nav.displays', roles: MANAGERS, group: 'customer', branch_scoped: true },
+  { path: '/ads', label: 'nav.ads', roles: MANAGERS, group: 'customer', branch_scoped: true },
+  { path: '/playlists', label: 'nav.playlists', roles: MANAGERS, group: 'customer', parent: '/ads', branch_scoped: true },
+  { path: '/voice', label: 'nav.voice', roles: ADMINS, group: 'customer', branch_scoped: true },
+  { path: '/texts', label: 'nav.texts', roles: STAFF, group: 'customer', branch_scoped: true },
+
+  { path: '/setup', label: 'nav.setup', roles: ADMINS, group: 'configure', branch_scoped: true },
+  { path: '/settings', label: 'nav.settings', roles: STAFF, group: 'configure', branch_scoped: true },
+  { path: '/branding', label: 'nav.branding', roles: SUPER, group: 'configure', branch_scoped: true },
+  // Bank admins can't open the look, but upload service icons and voice packs here (004 US4).
+  { path: '/branding/library', label: 'nav.library', roles: ADMINS, group: 'configure', parent: '/branding', branch_scoped: true },
+  { path: '/profile', label: 'nav.profile', roles: ADMINS, group: 'configure', branch_scoped: false },
+
+  { path: '/no-branch', label: 'nav.no_branch', roles: STAFF, branch_scoped: false },
+  { path: '/agent', label: 'nav.agent', roles: ['agent'], branch_scoped: false },
 ];
 
 export const PUBLIC_ROUTES = ['/login'] as const;
@@ -95,7 +104,19 @@ export function can_open(role: role | null | undefined, path: string): boolean {
 }
 
 export function menu_for(role: role | null | undefined): route_def[] {
-  return ROUTES.filter((r) => r.menu && !!role && r.roles.includes(role));
+  return ROUTES.filter((r) => r.group && !!role && r.roles.includes(role) && !(r.parent && can_open(role, r.parent)));
+}
+
+/** The menu by group; a group with no page for this role is left out. */
+export function menu_groups_for(role: role | null | undefined): { id: menu_group; items: route_def[] }[] {
+  const menu = menu_for(role);
+  return MENU_GROUPS.map((id) => ({ id, items: menu.filter((r) => r.group === id) })).filter((g) => g.items.length > 0);
+}
+
+/** The menu entry a path belongs to: its own page, or the page it is a tab of. */
+export function menu_path_of(role: role | null | undefined, path: string): string | undefined {
+  const r = route_of(path);
+  return r?.parent && can_open(role, r.parent) ? r.parent : r?.path;
 }
 
 export function rank_at_least(role: role, min: role): boolean {

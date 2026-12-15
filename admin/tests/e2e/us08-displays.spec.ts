@@ -137,6 +137,7 @@ test.describe('US8 displays, ads and playlists', () => {
       expect(items[0]).toMatchObject({ weight: 3, schedule: { days_of_week: [1, 2, 3, 4, 5], start_time: '08:00', end_time: '12:00' } });
 
       // Changing the playlist reaches the TV again.
+      await page.getByRole('link', { name: 'Publicités' }).click();
       await page.getByRole('link', { name: 'Listes de lecture' }).click();
       await playlist_row(page, 'Matin').getByTestId('edit').click();
       await form.getByTestId('playlist-item').locator('input[name=weight]').fill('5');

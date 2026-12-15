@@ -68,6 +68,19 @@ included); one that leaves the look as it is goes through.
 
 `agent` has no page except `/agent` (US1 AS5).
 
+## Menu
+
+Three groups; an empty group is not shown (004 FR-055):
+
+| Group | Pages |
+|---|---|
+| Monitoring | live, stats, audit |
+| Customer experience | kiosk, ticket, displays, ads, voice, texts |
+| Configuration | setup, settings, branding, profile |
+
+`/playlists` is a tab of `/ads`, and `/branding/library` a tab of `/branding`. A role that
+can't open `/branding` (bank admin) finds `/branding/library` in the menu instead.
+
 ## Navigation rules
 
 - After sign-in: `returnTo` if set and allowed, else `/live` for the first accessible branch.

@@ -1,6 +1,6 @@
 // Settings pages: one per `group` of settings.json, in the order the groups first appear.
 import type { role, setting_definition } from '$lib/api/types';
-import { visible_setting } from '$lib/auth/permissions';
+import { can_open, visible_setting } from '$lib/auth/permissions';
 import { t } from '$lib/i18n/index.svelte';
 
 export interface settings_group<D = setting_definition> {
@@ -28,4 +28,28 @@ export function group_title(id: string): string {
   const key = `settings.group.${id}`;
   const text = t(key);
   return text === key ? id : text;
+}
+
+/** Groups that have a page of their own, with previews. */
+const OWN_PAGE: Record<string, string> = { kiosk: '/kiosk', ticket: '/ticket', brand: '/branding', theme: '/branding' };
+
+/** Sections of the settings list; `other` takes every group the dashboard does not know yet. */
+const SECTIONS: readonly { id: string; groups: readonly string[] }[] = [
+  { id: 'queue', groups: ['missed_call', 'numbering', 'priority', 'transfer', 'ticket'] },
+  { id: 'hours', groups: ['hours', 'day_close'] },
+  { id: 'screens', groups: ['display', 'announcement', 'kiosk'] },
+  { id: 'system', groups: ['ui', 'retention'] },
+];
+
+/**
+ * The settings list by section, without the groups this role edits on their own page. Roles that
+ * can't open that page still read the group here.
+ */
+export function settings_sections<G extends { id: string }>(groups: readonly G[], role: role | null): { id: string; groups: G[] }[] {
+  const listed = groups.filter((g) => !(OWN_PAGE[g.id] && can_open(role, OWN_PAGE[g.id]!)));
+  const known = new Set(SECTIONS.flatMap((s) => s.groups));
+  return [
+    ...SECTIONS.map((s) => ({ id: s.id, groups: s.groups.flatMap((id) => listed.filter((g) => g.id === id)) })),
+    { id: 'other', groups: listed.filter((g) => !known.has(g.id)) },
+  ].filter((s) => s.groups.length > 0);
 }

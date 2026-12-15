@@ -5,7 +5,7 @@
   import { untrack } from 'svelte';
   import { base } from '$app/paths';
   import { page } from '$app/state';
-  import { menu_for, route_of } from '$lib/auth/permissions';
+  import { menu_groups_for, menu_path_of } from '$lib/auth/permissions';
   import { session, sign_out } from '$lib/auth/session.svelte';
   import { i18n, localized, t } from '$lib/i18n/index.svelte';
   import { branch_store } from '$lib/live/branch_store.svelte';
@@ -24,9 +24,10 @@
   /** Default page of a menu section. */
   const START: Record<string, string> = { '/setup': '/setup/branches' };
 
-  const menu = $derived(menu_for(session.user?.role));
+  const menu = $derived(menu_groups_for(session.user?.role));
   const branch_query = $derived(session.selected_branch_id ? `?branch=${encodeURIComponent(session.selected_branch_id)}` : '');
   const path = $derived(page.url.pathname.slice(base.length) || '/');
+  const current = $derived(menu_path_of(session.user?.role, path));
   const time_zone = $derived(session.selected_branch?.timezone ?? session.branches[0]?.timezone ?? 'UTC');
 
   const bank_name = $derived(localized(bank_look.name));
@@ -83,16 +84,21 @@
     </header>
 
     <nav class="side" aria-label={t('nav.menu')}>
-      <ul>
-        {#each menu as item (item.path)}
-          {@const href = `${base}${START[item.path] ?? item.path}${item.branch_scoped ? branch_query : ''}`}
-          {@const active = route_of(path)?.path === item.path}
-          {@const icon = icon_of(item.path)}
-          <li>
-            <a {href} data-route={item.path} class:active aria-current={active ? 'page' : undefined}>{#if has_icon(icon)}<Icon name={icon} />{/if}{t(item.label)}</a>
-          </li>
+      <div class="menu">
+        {#each menu as group (group.id)}
+          <p class="group" id="menu-{group.id}">{t(`nav.group.${group.id}`)}</p>
+          <ul aria-labelledby="menu-{group.id}" data-menu-group={group.id}>
+            {#each group.items as item (item.path)}
+              {@const href = `${base}${START[item.path] ?? item.path}${item.branch_scoped ? branch_query : ''}`}
+              {@const active = current === item.path}
+              {@const icon = icon_of(item.path)}
+              <li>
+                <a {href} data-route={item.path} class:active aria-current={active ? 'page' : undefined}>{#if has_icon(icon)}<Icon name={icon} />{/if}{t(item.label)}</a>
+              </li>
+            {/each}
+          </ul>
         {/each}
-      </ul>
+      </div>
     </nav>
 
     <main>
@@ -172,6 +178,22 @@
     padding-block: 1rem;
     padding-inline: 0.7rem;
   }
+  .menu {
+    position: sticky;
+    inset-block-start: 1rem;
+    max-block-size: calc(100vh - 2rem);
+    overflow-y: auto;
+  }
+  .group {
+    margin-block: 1.1rem 0.35rem;
+    padding-inline: 0.8rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text-muted);
+  }
+  .group:first-child {
+    margin-block-start: 0;
+  }
   .side ul {
     list-style: none;
     margin: 0;
@@ -184,7 +206,7 @@
     display: flex;
     align-items: center;
     gap: 0.7rem;
-    padding-block: 0.5rem;
+    padding-block: 0.4rem;
     padding-inline: 0.8rem;
     border: 1px solid transparent;
     border-radius: 10px;
@@ -199,7 +221,6 @@
   .side a.active {
     border-color: var(--border);
     background: var(--surface-2);
-    box-shadow: var(--shadow);
     color: var(--text);
     font-weight: 600;
   }

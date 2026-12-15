@@ -271,6 +271,7 @@ description: "Tasks for epic 004: look refresh"
 
   Also run `npm run build:check` (≤ 300 kB) and the offline-build test.
 - [X] T054 [US5] Run the US5 Independent Test with the BNA light palette and logo, plus Arabic, mark T045–T054 and commit US5.
+- [X] T054a [US5] After the user's review (FR-055): file cards that stay readable, the grouped menu (`group` and `parent` in `admin/src/lib/auth/permissions.ts`), ads and playlists as tabs of one page, the settings list in sections without duplicates.
 
 **Checkpoint**: All three apps share the bank's identity in dark glass.
 
