@@ -350,7 +350,7 @@
   }
   .chip.changed {
     background: var(--surface-2);
-    color: var(--primary);
+    color: var(--link);
   }
   .code {
     font-family: var(--mono);

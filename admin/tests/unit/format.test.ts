@@ -36,5 +36,11 @@ describe('format', () => {
     expect(format_duration(12 * 60 + 10, 'fr')).toMatch(/^12\s?min/);
     expect(format_duration(3900, 'fr')).toMatch(/^1\s?h 05\s?min/);
     expect(format_duration(-3, 'en')).toMatch(/^0\s?s/);
+    // Exact, for the statistics: minutes and seconds.
+    expect(format_duration(252, 'fr', true)).toMatch(/^4\s?min 12\s?s/);
+    expect(format_duration(300, 'fr', true)).toMatch(/^5\s?min$/);
+    expect(format_duration(45, 'fr', true)).toMatch(/^45\s?s/);
+    expect(format_duration(3900, 'fr', true)).toMatch(/^1\s?h 05\s?min/);
+    expect(format_duration(3599.6, 'fr', true)).toMatch(/^1\s?h 00\s?min/);
   });
 });

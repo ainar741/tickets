@@ -4,7 +4,7 @@
 import { api, call } from '$lib/api/client';
 import type { asset, counter, effective_texts, service } from '$lib/api/types';
 import { session } from '$lib/auth/session.svelte';
-import { load_preview_font } from '$lib/branding/fonts';
+import { load_bank_font } from '$lib/branding/fonts';
 import { branch_store } from '$lib/live/branch_store.svelte';
 import type { settings_form } from '$lib/settings/form.svelte';
 import type { preview_data, preview_fonts } from './model';
@@ -65,7 +65,7 @@ export function preview_source(form: settings_form): preview_source {
   $effect(() => {
     const [latin, arabic] = font_ids.map((id) => assets.find((a) => a.id === id));
     let stale = false;
-    void Promise.all([load_preview_font(latin), load_preview_font(arabic)]).then(([l, a]) => {
+    void Promise.all([load_bank_font(latin), load_bank_font(arabic)]).then(([l, a]) => {
       if (!stale) fonts = { latin: l, arabic: a };
     });
     return () => (stale = true);

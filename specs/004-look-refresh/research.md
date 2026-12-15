@@ -239,6 +239,11 @@
   - **Readability**: the admin has small text (tables, forms), so every pair uses the body
     threshold of 4.5:1. `pick_text()` replaces `--text-muted` with `--text` when muted text
     would fail. Inputs keep a solid surface (glass alpha 1.0) for legibility.
+  - **As built** (`admin/src/lib/look/tokens.ts`): muted text fades only as far as it stays at
+    4.5:1 (70, 80, 90 %, then `text`). Links, status texts and chart lines that would be too
+    faint move towards `text` just enough, and button fills deepen until `text_on_primary`
+    reaches 4.5:1, so each colour keeps its hue. A chart colour too close to one already used
+    is skipped (a bank's primary and accent can be two near greens).
   - **Icons**: one `Icon.svelte` with about 16 inline SVG paths taken from Lucide (ISC
     licence, noted in `admin/static/LICENSES.md`), with no dependency.
   - **Statistics**:

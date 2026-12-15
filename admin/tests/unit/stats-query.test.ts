@@ -3,9 +3,12 @@ import {
   add_days,
   base_params,
   breakdowns_for,
+  change_percent,
+  change_tone,
   export_file_name,
   interval_for,
   is_date,
+  is_duration_metric,
   is_empty,
   period_bounds,
   period_days,
@@ -13,6 +16,7 @@ import {
   pick_breakdown,
   preset_of,
   preset_period,
+  previous_period,
   start_of_day,
 } from '../../src/lib/stats/query';
 
@@ -78,6 +82,36 @@ describe('stats query', () => {
     expect(pick_breakdown('agent', breakdowns_for('branch_manager', false))).toBe('service');
     expect(pick_breakdown('branch', breakdowns_for('bank_admin', true))).toBe('branch');
     expect(pick_breakdown(null, breakdowns_for('bank_admin', true))).toBe('branch');
+  });
+
+  it('knows which figures are durations', () => {
+    for (const m of ['avg_wait_sec', 'avg_service_sec', 'p90_wait_sec', 'max_wait_sec']) expect(is_duration_metric(m)).toBe(true);
+    for (const m of ['issued', 'served', 'missed']) expect(is_duration_metric(m)).toBe(false);
+  });
+
+  it('compares with the same number of days just before', () => {
+    expect(previous_period({ from: '2026-12-02', to: '2026-12-08' })).toEqual({ from: '2026-11-25', to: '2026-12-01' });
+    expect(previous_period({ from: '2026-12-08', to: '2026-12-08' })).toEqual({ from: '2026-12-07', to: '2026-12-07' });
+    expect(previous_period({ from: '2026-03-01', to: '2026-03-31' })).toEqual({ from: '2026-01-29', to: '2026-02-28' });
+  });
+
+  it('gives the change as a whole percent, or nothing to compare with', () => {
+    expect(change_percent(112, 100)).toBe(12);
+    expect(change_percent(2, 3)).toBe(-33);
+    expect(change_percent(0, 4)).toBe(-100);
+    expect(change_percent(5, 0)).toBeNull();
+    expect(change_percent(5, null)).toBeNull();
+    expect(change_percent(null, 5)).toBeNull();
+  });
+
+  it('says whether a change is good or bad', () => {
+    expect(change_tone('avg_wait_sec', -10)).toBe('good');
+    expect(change_tone('max_wait_sec', 10)).toBe('bad');
+    expect(change_tone('missed', 10)).toBe('bad');
+    expect(change_tone('served', 10)).toBe('good');
+    expect(change_tone('issued', 10)).toBe('neutral'); // more customers is neither
+    expect(change_tone('served', 0)).toBe('neutral');
+    expect(change_tone('served', null)).toBe('neutral');
   });
 
   it('says "no data" when nothing was issued', () => {

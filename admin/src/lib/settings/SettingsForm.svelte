@@ -117,9 +117,11 @@
     align-items: center;
     justify-content: flex-end;
     gap: 0.6rem;
-    padding-block: 0.6rem;
-    background: var(--bg);
-    border-block-start: 1px solid var(--border);
+    padding: 0.6rem 0.9rem;
+    background: var(--surface-solid);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow);
     margin-block-start: 0.5rem;
   }
   .bar .alert-error {

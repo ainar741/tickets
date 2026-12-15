@@ -1,6 +1,7 @@
 <script lang="ts">
-  // Statistics (US10, FR-034, FR-035): key figures, one figure over time and a breakdown for a
-  // period of the selected branch, or of every branch the user reaches (`?scope=all`). Dates
+  // Statistics (US10, FR-034, FR-035; dashboard of 004 US5): key figures with their change from
+  // the period before, tickets issued and served over time, the waiting time (or another figure)
+  // over time, each service's share and a breakdown, for a period of the selected branch, or of every branch the user reaches (`?scope=all`). Dates
   // are days in the branch timezone; "today" comes from the server clock (R7). The figures
   // are the server's (/stats/*); a period without tickets says so instead of showing zeros.
   // Per-agent figures are offered to bank admins only; the server also leaves the agent
@@ -13,22 +14,27 @@
   import type { stats_breakdown_row, stats_series, stats_summary } from '$lib/api/types';
   import { session } from '$lib/auth/session.svelte';
   import BarChart from '$lib/charts/BarChart.svelte';
+  import DonutChart from '$lib/charts/DonutChart.svelte';
   import LineChart from '$lib/charts/LineChart.svelte';
   import { i18n, localized, t } from '$lib/i18n/index.svelte';
   import { describe_error } from '$lib/setup/text';
   import {
     base_params,
     breakdowns_for,
+    change_percent,
+    change_tone,
     export_file_name,
     interval_for,
     is_duration_metric,
     is_empty,
     MAX_DAYS,
     METRICS,
+    period_days,
     period_problem,
     pick_breakdown,
     preset_of,
     preset_period,
+    previous_period,
     PRESETS,
     type breakdown_by,
     type export_format,
@@ -39,6 +45,7 @@
   import { format_day_month, format_duration, format_time, locale } from '$lib/time/format';
   import { server_clock } from '$lib/time/server_clock';
   import Button from '$lib/ui/Button.svelte';
+  import Icon, { type icon_name } from '$lib/ui/Icon.svelte';
   import Table, { type column } from '$lib/ui/Table.svelte';
   import { toasts } from '$lib/ui/toast.svelte';
 
@@ -60,7 +67,8 @@
   const problem = $derived(period_problem(period));
   const preset = $derived(problem ? null : preset_of(period, server_clock.now(), time_zone));
 
-  let metric = $state<metric_t>('issued');
+  let metric = $state<metric_t>('avg_wait_sec');
+  let bar_metric = $state<metric_t>('issued');
   let wanted_by = $state<breakdown_by | null>(null);
   const offered = $derived(breakdowns_for(session.user?.role, all_branches));
   const by = $derived(pick_breakdown(wanted_by, offered));
@@ -89,21 +97,26 @@
   // ------------------------------------------------------------------ server answers
 
   let summary = $state<stats_summary | null>(null);
+  /** The period before, to compare with; null while unknown (the cards then show no change). */
+  let previous = $state<stats_summary | null>(null);
   let series = $state<stats_series | null>(null);
+  /** Tickets issued and served over time. */
+  let volume = $state<[stats_series, stats_series] | null>(null);
+  let by_service = $state<stats_breakdown_row[] | null>(null);
   let rows = $state<stats_breakdown_row[] | null>(null);
   let rows_by = $state<breakdown_by | null>(null);
   let load_error = $state<string | null>(null);
   let retries = $state(0);
 
   /** Run one `/stats/*` read; a newer one aborts it (its answer is dropped). */
-  function read<D>(run: (signal: AbortSignal) => Promise<D>, done: (d: D) => void): () => void {
+  function read<D>(run: (signal: AbortSignal) => Promise<D>, done: (d: D) => void, failed: (e: unknown) => void = (e) => (load_error = describe_error(e))): () => void {
     const ctrl = new AbortController();
     run(ctrl.signal).then(
       (d) => {
         if (!ctrl.signal.aborted) done(d);
       },
       (e) => {
-        if (!is_abort(e) && !ctrl.signal.aborted) load_error = describe_error(e);
+        if (!is_abort(e) && !ctrl.signal.aborted) failed(e);
       },
     );
     return () => ctrl.abort();
@@ -116,6 +129,30 @@
     summary = null;
     load_error = null;
     return read((signal) => call(api.GET('/stats/summary', { params: { query: params }, signal })), (d) => (summary = d));
+  });
+
+  // The same figures for the period before, at the same time. Without them the page still works.
+  $effect(() => {
+    void retries;
+    previous = null;
+    if (!query) return;
+    const params = base_params({ ...query, period: previous_period(query.period) });
+    return read((signal) => call(api.GET('/stats/summary', { params: { query: params }, signal }), { quiet: true }), (d) => (previous = d), () => {});
+  });
+
+  $effect(() => {
+    void retries;
+    if (!query) return;
+    const params = { ...base_params(query), interval: interval_for(query.period) };
+    const one = (metric: metric_t, signal: AbortSignal) => call(api.GET('/stats/timeseries', { params: { query: { ...params, metric } }, signal }));
+    return read((signal) => Promise.all([one('issued', signal), one('served', signal)]), (d) => (volume = d));
+  });
+
+  $effect(() => {
+    void retries;
+    if (!query) return;
+    const params = { ...base_params(query), by: 'service' as const };
+    return read((signal) => call(api.GET('/stats/breakdown', { params: { query: params }, signal })), (d) => (by_service = d.items));
   });
 
   $effect(() => {
@@ -158,14 +195,35 @@
 
   // ------------------------------------------------------------------ display
 
+  type figure = Exclude<keyof stats_summary, 'from' | 'to' | 'branch_id'>;
+  const days = $derived(problem ? 1 : period_days(period));
   const empty = $derived(summary !== null && is_empty(summary));
   const number_format = $derived(new Intl.NumberFormat(locale(i18n.lang)));
-  const show = (v: number | null | undefined, duration: boolean) => (v == null ? '—' : duration ? format_duration(v, i18n.lang) : number_format.format(v));
+  const show = (v: number | null | undefined, duration: boolean) => (v == null ? '—' : duration ? format_duration(v, i18n.lang, true) : number_format.format(v));
 
-  const FIGURES = ['issued', 'served', 'missed', 'cancelled', 'transferred', 'avg_wait_sec', 'p90_wait_sec', 'max_wait_sec', 'avg_service_sec'] as const;
+  /** The figures staff look at first, then the details. */
+  const FIGURES: readonly (readonly { key: figure; icon: icon_name }[])[] = [
+    [
+      { key: 'issued', icon: 'ticket' },
+      { key: 'served', icon: 'check' },
+      { key: 'avg_wait_sec', icon: 'wait' },
+      { key: 'avg_service_sec', icon: 'service' },
+    ],
+    [
+      { key: 'missed', icon: 'missed' },
+      { key: 'cancelled', icon: 'cancelled' },
+      { key: 'transferred', icon: 'transferred' },
+      { key: 'p90_wait_sec', icon: 'clock' },
+      { key: 'max_wait_sec', icon: 'max' },
+    ],
+  ];
+  const percent_format = $derived(new Intl.NumberFormat(locale(i18n.lang), { style: 'percent', signDisplay: 'exceptZero' }));
+  const change_text = (change: number | null) => (change === null ? '—' : percent_format.format(change / 100));
 
-  const format_x = (iso: string) => (series?.interval === 'hour' ? format_time(iso, time_zone, i18n.lang) : format_day_month(iso, time_zone, i18n.lang));
-  const format_y = (v: number) => show(v, is_duration_metric(metric));
+  const format_x = (iso: string) => (interval === 'hour' ? format_time(iso, time_zone, i18n.lang) : format_day_month(iso, time_zone, i18n.lang));
+  const format_of = (m: metric_t) => (v: number) => show(v, is_duration_metric(m));
+  const x_label = $derived(t(interval === 'hour' ? 'stats.hour' : 'stats.day'));
+  const volume_ready = $derived(volume !== null && volume[0].interval === interval);
   const series_ready = $derived(series !== null && series.metric === metric && series.interval === interval);
 
   type row = stats_breakdown_row & { name: string };
@@ -214,8 +272,21 @@
 {#snippet issued_cell(r: row)}<span class="num">{show(r.issued, false)}</span>{/snippet}
 {#snippet served_cell(r: row)}<span class="num">{show(r.served, false)}</span>{/snippet}
 {#snippet missed_cell(r: row)}<span class="num">{show(r.missed, false)}</span>{/snippet}
-{#snippet wait_cell(r: row)}<span class="num">{show(r.avg_wait_sec, true)}</span>{/snippet}
-{#snippet service_cell(r: row)}<span class="num">{show(r.avg_service_sec, true)}</span>{/snippet}
+{#snippet wait_cell(r: row)}<span class="measure">{show(r.avg_wait_sec, true)}</span>{/snippet}
+{#snippet service_cell(r: row)}<span class="measure">{show(r.avg_service_sec, true)}</span>{/snippet}
+
+{#snippet card({ key, icon }: { key: figure; icon: icon_name }, main: boolean)}
+  {@const change = change_percent(summary?.[key], previous?.[key])}
+  {@const tone = change_tone(key, change)}
+  <div class="card figure" class:main data-figure={key} data-value={summary?.[key] ?? ''}>
+    <dt><span class="icon"><Icon name={icon} size={main ? '1.35rem' : '1.05rem'} /></span>{t(`stats.figure.${key}`)}</dt>
+    <dd class="measure value">{show(summary?.[key], is_duration_metric(key))}</dd>
+    <dd class="change {tone}" data-testid="stats-change" data-change={change ?? ''} data-tone={tone} title={t('stats.change.title', { count: days })}>
+      {#if change !== null}<Icon name={change > 0 ? 'up' : change < 0 ? 'down' : 'equal'} size="1rem" />{/if}<span class="num">{change_text(change)}</span>
+      {#if main}<span class="muted versus">{t('stats.change.versus', { count: days })}</span>{/if}
+    </dd>
+  </div>
+{/snippet}
 
 <h1>{t('nav.stats')}</h1>
 <p class="muted intro">{t('stats.intro')}</p>
@@ -245,6 +316,16 @@
     <span>{t('stats.to')}</span>
     <input type="date" name="to" bind:value={to} min={from || undefined} aria-invalid={problem ? 'true' : undefined} aria-describedby={problem ? 'period-error' : undefined} />
   </label>
+  <div class="export" role="group" aria-label={t('stats.export.title')} title={t('stats.export.body')}>
+    <label>
+      <span>{t('stats.export.format')}</span>
+      <select name="format" bind:value={format}>
+        <option value="xlsx">{t('stats.export.xlsx')}</option>
+        <option value="csv">{t('stats.export.csv')}</option>
+      </select>
+    </label>
+    <Button variant="primary" data-testid="stats-export" busy={exporting} disabled={!query || !summary || empty} onclick={export_file}><Icon name="download" />{t('stats.export.action')}</Button>
+  </div>
   {#if problem}
     <p class="error" id="period-error" role="alert" data-testid="stats-period-error">{t(`stats.problem.${problem}`, { max: MAX_DAYS })}</p>
   {/if}
@@ -264,21 +345,42 @@
 {:else}
   <section aria-labelledby="figures-title">
     <h2 id="figures-title" class="visually-hidden">{t('stats.figures')}</h2>
-    <dl class="figures" data-testid="stats-summary">
-      {#each FIGURES as f (f)}
-        <div class="card figure" data-figure={f} data-value={summary[f] ?? ''}>
-          <dt class="muted">{t(`stats.figure.${f}`)}</dt>
-          <dd class="num">{show(summary[f], f.endsWith('Sec'))}</dd>
+    <dl data-testid="stats-summary">
+      {#each FIGURES as group, g (g)}
+        <div class="figures" class:details={g > 0}>
+          {#each group as f (f.key)}{@render card(f, g === 0)}{/each}
         </div>
       {/each}
     </dl>
   </section>
 
+  <div class="charts">
+    <section class="card" aria-labelledby="volume-title">
+      <div class="block-bar"><h2 id="volume-title">{t('stats.volume.title')}</h2></div>
+      {#if volume_ready && volume}
+        <div data-testid="stats-volume" data-interval={volume[0].interval}>
+          <LineChart series={volume.map((v) => ({ label: t(`stats.figure.${v.metric}`), points: v.points }))} label={t('stats.volume.title')} {x_label} {format_x} format_y={format_of('issued')} />
+        </div>
+      {:else}
+        <p class="muted">{t('common.loading')}</p>
+      {/if}
+    </section>
+
+    <section class="card share" aria-labelledby="share-title">
+      <div class="block-bar"><h2 id="share-title">{t('stats.share.title')}</h2></div>
+      {#if by_service}
+        <DonutChart rows={by_service.map((r) => ({ key: r.key, label: row_label(r, 'service'), value: r.issued }))} label={t('stats.share.title')} other={t('stats.share.other')} total_label={t('stats.figure.issued')} format={format_of('issued')} />
+      {:else}
+        <p class="muted">{t('common.loading')}</p>
+      {/if}
+    </section>
+  </div>
+
   <section class="card block" aria-labelledby="chart-title">
     <div class="block-bar">
       <h2 id="chart-title">{t('stats.chart.title')}</h2>
       <label>
-        <span>{t('stats.metric')}</span>
+        <span class="visually-hidden">{t('stats.metric')}</span>
         <select name="metric" bind:value={metric}>
           {#each METRICS as m (m)}<option value={m}>{t(`stats.figure.${m}`)}</option>{/each}
         </select>
@@ -286,7 +388,7 @@
     </div>
     {#if series_ready && series}
       <div data-testid="stats-chart" data-metric={series.metric} data-interval={series.interval}>
-        <LineChart points={series.points} label={t(`stats.figure.${series.metric}`)} x_label={t(series.interval === 'hour' ? 'stats.hour' : 'stats.day')} unit={is_duration_metric(series.metric) ? 60 : 1} {format_x} {format_y} />
+        <LineChart series={[{ label: t(`stats.figure.${series.metric}`), points: series.points }]} label={t(`stats.figure.${series.metric}`)} {x_label} unit={is_duration_metric(series.metric) ? 60 : 1} color={2} {format_x} format_y={format_of(series.metric)} />
       </div>
     {:else}
       <p class="muted">{t('common.loading')}</p>
@@ -297,6 +399,12 @@
     <div class="block-bar">
       <h2 id="breakdown-title">{t('stats.breakdown.title')}</h2>
       <label>
+        <span class="visually-hidden">{t('stats.metric')}</span>
+        <select name="bar_metric" bind:value={bar_metric}>
+          {#each METRICS as m (m)}<option value={m}>{t(`stats.figure.${m}`)}</option>{/each}
+        </select>
+      </label>
+      <label class="by">
         <span>{t('stats.by')}</span>
         <select name="by" value={by} onchange={(e) => (wanted_by = e.currentTarget.value as breakdown_by)}>
           {#each offered as b (b)}<option value={b}>{t(`stats.by.${b}`)}</option>{/each}
@@ -305,7 +413,7 @@
     </div>
     {#if rows && rows_by === by}
       <div data-testid="stats-breakdown" data-by={rows_by}>
-        <BarChart rows={shown_rows.map((r) => ({ key: r.key, label: r.name, value: r[metric] }))} label={t(`stats.figure.${metric}`)} format={format_y} />
+        <BarChart rows={shown_rows.map((r) => ({ key: r.key, label: r.name, value: r[bar_metric] }))} label={t(`stats.figure.${bar_metric}`)} format={format_of(bar_metric)} />
         <div class="table">
           <Table rows={shown_rows} {columns} row_key={(r) => r.key} caption={t('stats.breakdown.title')} empty={t('stats.breakdown.none')} />
         </div>
@@ -314,38 +422,31 @@
       <p class="muted">{t('common.loading')}</p>
     {/if}
   </section>
-
-  <section class="card block export" aria-labelledby="export-title">
-    <h2 id="export-title">{t('stats.export.title')}</h2>
-    <p class="muted">{t('stats.export.body')}</p>
-    <div class="export-bar">
-      <label>
-        <span>{t('stats.export.format')}</span>
-        <select name="format" bind:value={format}>
-          <option value="xlsx">{t('stats.export.xlsx')}</option>
-          <option value="csv">{t('stats.export.csv')}</option>
-        </select>
-      </label>
-      <Button variant="primary" data-testid="stats-export" busy={exporting} onclick={export_file}>{t('stats.export.action')}</Button>
-    </div>
-  </section>
 {/if}
 
 <style>
   .intro {
-    margin-block: 0 1rem;
+    margin-block: -0.6rem 1rem;
   }
   .filters {
     display: flex;
     flex-wrap: wrap;
     align-items: end;
     gap: 0.6rem 1rem;
-    margin-block-end: 1rem;
+    margin-block-end: 1.25rem;
   }
   label {
     display: flex;
     flex-direction: column;
     gap: 0.2rem;
+    font-size: 0.85rem;
+  }
+  select,
+  input {
+    font-size: 0.95rem;
+  }
+  .filters input {
+    inline-size: 10rem;
   }
   .filters .error {
     flex-basis: 100%;
@@ -354,43 +455,108 @@
   .error {
     color: var(--danger);
   }
+  .export {
+    display: flex;
+    align-items: end;
+    gap: 0.6rem;
+    margin-inline-start: auto;
+  }
+  dl,
+  dd {
+    margin: 0;
+  }
   .figures {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+    grid-template-columns: repeat(4, 1fr);
     gap: var(--gap);
-    margin: 0 0 1rem;
+    margin-block-end: var(--gap);
+  }
+  .details {
+    grid-template-columns: repeat(5, 1fr);
   }
   .figure {
-    padding-block: 0.6rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-content: space-between;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.3rem 0.5rem;
+    padding: 0.8rem 1rem;
   }
   .figure dt {
-    font-size: 0.85rem;
+    flex-basis: 100%;
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    font-size: 0.88rem;
+    color: var(--text-muted);
   }
-  .figure dd {
-    margin: 0.2rem 0 0;
-    font-size: 1.5rem;
+  .icon {
+    display: inline-flex;
+    color: var(--mark);
+  }
+  .value {
+    font-size: 1.25rem;
     font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+  .main {
+    padding: 1.1rem;
+  }
+  .main .icon {
+    padding: 0.5rem;
+    border-radius: 10px;
+    background: var(--surface-2);
+  }
+  .main .value {
+    font-size: 2rem;
+  }
+  .change {
+    flex-basis: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.3rem;
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--text-muted);
+  }
+  .change.good {
+    color: var(--success);
+  }
+  .change.bad {
+    color: var(--danger);
+  }
+  .versus {
+    font-weight: 400;
+  }
+  .charts {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(17rem, 1fr);
+    gap: var(--gap);
+    margin-block-end: var(--gap);
   }
   .block {
-    margin-block-end: 1rem;
+    margin-block-end: var(--gap);
   }
   .block-bar {
     display: flex;
-    align-items: end;
-    justify-content: space-between;
+    align-items: center;
     gap: 1rem;
     margin-block-end: 0.75rem;
   }
   .block-bar h2 {
     margin: 0;
+    margin-inline-end: auto;
+  }
+  .block-bar .by {
+    flex-direction: row;
+    align-items: center;
+    gap: 0.5rem;
   }
   .table {
-    margin-block-start: 1rem;
-  }
-  .export-bar {
-    display: flex;
-    align-items: end;
-    gap: 1rem;
+    margin-block-start: 1.25rem;
   }
   .empty h2 {
     margin-block-end: 0.4rem;

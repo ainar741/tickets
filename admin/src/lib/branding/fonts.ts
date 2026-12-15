@@ -1,22 +1,21 @@
-// The bank's fonts in the previews (research R11): each font asset is loaded once with the
-// FontFace API under a family name of its own (`bq-preview-<asset id>`), which only the
-// preview styles use, so the dashboard's own text never changes font.
+// The bank's fonts, for the previews and for the admin itself (004 US5): each font asset is
+// loaded once with the FontFace API under a family name of its own (`bq-bank-<asset id>`).
 import type { asset } from '$lib/api/types';
 
 const loaded = new Map<number, Promise<string | null>>();
 
-/** CSS family name of a font asset in the previews. */
-export const preview_family = (asset_id: number): string => `bq-preview-${String(asset_id).replace(/[^A-Za-z0-9_-]/g, '_')}`;
+/** CSS family name of a font asset. */
+export const bank_family = (asset_id: number): string => `bq-bank-${String(asset_id).replace(/[^A-Za-z0-9_-]/g, '_')}`;
 
 /**
  * Load a font asset; resolves with its family name, or null when it is not a font or cannot be
- * read (the preview then uses the dashboard's font).
+ * read (the bundled font is used then).
  */
-export function load_preview_font(asset: Pick<asset, 'id' | 'kind' | 'url'> | null | undefined): Promise<string | null> {
+export function load_bank_font(asset: Pick<asset, 'id' | 'kind' | 'url'> | null | undefined): Promise<string | null> {
   if (!asset || asset.kind !== 'font' || typeof FontFace === 'undefined' || typeof document === 'undefined') return Promise.resolve(null);
   let p = loaded.get(asset.id);
   if (!p) {
-    const family = preview_family(asset.id);
+    const family = bank_family(asset.id);
     const face = new FontFace(family, `url(${JSON.stringify(asset.url)})`);
     p = face.load().then(
       (f) => {
@@ -24,7 +23,7 @@ export function load_preview_font(asset: Pick<asset, 'id' | 'kind' | 'url'> | nu
         return family;
       },
       () => {
-        loaded.delete(asset.id); // a later preview tries again
+        loaded.delete(asset.id); // the next one tries again
         return null;
       },
     );

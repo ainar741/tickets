@@ -51,12 +51,16 @@ export function iso_date(w: when, time_zone: string): string {
   return `${parts.year}-${parts.month}-${parts.day}`;
 }
 
-/** A duration in seconds: "45 s", "12 min", "1 h 05 min". */
-export function format_duration(total_sec: number, lang: ui_lang): string {
+/** A duration in seconds: "45 s", "12 min", "1 h 05 min"; `exact` keeps the seconds under an hour ("4 min 12 s"). */
+export function format_duration(total_sec: number, lang: ui_lang, exact = false): string {
   const sec = Math.max(0, Math.round(total_sec));
   const unit = (unit: string, n: number, min_digits = 1) =>
     new Intl.NumberFormat(locale(lang), { style: 'unit', unit, unitDisplay: 'short', minimumIntegerDigits: min_digits }).format(n);
   if (sec < 60) return unit('second', sec);
+  if (exact && sec < 3600) {
+    const minutes = unit('minute', Math.floor(sec / 60));
+    return sec % 60 ? `${minutes} ${unit('second', sec % 60, 2)}` : minutes;
+  }
   const min = Math.round(sec / 60);
   if (min < 60) return unit('minute', min);
   return `${unit('hour', Math.floor(min / 60))} ${unit('minute', min % 60, 2)}`;

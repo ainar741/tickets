@@ -43,15 +43,16 @@
     inline-size: min(32rem, 92vw);
     padding: 0;
     border: 1px solid var(--border);
-    border-radius: var(--radius);
+    border-radius: var(--radius-card);
     box-shadow: var(--shadow);
+    background: var(--surface-solid);
     color: var(--text);
   }
   dialog.wide {
     inline-size: min(56rem, 94vw);
   }
   dialog::backdrop {
-    background: rgb(0 0 0 / 35%);
+    background: rgb(0 0 0 / 55%);
   }
   header {
     display: flex;

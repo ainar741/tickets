@@ -1,12 +1,14 @@
 <script lang="ts">
-  // Sign-in (US1 AS1, AS2, AS6). The error never says which field was wrong.
+  // Sign-in (US1 AS1, AS2, AS6), in the last look seen on this browser (004 FR-050a). The error never says which field was wrong.
   import { goto } from '$app/navigation';
   import { base } from '$app/paths';
   import { page } from '$app/state';
   import { api_error } from '$lib/api/errors';
   import { branch_for, landing, sign_in } from '$lib/auth/session.svelte';
   import { error_message } from '$lib/i18n/errors';
-  import { t } from '$lib/i18n/index.svelte';
+  import { localized, t } from '$lib/i18n/index.svelte';
+  import { bank_look } from '$lib/look/bank_look.svelte';
+  import BankLogo from '$lib/ui/BankLogo.svelte';
   import Button from '$lib/ui/Button.svelte';
   import Field from '$lib/ui/Field.svelte';
   import LanguageSwitch from '$lib/ui/LanguageSwitch.svelte';
@@ -39,6 +41,10 @@
 <div class="page">
   <div class="lang"><LanguageSwitch /></div>
   <form class="card" onsubmit={submit} novalidate>
+    <div class="bank">
+      <BankLogo size="4rem" />
+      {#if localized(bank_look.name)}<strong><bdi>{localized(bank_look.name)}</bdi></strong>{/if}
+    </div>
     <h1>{t('login.title')}</h1>
     {#if next}<p class="muted">{t('login.session_ended')}</p>{/if}
     <Field label={t('login.username')} required>
@@ -65,8 +71,26 @@
     inset-inline-end: 1rem;
   }
   form {
-    inline-size: 22rem;
-    padding: 1.5rem;
+    inline-size: 24rem;
+    padding: 2rem;
+  }
+  form :global(.btn) {
+    inline-size: 100%;
+    justify-content: center;
+    padding-block: 0.6rem;
+  }
+  .bank {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    margin-block-end: 1.25rem;
+  }
+  .bank:empty {
+    display: none;
+  }
+  .bank strong {
+    font-size: 1.15rem;
   }
   .error {
     color: var(--danger);

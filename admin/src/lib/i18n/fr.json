@@ -665,7 +665,15 @@
   "stats.by.counter": "Guichet",
   "stats.by.hourOfDay": "Heure de la journée",
   "stats.by.service": "Service",
-  "stats.chart.title": "Évolution",
+  "stats.change.title": {
+    "one": "Évolution par rapport au jour précédent",
+    "other": "Évolution par rapport aux {count} jours précédents"
+  },
+  "stats.change.versus": {
+    "one": "par rapport au jour précédent",
+    "other": "par rapport aux {count} jours précédents"
+  },
+  "stats.chart.title": "Attente et autres chiffres dans le temps",
   "stats.day": "Jour",
   "stats.empty.body": "Aucun ticket n'a été émis. Choisissez une autre période ou une autre agence.",
   "stats.empty.title": "Aucune donnée pour cette période",
@@ -701,7 +709,10 @@
   "stats.problem.tooLong": "Une période dure au plus {max} jours.",
   "stats.scope": "Agences",
   "stats.scope.all": "Toutes mes agences",
+  "stats.share.other": "Autres services",
+  "stats.share.title": "Part de chaque service",
   "stats.to": "Au",
+  "stats.volume.title": "Tickets émis et servis",
   "texts.changed_only": "Textes modifiés seulement",
   "texts.col.current": "Texte affiché",
   "texts.col.default": "Par défaut",

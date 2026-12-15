@@ -69,7 +69,7 @@
   .link {
     border: 0;
     background: none;
-    color: var(--primary);
+    color: var(--link);
     cursor: pointer;
     align-self: flex-start;
   }

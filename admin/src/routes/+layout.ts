@@ -5,6 +5,7 @@ import { base } from '$app/paths';
 import { boot, branch_for, landing, safe_next, select_branch, session, verify } from '$lib/auth/session.svelte';
 import { can_open, route_of } from '$lib/auth/permissions';
 import { init_language } from '$lib/i18n/index.svelte';
+import { bank_look } from '$lib/look/bank_look.svelte';
 import type { LayoutLoad } from './$types';
 
 export const ssr = false;
@@ -15,6 +16,7 @@ let language_ready = false;
 export const load: LayoutLoad = async ({ url, fetch }) => {
   if (!language_ready) {
     init_language();
+    bank_look.init();
     language_ready = true;
   }
   await boot(fetch);

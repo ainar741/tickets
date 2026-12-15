@@ -10,7 +10,7 @@
   import { session } from '$lib/auth/session.svelte';
   import { load_asset_references } from '$lib/branding/asset_refs';
   import AssetUploader from '$lib/branding/AssetUploader.svelte';
-  import { font_stack, load_preview_font } from '$lib/branding/fonts';
+  import { font_stack, load_bank_font } from '$lib/branding/fonts';
   import { i18n, localized, t } from '$lib/i18n/index.svelte';
   import { branch_store } from '$lib/live/branch_store.svelte';
   import { load_schema } from '$lib/settings/form.svelte';
@@ -62,7 +62,7 @@
   // Font samples in their own font.
   $effect(() => {
     for (const a of assets.filter((x) => x.kind === 'font' && !(x.id in fonts)))
-      void load_preview_font(a).then((family) => (fonts = { ...fonts, [a.id]: family }));
+      void load_bank_font(a).then((family) => (fonts = { ...fonts, [a.id]: family }));
   });
 
   const editable = $derived(ASSET_KINDS.filter((k) => can_edit_asset_kind(role, k, defs)));

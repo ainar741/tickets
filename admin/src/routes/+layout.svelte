@@ -2,15 +2,20 @@
   // App shell (US1): menu filtered by role, branch selector, language, user, sign-out,
   // server time. Agents and the sign-in page get no shell.
   import '../app.css';
+  import { untrack } from 'svelte';
   import { base } from '$app/paths';
   import { page } from '$app/state';
   import { menu_for, route_of } from '$lib/auth/permissions';
   import { session, sign_out } from '$lib/auth/session.svelte';
-  import { i18n, t } from '$lib/i18n/index.svelte';
+  import { i18n, localized, t } from '$lib/i18n/index.svelte';
+  import { branch_store } from '$lib/live/branch_store.svelte';
+  import { bank_look } from '$lib/look/bank_look.svelte';
   import { server_clock } from '$lib/time/server_clock';
   import { format_time } from '$lib/time/format';
   import NotAllowed from '$lib/ui/NotAllowed.svelte';
+  import BankLogo from '$lib/ui/BankLogo.svelte';
   import BranchSelector from '$lib/ui/BranchSelector.svelte';
+  import Icon, { has_icon } from '$lib/ui/Icon.svelte';
   import LanguageSwitch from '$lib/ui/LanguageSwitch.svelte';
   import Toast from '$lib/ui/Toast.svelte';
 
@@ -24,6 +29,30 @@
   const path = $derived(page.url.pathname.slice(base.length) || '/');
   const time_zone = $derived(session.selected_branch?.timezone ?? session.branches[0]?.timezone ?? 'UTC');
 
+  const bank_name = $derived(localized(bank_look.name));
+
+  // The bank's look: after sign-in, when its settings or files change, and after a lost
+  // connection (changes made meanwhile were not heard). Agents: see /agent, on their own store.
+  const reader = $derived(session.user && session.user.role !== 'agent' ? session.user.id : null);
+  const read_look = () => {
+    if (session.user) void bank_look.load(session.user, null);
+  };
+  $effect(() => {
+    if (reader === null) return;
+    untrack(read_look);
+    const off = [branch_store.on('settings', read_look), branch_store.on('assets', read_look)];
+    return () => off.forEach((f) => f());
+  });
+  let was_offline = false;
+  $effect(() => {
+    const status = branch_store.status;
+    if (status === 'live' && was_offline) untrack(read_look);
+    was_offline = status === 'offline' || (was_offline && status !== 'live');
+  });
+
+  /** `/branding/library` → `library`: icons are named after the last part of the path. */
+  const icon_of = (path: string) => path.split('/').at(-1)!;
+
   let now = $state(server_clock.now());
   $effect(() => {
     const timer = setInterval(() => (now = server_clock.now()), 1000);
@@ -36,7 +65,12 @@
 {#if data.shell}
   <div class="shell">
     <header class="top">
-      <strong class="brand">{t('app.title')}</strong>
+      <div class="brand" data-testid="brand">
+        <BankLogo />
+        <span class="names">
+          {#if bank_name}<strong><bdi>{bank_name}</bdi></strong><small class="muted">{t('app.title')}</small>{:else}<strong>{t('app.title')}</strong>{/if}
+        </span>
+      </div>
       <BranchSelector />
       <div class="spacer"></div>
       <LanguageSwitch />
@@ -44,7 +78,7 @@
         <span class="user" title={t('shell.signed_in_as', { name: session.user.display_name })}>
           <bdi>{session.user.display_name}</bdi> <span class="muted">· {t(`role.${session.user.role}`)}</span>
         </span>
-        <button type="button" class="signout" onclick={() => sign_out()}>{t('shell.sign_out')}</button>
+        <button type="button" class="signout" onclick={() => sign_out()}><Icon name="logout" directional />{t('shell.sign_out')}</button>
       {/if}
     </header>
 
@@ -53,7 +87,10 @@
         {#each menu as item (item.path)}
           {@const href = `${base}${START[item.path] ?? item.path}${item.branch_scoped ? branch_query : ''}`}
           {@const active = route_of(path)?.path === item.path}
-          <li><a {href} data-route={item.path} class:active aria-current={active ? 'page' : undefined}>{t(item.label)}</a></li>
+          {@const icon = icon_of(item.path)}
+          <li>
+            <a {href} data-route={item.path} class:active aria-current={active ? 'page' : undefined}>{#if has_icon(icon)}<Icon name={icon} />{/if}{t(item.label)}</a>
+          </li>
         {/each}
       </ul>
     </nav>
@@ -79,7 +116,7 @@
 <style>
   .shell {
     display: grid;
-    grid-template-columns: 14rem 1fr;
+    grid-template-columns: 15rem 1fr;
     grid-template-rows: auto 1fr auto;
     grid-template-areas: 'top top' 'side main' 'side bottom';
     min-block-size: 100vh;
@@ -89,61 +126,104 @@
     display: flex;
     align-items: center;
     gap: 1rem;
-    padding-block: 0.5rem;
-    padding-inline: 1rem;
+    padding-block: 0.6rem;
+    padding-inline: 1.25rem;
     background: var(--surface);
     border-block-end: 1px solid var(--border);
+    box-shadow: var(--shadow);
   }
   .brand {
-    font-size: 1.05rem;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-block-size: 2.5rem;
+    margin-inline-end: 1rem;
+  }
+  .names {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.2;
+  }
+  .names strong {
+    font-size: 1.1rem;
+    font-weight: 600;
   }
   .spacer {
     flex: 1;
   }
   .signout {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
     border: 1px solid var(--border);
-    background: var(--surface);
+    background: var(--field);
     border-radius: var(--radius);
-    padding-block: 0.25rem;
-    padding-inline: 0.7rem;
+    padding-block: 0.3rem;
+    padding-inline: 0.8rem;
     cursor: pointer;
+  }
+  .signout:hover {
+    border-color: var(--mark);
   }
   .side {
     grid-area: side;
     background: var(--surface);
     border-inline-end: 1px solid var(--border);
-    padding-block: 0.75rem;
+    padding-block: 1rem;
+    padding-inline: 0.7rem;
   }
   .side ul {
     list-style: none;
     margin: 0;
     padding: 0;
+    display: grid;
+    gap: 0.15rem;
   }
   .side a {
-    display: block;
-    padding-block: 0.45rem;
-    padding-inline: 1rem;
-    color: var(--text);
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    padding-block: 0.5rem;
+    padding-inline: 0.8rem;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    color: var(--text-muted);
     text-decoration: none;
-    border-inline-start: 3px solid transparent;
+    transition: background-color 120ms;
   }
   .side a:hover {
     background: var(--surface-2);
+    color: var(--text);
   }
   .side a.active {
-    border-inline-start-color: var(--primary);
+    border-color: var(--border);
     background: var(--surface-2);
+    box-shadow: var(--shadow);
+    color: var(--text);
     font-weight: 600;
+  }
+  .side a.active :global(svg) {
+    color: var(--mark);
+  }
+  .side a.active::before {
+    content: '';
+    position: absolute;
+    inset-inline-start: -1px;
+    inset-block: 0.5rem;
+    inline-size: 3px;
+    border-radius: 3px;
+    background: var(--mark);
   }
   main {
     grid-area: main;
-    padding: 1.25rem;
+    padding: 1.5rem;
     min-inline-size: 0;
   }
   .bottom {
     grid-area: bottom;
     padding-block: 0.4rem;
-    padding-inline: 1.25rem;
+    padding-inline: 1.5rem;
     font-size: 0.85rem;
   }
 </style>

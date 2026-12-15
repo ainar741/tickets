@@ -1,7 +1,7 @@
 <script lang="ts">
-  // Horizontal bars for a breakdown (research R15). Each bar is a small SVG scaled to its
-  // share of the largest value; the row is laid out with logical properties, so bars grow
-  // from the inline start and mirror in Arabic without extra code. A missing value shows a
+  // Horizontal bars for a breakdown (research R15). Each bar is as long as its share
+  // of the largest value; logical properties make bars grow from the inline start, so they
+  // mirror in Arabic without extra code. A missing value shows a
   // dash, not an empty bar. The caller shows the full numbers as a table next to it.
   interface row {
     key: string;
@@ -23,11 +23,8 @@
   {#each rows as r (r.key)}
     <li data-bar={r.key}>
       <bdi class="name" title={r.label}>{r.label}</bdi>
-      <svg class="bar" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true">
-        <rect class="track" width="100" height="10" rx="1" />
-        {#if share(r.value) > 0}<rect class="fill" width={share(r.value) * 100} height="10" rx="1" />{/if}
-      </svg>
-      <span class="num value">{r.value === null ? '—' : format(r.value)}</span>
+      <span class="bar" aria-hidden="true">{#if share(r.value) > 0}<span class="fill" style:inline-size="{share(r.value) * 100}%"></span>{/if}</span>
+      <span class="measure value">{r.value === null ? '—' : format(r.value)}</span>
     </li>
   {/each}
 </ul>
@@ -38,7 +35,7 @@
     margin: 0;
     padding: 0;
     display: grid;
-    gap: 0.35rem;
+    gap: 0.5rem;
   }
   li {
     display: grid;
@@ -52,18 +49,21 @@
     white-space: nowrap;
   }
   .bar {
-    inline-size: 100%;
-    block-size: 0.9rem;
-  }
-  /* The SVG's own x axis runs left to right: flip it so bars start at the inline start. */
-  .bar:dir(rtl) {
-    transform: scaleX(-1);
-  }
-  .track {
-    fill: var(--surface-2);
+    block-size: 0.85rem;
+    border-radius: 4px;
+    background: var(--surface-2);
   }
   .fill {
-    fill: var(--primary);
+    display: block;
+    block-size: 100%;
+    /* Square at the baseline, rounded at the end. */
+    border-start-end-radius: 4px;
+    border-end-end-radius: 4px;
+    background: var(--series-1);
+    transition: inline-size 200ms;
+  }
+  li:hover .fill {
+    filter: brightness(1.12);
   }
   .value {
     text-align: end;

@@ -93,8 +93,8 @@
     opacity: 0.5;
   }
   li.over {
-    border-color: var(--primary);
-    box-shadow: inset 0 0 0 1px var(--primary);
+    border-color: var(--mark);
+    box-shadow: inset 0 0 0 1px var(--mark);
   }
   .grip {
     color: var(--text-muted);

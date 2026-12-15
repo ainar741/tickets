@@ -717,7 +717,21 @@
   "stats.by.counter": "الشباك",
   "stats.by.hourOfDay": "ساعة اليوم",
   "stats.by.service": "الخدمة",
-  "stats.chart.title": "التطور عبر الزمن",
+  "stats.change.title": {
+    "one": "التغير مقارنة باليوم السابق",
+    "two": "التغير مقارنة باليومين السابقين",
+    "few": "التغير مقارنة بـ {count} أيام سابقة",
+    "many": "التغير مقارنة بـ {count} يومًا سابقًا",
+    "other": "التغير مقارنة بـ {count} يوم سابق"
+  },
+  "stats.change.versus": {
+    "one": "مقارنة باليوم السابق",
+    "two": "مقارنة باليومين السابقين",
+    "few": "مقارنة بـ {count} أيام سابقة",
+    "many": "مقارنة بـ {count} يومًا سابقًا",
+    "other": "مقارنة بـ {count} يوم سابق"
+  },
+  "stats.chart.title": "الانتظار وأرقام أخرى عبر الزمن",
   "stats.day": "اليوم",
   "stats.empty.body": "لم تُصدر أي تذكرة. اختر فترة أو وكالة أخرى.",
   "stats.empty.title": "لا توجد بيانات لهذه الفترة",
@@ -753,7 +767,10 @@
   "stats.problem.tooLong": "لا تتجاوز الفترة {max} يومًا.",
   "stats.scope": "الوكالات",
   "stats.scope.all": "كل وكالاتي",
+  "stats.share.other": "خدمات أخرى",
+  "stats.share.title": "حصة كل خدمة",
   "stats.to": "إلى",
+  "stats.volume.title": "التذاكر الصادرة والمخدومة",
   "texts.changed_only": "النصوص المعدلة فقط",
   "texts.col.current": "النص المعروض",
   "texts.col.default": "الافتراضي",

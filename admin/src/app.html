@@ -5,6 +5,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" href="data:," />
     <title>Administration</title>
+    <script>
+      // The bank's background from the first frame, before the app and its styles are read
+      // (kept by src/lib/look/bank_look.svelte.ts).
+      try {
+        const first = JSON.parse(localStorage.getItem('bq.admin.look')).first_paint;
+        for (const name in first) document.documentElement.style.setProperty(name, first[name]);
+        document.documentElement.style.setProperty('background', 'var(--bg) fixed');
+        document.documentElement.style.setProperty('background-color', 'var(--bg-color)');
+      } catch {}
+    </script>
     %sveltekit.head%
   </head>
   <body data-sveltekit-preload-data="hover">

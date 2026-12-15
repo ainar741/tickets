@@ -665,7 +665,15 @@
   "stats.by.counter": "Counter",
   "stats.by.hourOfDay": "Hour of the day",
   "stats.by.service": "Service",
-  "stats.chart.title": "Over time",
+  "stats.change.title": {
+    "one": "Change from the day before",
+    "other": "Change from the {count} days before"
+  },
+  "stats.change.versus": {
+    "one": "vs the day before",
+    "other": "vs the {count} days before"
+  },
+  "stats.chart.title": "Wait and other figures over time",
   "stats.day": "Day",
   "stats.empty.body": "No ticket was issued. Choose another period or another branch.",
   "stats.empty.title": "No data for this period",
@@ -701,7 +709,10 @@
   "stats.problem.tooLong": "A period lasts {max} days at most.",
   "stats.scope": "Branches",
   "stats.scope.all": "All my branches",
+  "stats.share.other": "Other services",
+  "stats.share.title": "Share of each service",
   "stats.to": "To",
+  "stats.volume.title": "Tickets issued and served",
   "texts.changed_only": "Changed texts only",
   "texts.col.current": "Shown text",
   "texts.col.default": "Default",

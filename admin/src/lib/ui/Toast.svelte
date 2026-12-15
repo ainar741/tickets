@@ -32,8 +32,9 @@
     padding-inline: 0.9rem;
     border-radius: var(--radius);
     box-shadow: var(--shadow);
-    background: var(--surface);
-    border-inline-start: 4px solid var(--primary);
+    background: var(--surface-solid);
+    border: 1px solid var(--border);
+    border-inline-start: 4px solid var(--mark);
   }
   .success {
     border-inline-start-color: var(--success);

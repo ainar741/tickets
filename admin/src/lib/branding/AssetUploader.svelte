@@ -120,7 +120,7 @@
     padding-block: 0.4rem;
     padding-inline: 0.9rem;
     border-radius: var(--radius);
-    background: var(--primary);
+    background: var(--primary-fill);
     color: var(--on-primary);
     font-weight: 600;
   }

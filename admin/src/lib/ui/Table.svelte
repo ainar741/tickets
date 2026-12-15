@@ -88,17 +88,28 @@
 <style>
   table {
     inline-size: 100%;
-    border-collapse: collapse;
+    border-collapse: separate;
+    border-spacing: 0;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-card);
+    overflow: hidden;
     background: var(--surface);
   }
   th,
   td {
-    padding-block: 0.45rem;
-    padding-inline: 0.6rem;
+    padding-block: 0.55rem;
+    padding-inline: 0.8rem;
     border-block-end: 1px solid var(--border);
     vertical-align: middle;
   }
+  tbody tr:last-child td {
+    border-block-end: 0;
+  }
+  tbody tr:hover td {
+    background: var(--surface-2);
+  }
   th {
+    font-size: 0.85rem;
     font-weight: 600;
     background: var(--surface-2);
   }

@@ -88,7 +88,7 @@
   .link {
     border: 0;
     background: none;
-    color: var(--primary);
+    color: var(--link);
     cursor: pointer;
   }
 </style>

@@ -230,33 +230,33 @@ description: "Tasks for epic 004: look refresh"
 
 **Independent Test**: spec.md US5 and quickstart.md "By hand", steps 4 to 6.
 
-- [ ] T045 [P] [US5] Add unit tests:
+- [X] T045 [P] [US5] Add unit tests:
   - `admin/tests/unit/stats-query.test.ts`: `is_duration_metric('avg_wait_sec')` is true, and `previous_period` with the change formatting, including "—" when the previous value is 0 (data-model.md §5);
   - `admin/tests/unit/bank-look.test.ts`: the theme maps to the CSS variables of research R11, muted text falls back to `text` when it would fail 4.5:1, and inputs stay solid.
-- [ ] T046 [US5] Write `admin/src/lib/look/bank_look.svelte.ts`:
+- [X] T046 [US5] Write `admin/src/lib/look/bank_look.svelte.ts`:
   - read the global effective `theme` and `brand` settings after sign-in, with a fallback to `/live?client=dashboard` for roles that can't read settings (check the agent);
   - re-read on each `settings` event;
   - apply the CSS variables on `<html>`;
   - cache in `localStorage` `bq.admin.look` for `/login`;
   - load the bank fonts through `admin/src/lib/branding/fonts.ts`, falling back to Plex (research R11).
-- [ ] T047 [US5] `admin/src/app.css`:
+- [X] T047 [US5] `admin/src/app.css`:
   - `@font-face` for the Plex WOFF2 files (`font-display: swap`);
   - the token defaults equal the contract's neutral theme;
   - glass card, button and sidebar styles driven by the variables;
   - larger radii and real shadows;
   - charts read `--series-1..4`.
-- [ ] T048 [P] [US5] Create `admin/src/lib/ui/Icon.svelte` with about 16 inline SVG icons (Lucide paths, ISC, noted in `admin/static/LICENSES.md`).
-- [ ] T049 [US5] Rebuild the shell in `admin/src/routes/+layout.svelte` and `admin/src/routes/login/+page.svelte`:
+- [X] T048 [P] [US5] Create `admin/src/lib/ui/Icon.svelte` with about 16 inline SVG icons (Lucide paths, ISC, noted in `admin/static/LICENSES.md`).
+- [X] T049 [US5] Rebuild the shell in `admin/src/routes/+layout.svelte` and `admin/src/routes/login/+page.svelte`:
   - a header with the bank logo and name, the branch selector, the language and the user;
   - a sidebar with icons and a glass active state;
   - the login page uses the cached look.
-- [ ] T050 [US5] Fix `is_duration_metric` in `admin/src/lib/stats/query.ts` (match `_sec`) and use it on the page instead of `f.endsWith('Sec')`. Add `previous_period` (data-model.md §5).
-- [ ] T051 [P] [US5] Charts:
+- [X] T050 [US5] Fix `is_duration_metric` in `admin/src/lib/stats/query.ts` (match `_sec`) and use it on the page instead of `f.endsWith('Sec')`. Add `previous_period` (data-model.md §5).
+- [X] T051 [P] [US5] Charts:
   - `admin/src/lib/charts/LineChart.svelte` becomes an area chart with up to 2 series, a hover crosshair and a tooltip;
   - new `DonutChart.svelte` for each service's share, with a legend;
   - restyle `BarChart.svelte`;
   - unit tests for the tooltip value lookup in `admin/tests/unit/charts.test.ts`.
-- [ ] T052 [US5] Rebuild `admin/src/routes/stats/+page.svelte`:
+- [X] T052 [US5] Rebuild `admin/src/routes/stats/+page.svelte`:
   - a toolbar with the period controls and the export buttons;
   - headline cards (icon, value, change against the previous period, coloured good or bad);
   - an issued/served area chart;
@@ -265,12 +265,12 @@ description: "Tasks for epic 004: look refresh"
   - the breakdown table.
 
   Fetch the current and previous periods in parallel.
-- [ ] T053 [US5] Add e2e tests:
+- [X] T053 [US5] Add e2e tests:
   - `admin/tests/e2e/stats-dashboard.spec.ts`: times show as min/s and the change badges are present;
   - `admin/tests/e2e/bank-look.spec.ts`: after a PATCH of `theme.primary` as `super`, an open page's `--primary` follows within 5 s and the header shows the logo.
 
   Also run `npm run build:check` (≤ 300 kB) and the offline-build test.
-- [ ] T054 [US5] Run the US5 Independent Test with the BNA light palette and logo, plus Arabic, mark T045–T054 and commit US5.
+- [X] T054 [US5] Run the US5 Independent Test with the BNA light palette and logo, plus Arabic, mark T045–T054 and commit US5.
 
 **Checkpoint**: All three apps share the bank's identity in dark glass.
 

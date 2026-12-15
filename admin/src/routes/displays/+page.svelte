@@ -386,7 +386,7 @@
     border-block-end: 0;
   }
   .override.own {
-    border-inline-start: 3px solid var(--primary);
+    border-inline-start: 3px solid var(--mark);
     padding-inline-start: 0.6rem;
   }
   .head {
@@ -401,7 +401,7 @@
   }
   .chip.own,
   .chip[data-own='true'] {
-    color: var(--primary);
+    color: var(--link);
     font-weight: 600;
   }
   .error {
@@ -414,7 +414,7 @@
     background: none;
     padding: 0;
     margin-block-start: 0.35rem;
-    color: var(--primary);
+    color: var(--link);
     cursor: pointer;
     text-decoration: underline;
   }

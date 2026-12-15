@@ -12,7 +12,9 @@
   import { actions_of, pick_counter, queues_of, waiting_total, type counter_action } from '$lib/guichet/counter';
   import { error_message } from '$lib/i18n/errors';
   import { localized, t } from '$lib/i18n/index.svelte';
+  import { bank_look } from '$lib/look/bank_look.svelte';
   import { branch_store_t } from '$lib/live/branch_store.svelte';
+  import BankLogo from '$lib/ui/BankLogo.svelte';
   import Button from '$lib/ui/Button.svelte';
   import LanguageSwitch from '$lib/ui/LanguageSwitch.svelte';
   import LiveBadge from '$lib/ui/LiveBadge.svelte';
@@ -41,6 +43,15 @@
   let chosen_branch = $state<number | null>(null);
   const branch_id = $derived(session.branches.find((b) => b.id === chosen_branch)?.id ?? session.branches[0]?.id ?? null);
   $effect(() => store.select(branch_id));
+  // The bank's look follows its settings here too (the shell's store is not used by agents).
+  $effect(() => {
+    const read = () => {
+      if (session.user) void bank_look.load(session.user, branch_id);
+    };
+    read();
+    const off = [store.on('settings', read), store.on('assets', read)];
+    return () => off.forEach((f) => f());
+  });
 
   const data = $derived(store.data);
   const counters = $derived((data?.counters ?? []).filter((c) => c.active).toSorted((a, b) => a.number - b.number));
@@ -126,6 +137,7 @@
 
 <div class="screen" data-testid="guichet-page">
   <header class="top">
+    <BankLogo />
     <strong data-testid="guichet-title">
       {#if counter}{t('guichet.title', { number: counter.number })}{:else}{t('nav.agent')}{/if}
     </strong>
@@ -329,12 +341,12 @@
     background: var(--surface-2);
   }
   .status.open {
-    background: #d8f0dc;
-    color: #1d5e2a;
+    background: var(--success-bg);
+    color: var(--success);
   }
   .status.paused {
-    background: #fff0c8;
-    color: #6b4e00;
+    background: var(--warning-bg);
+    color: var(--warning);
   }
   h2 {
     margin: 0;

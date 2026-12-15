@@ -124,7 +124,7 @@
           </div>
           <dl>
             <dt>{t('live.queues.estimate')}</dt>
-            <dd class="num">{row.estimated_wait === null ? '—' : format_duration(row.estimated_wait, i18n.lang)}</dd>
+            <dd class="measure">{row.estimated_wait === null ? '—' : format_duration(row.estimated_wait, i18n.lang)}</dd>
             <dt>{t('live.queues.last_call')}</dt>
             <dd>
               {#if row.last_call}
@@ -310,17 +310,25 @@
   }
   .counters {
     inline-size: 100%;
-    border-collapse: collapse;
+    border-collapse: separate;
+    border-spacing: 0;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-card);
+    overflow: hidden;
     background: var(--surface);
+  }
+  .counters tbody tr:last-child td {
+    border-block-end: 0;
   }
   .counters th,
   .counters td {
-    padding-block: 0.45rem;
-    padding-inline: 0.6rem;
+    padding-block: 0.55rem;
+    padding-inline: 0.8rem;
     border-block-end: 1px solid var(--border);
     text-align: start;
   }
   .counters th {
+    font-size: 0.85rem;
     background: var(--surface-2);
   }
   .status {

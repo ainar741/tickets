@@ -1,5 +1,5 @@
 // Statistics query (US10, data-model §11): the period in the branch's timezone, the server
-// instants it covers, the chart interval, the breakdowns a role may ask for, the empty state
+// instants it covers, the period before it to compare with, the chart interval, the breakdowns a role may ask for, the empty state
 // and the export file name. Pure functions; the page wires them to the contract.
 import type { role, stats_metric } from '$lib/api/types';
 import { can } from '$lib/auth/permissions';
@@ -17,7 +17,7 @@ export const PRESETS: readonly preset_t[] = ['today', 'yesterday', 'last7', 'las
 export type metric_t = stats_metric;
 export const METRICS: readonly metric_t[] = ['issued', 'served', 'missed', 'avg_wait_sec', 'avg_service_sec'];
 /** Metrics that are durations in seconds (the others are ticket counts). */
-export const is_duration_metric = (m: string): boolean => m.endsWith('Sec');
+export const is_duration_metric = (m: string): boolean => /_sec$/.test(m);
 
 export type interval = 'hour' | 'day';
 export type breakdown_by = 'branch' | 'service' | 'counter' | 'agent' | 'hourOfDay';
@@ -63,6 +63,29 @@ export function preset_period(preset: preset_t, now_ms: number, time_zone: strin
     case 'last30':
       return { from: add_days(today, -29), to: today };
   }
+}
+
+/** The same number of days just before a period (004 data-model §5). */
+export function previous_period(p: period): period {
+  return { from: add_days(p.from, -period_days(p)), to: add_days(p.from, -1) };
+}
+
+/** Change from the previous period in whole percent, or null when there is nothing to compare with. */
+export function change_percent(current: number | null | undefined, previous: number | null | undefined): number | null {
+  if (current == null || !previous) return null;
+  return Math.round(((current - previous) / previous) * 100);
+}
+
+export type change_tone_t = 'good' | 'bad' | 'neutral';
+const GOOD_UP: ReadonlySet<string> = new Set(['served']);
+const GOOD_DOWN: ReadonlySet<string> = new Set(['missed', 'cancelled', 'avg_wait_sec', 'p90_wait_sec', 'max_wait_sec', 'avg_service_sec']);
+
+/** Is this change good news? Waits and no-shows should go down; more tickets issued is neither. */
+export function change_tone(figure: string, change: number | null): change_tone_t {
+  if (!change) return 'neutral';
+  if (GOOD_UP.has(figure)) return change > 0 ? 'good' : 'bad';
+  if (GOOD_DOWN.has(figure)) return change < 0 ? 'good' : 'bad';
+  return 'neutral';
 }
 
 /** The preset a period matches today, or null for a custom period. */

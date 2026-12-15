@@ -52,8 +52,8 @@
     font: inherit;
   }
   .active {
-    color: var(--primary);
-    border-block-end-color: var(--primary);
+    color: var(--link);
+    border-block-end-color: var(--mark);
     font-weight: 600;
   }
 </style>

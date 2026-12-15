@@ -64,7 +64,7 @@
     border-block-end: 1px solid var(--border);
   }
   .setting.edited {
-    border-inline-start: 3px solid var(--primary);
+    border-inline-start: 3px solid var(--mark);
     padding-inline-start: 0.6rem;
   }
   .head {
@@ -91,8 +91,8 @@
     color: var(--text-muted);
   }
   .pending {
-    border-color: var(--primary);
-    color: var(--primary);
+    border-color: var(--mark);
+    color: var(--link);
   }
   .help {
     margin-block: 0.2rem 0.4rem;
@@ -114,7 +114,7 @@
     border: 0;
     background: none;
     padding: 0;
-    color: var(--primary);
+    color: var(--link);
     cursor: pointer;
     text-decoration: underline;
   }
