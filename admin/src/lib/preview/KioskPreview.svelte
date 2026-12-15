@@ -68,7 +68,8 @@
       <div class="services {template}" data-testid="kiosk-services">
         {#each services as s (s.id)}
           {@const icon = asset_url(data.assets, s.icon)}
-          <div class="svc" style:background={s.color ?? theme.primary} data-service={s.id}>
+          <div class="svc" style:--svc={s.color ?? theme.accent} data-service={s.id}>
+            <span class="edge" data-testid="service-edge"></span>
             {#if icon}<img src={icon} alt="" class="icon" />{/if}
             <span class="name">{in_lang(s.name, lang)}</span>
             {#if show_count || show_wait}
@@ -147,11 +148,24 @@
     justify-content: center;
     align-items: center;
     gap: 0.25em;
+    position: relative;
     border-radius: 6px;
-    color: var(--p-on-primary);
-    padding: 0.4em;
+    background: var(--p-glass);
+    border: 1px solid var(--p-glass-border);
+    box-shadow: 0 0 6px var(--svc);
+    color: var(--p-text);
+    padding: 0.4em 0.8em;
     text-align: center;
     min-block-size: 0;
+  }
+  /* The service's colour, on the start side (mirrored in Arabic). */
+  .edge {
+    position: absolute;
+    inset-block: 3px;
+    inset-inline-start: 1px;
+    inline-size: 3px;
+    border-radius: 2px;
+    background: var(--svc);
   }
   .services.list {
     gap: 0.4em;
@@ -212,8 +226,13 @@
   .glass .langs {
     backdrop-filter: blur(8px);
   }
+  .langs span {
+    padding: 0.15em 0.8em;
+    border-radius: 4px;
+  }
   .langs .on {
-    color: var(--p-number-on-bg);
+    background: var(--p-primary-fill);
+    color: var(--p-on-primary);
     font-weight: 700;
   }
   .welcome-screen {
@@ -245,13 +264,14 @@
   .lang-buttons span {
     padding: 0.6em 1.4em;
     border-radius: 8px;
-    background: var(--p-primary-fill);
-    color: var(--p-on-primary);
+    background: var(--p-glass);
+    border: 1px solid var(--p-glass-border);
     font-weight: 700;
     font-size: 1.2em;
   }
   .lang-buttons .on {
-    box-shadow: 0 0 0 2px var(--p-accent);
+    background: var(--p-primary-fill);
+    color: var(--p-on-primary);
   }
   figcaption {
     margin-block-start: 0.35rem;

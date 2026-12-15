@@ -42,7 +42,11 @@ test.describe('US7 kiosk and ticket', () => {
       for (const s of active) {
         const button = preview.locator(`[data-service="${s.id}"]`);
         await expect(button).toContainText(s.name.fr);
-        if (s.color) await expect(button).toHaveCSS('background-color', hex_to_rgb(s.color));
+        // The service's colour is the glass button's edge, never its fill.
+        if (s.color) {
+          await expect(button.getByTestId('service-edge')).toHaveCSS('background-color', hex_to_rgb(s.color));
+          await expect(button).not.toHaveCSS('background-color', hex_to_rgb(s.color));
+        }
       }
 
       // The list layout too, and the welcome screen.

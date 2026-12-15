@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.16)
+cmake_minimum_required(VERSION 3.21)
 project(ticket-reservation LANGUAGES CXX)
 
 # Ticket kiosk (touchscreen). Talks to the Go API only (never the database).
@@ -33,6 +33,10 @@ qt_add_resources(kiosk_core "contracts"
         "${CMAKE_CURRENT_SOURCE_DIR}/../../contracts/strings.json"
 )
 
+# The look shared with the TV (specs/004-look-refresh): BankQueue.Look and the
+# bundled IBM Plex fonts.
+add_subdirectory(../../qt-look qt-look)
+
 qt_add_executable(ticket-reservation
     src/main.cpp
     src/main_window.h src/main_window.cpp
@@ -64,7 +68,7 @@ qt_add_qml_module(kiosk_qml
         qml/Idle_page.qml
 )
 target_link_libraries(kiosk_qml PRIVATE Qt6::Quick)
-target_link_libraries(ticket-reservation PRIVATE kiosk_qmlplugin)
+target_link_libraries(ticket-reservation PRIVATE kiosk_qmlplugin bq_look bq_lookplugin)
 
 install(TARGETS ticket-reservation RUNTIME DESTINATION bin)
 
@@ -78,6 +82,6 @@ if(Qt6Test_FOUND)
 
     # Loads the screen's QML against a model fed with fixtures.
     qt_add_executable(tst_qml_pages tests/tst_qml_pages.cpp)
-    target_link_libraries(tst_qml_pages PRIVATE kiosk_core kiosk_qmlplugin Qt6::Test Qt6::Quick Qt6::Qml)
+    target_link_libraries(tst_qml_pages PRIVATE kiosk_core kiosk_qmlplugin bq_look bq_lookplugin Qt6::Test Qt6::Quick Qt6::Qml)
     add_test(NAME tst_qml_pages COMMAND tst_qml_pages)
 endif()

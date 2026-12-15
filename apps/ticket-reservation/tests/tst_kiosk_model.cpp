@@ -401,31 +401,59 @@ private slots:
         QCOMPARE(theme.value(QStringLiteral("primary")).toString(), QStringLiteral("#112233")); // the bank's
         QCOMPARE(theme.value(QStringLiteral("accent")).toString(), QStringLiteral("#F2A900"));  // invalid: default
         QCOMPARE(theme.value(QStringLiteral("background")).toString(), QStringLiteral("#061E48")); // unset: default
-        QCOMPARE(theme.size(), 10);
+        QCOMPARE(theme.size(), 17); // 13 colours, gradient, gradient_angle, glass, is_light
     }
 
-    // 004 US1: the gradient and glass keys reach this kiosk before it knows them; it ignores
-    // them and shows exactly what it showed before.
-    void the_new_look_keys_change_nothing()
+    // 004 US3: the gradient, glass and text-on-danger settings (data-model.md §2).
+    void the_theme_has_the_gradient_and_glass()
     {
-        kiosk_model before;
-        fake_t f1;
-        wire(before, f1);
-        kiosk_model after;
-        fake_t f2;
-        QJsonObject live = kiosk_live_fixture();
-        QJsonObject settings = live.value(QLatin1String("settings")).toObject();
-        settings.insert(QStringLiteral("theme.gradient"), QStringLiteral("linear"));
-        settings.insert(QStringLiteral("theme.gradient_angle"), 135);
-        settings.insert(QStringLiteral("theme.background_end"), QStringLiteral("#0D3B1C"));
-        settings.insert(QStringLiteral("theme.primary_end"), QStringLiteral("#2A5E10"));
-        settings.insert(QStringLiteral("theme.glass"), false);
-        settings.insert(QStringLiteral("theme.text_on_danger"), QStringLiteral("#1A0505"));
-        live.insert(QStringLiteral("settings"), settings);
-        wire(after, f2, live);
-        QCOMPARE(after.theme(), before.theme());
-        QCOMPARE(after.services(), before.services());
-        QCOMPARE(after.template_name(), before.template_name());
+        kiosk_model m;
+        fake_t f;
+        wire(m, f, live_with_theme(QStringLiteral("bna-dark"), {{QStringLiteral("theme.glass"), false}}));
+        const QVariantMap dark = m.theme();
+        QCOMPARE(dark.value(QStringLiteral("primary_end")).toString(), QStringLiteral("#2A5E10"));
+        QCOMPARE(dark.value(QStringLiteral("background_end")).toString(), QStringLiteral("#0D3B1C"));
+        QCOMPARE(dark.value(QStringLiteral("text_on_danger")).toString(), QStringLiteral("#1A0505"));
+        QCOMPARE(dark.value(QStringLiteral("gradient")).toString(), QStringLiteral("linear"));
+        QCOMPARE(dark.value(QStringLiteral("gradient_angle")).toInt(), 135);
+        QCOMPARE(dark.value(QStringLiteral("glass")), QVariant(false));
+        QCOMPARE(dark.value(QStringLiteral("is_light")), QVariant(false));
+
+        m.apply(live_with_theme(QStringLiteral("bna-light")), status_fixture(true), true);
+        QCOMPARE(m.theme().value(QStringLiteral("is_light")), QVariant(true));
+    }
+
+    void bad_look_values_fall_back_to_the_contract_data()
+    {
+        QTest::addColumn<QString>("key");
+        QTest::addColumn<QJsonValue>("value");
+        QTest::addColumn<QVariant>("shown");
+        const auto row = [](const char *name, const char *key, const QJsonValue &value, const QVariant &shown) {
+            QTest::newRow(name) << QString::fromLatin1(key) << value << shown;
+        };
+        const QString none = QStringLiteral("none");
+        row("unknown gradient", "gradient", QStringLiteral("conic"), none);
+        row("null gradient", "gradient", QJsonValue::Null, none);
+        row("angle too large", "gradient_angle", 360, 135);
+        row("negative angle", "gradient_angle", -1, 135);
+        row("angle with a fraction", "gradient_angle", 12.5, 135);
+        row("angle as a word", "gradient_angle", QStringLiteral("up"), 135);
+        row("angle 0 is valid", "gradient_angle", 0, 0);
+        row("background_end", "background_end", QStringLiteral("blue"), QStringLiteral("#061E48")); // #RRGGBB only
+        row("primary_end", "primary_end", QStringLiteral("#12"), QStringLiteral("#0B3D91"));
+        row("text_on_danger", "text_on_danger", 7, QStringLiteral("#FFFFFF"));
+        row("glass", "glass", QStringLiteral("maybe"), true);
+    }
+
+    void bad_look_values_fall_back_to_the_contract()
+    {
+        QFETCH(QString, key);
+        QFETCH(QJsonValue, value);
+        QFETCH(QVariant, shown);
+        kiosk_model m;
+        fake_t f;
+        wire(m, f, live_with_theme(QStringLiteral("default"), {{QStringLiteral("theme.") + key, value}}));
+        QCOMPARE(m.theme().value(key), shown);
     }
 
     void the_assets_the_screen_and_the_ticket_need()

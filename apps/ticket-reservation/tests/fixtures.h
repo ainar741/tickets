@@ -108,3 +108,38 @@ inline QJsonObject status_fixture(bool open)
         o.insert(QStringLiteral("reason"), QStringLiteral("outsideHours"));
     return o;
 }
+
+// The reference palettes of specs/004-look-refresh/quickstart.md, as theme.*
+// settings: "default" (the contract's own), "bna-light", "bna-dark".
+inline QJsonObject palette_fixture(const QString &name)
+{
+    if (name == QLatin1String("bna-light"))
+        return QJsonDocument::fromJson(R"({
+          "theme.background": "#FFFFFF", "theme.surface": "#EDF2EA", "theme.primary": "#4C8C1E", "theme.accent": "#3E7A17",
+          "theme.text": "#404041", "theme.text_on_primary": "#FFFFFF", "theme.text_on_accent": "#FFFFFF", "theme.danger": "#C62828"
+        })").object();
+    if (name == QLatin1String("bna-dark"))
+        return QJsonDocument::fromJson(R"({
+          "theme.gradient": "linear", "theme.gradient_angle": 135, "theme.background": "#06210F", "theme.background_end": "#0D3B1C",
+          "theme.surface": "#123D22", "theme.primary": "#3E7A17", "theme.primary_end": "#2A5E10", "theme.accent": "#8BD45E",
+          "theme.text": "#F2F7EF", "theme.text_on_primary": "#FFFFFF", "theme.text_on_accent": "#0B1F0F",
+          "theme.danger": "#F47C80", "theme.text_on_danger": "#1A0505"
+        })").object();
+    return {};
+}
+
+// kiosk_live_fixture() with the theme of a palette, then these settings.
+inline QJsonObject live_with_theme(const QString &palette, const QJsonObject &more = {})
+{
+    QJsonObject live = kiosk_live_fixture();
+    QJsonObject settings = live.value(QLatin1String("settings")).toObject();
+    const QStringList keys = settings.keys();
+    for (const QString &k : keys)
+        if (k.startsWith(QLatin1String("theme.")))
+            settings.remove(k);
+    for (const QJsonObject &o : {palette_fixture(palette), more})
+        for (auto it = o.begin(); it != o.end(); ++it)
+            settings.insert(it.key(), it.value());
+    live.insert(QStringLiteral("settings"), settings);
+    return live;
+}

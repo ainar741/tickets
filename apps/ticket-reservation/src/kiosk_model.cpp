@@ -3,8 +3,10 @@
 #include <QColor>
 #include <QDateTime>
 #include <QJsonArray>
+#include <QRegularExpression>
 #include <QUrl>
 #include <QtMath>
+#include <cmath>
 
 #include "catalog.h"
 #include "texts.h"
@@ -13,10 +15,32 @@ namespace {
 
 const QStringList k_idle_modes{QStringLiteral("logo"), QStringLiteral("background"), QStringLiteral("services")};
 const QStringList k_templates{QStringLiteral("grid"), QStringLiteral("list"), QStringLiteral("largeButtons")};
-const QStringList k_theme_keys{QStringLiteral("primary"), QStringLiteral("accent"), QStringLiteral("background"),
-                               QStringLiteral("surface"), QStringLiteral("text"), QStringLiteral("text_on_primary"),
-                               QStringLiteral("text_on_accent"), QStringLiteral("success"), QStringLiteral("warning"),
-                               QStringLiteral("danger")};
+const QStringList k_theme_colors{QStringLiteral("primary"), QStringLiteral("primary_end"), QStringLiteral("accent"),
+                                 QStringLiteral("background"), QStringLiteral("background_end"), QStringLiteral("surface"),
+                                 QStringLiteral("text"), QStringLiteral("text_on_primary"), QStringLiteral("text_on_accent"),
+                                 QStringLiteral("text_on_danger"), QStringLiteral("success"), QStringLiteral("warning"),
+                                 QStringLiteral("danger")};
+const QStringList k_gradients{QStringLiteral("none"), QStringLiteral("linear"), QStringLiteral("radial")};
+
+// The contract's colours are "#RRGGBB" only, and so are Look.js's.
+bool is_color(const QJsonValue &v)
+{
+    static const QRegularExpression re(QStringLiteral("^#[0-9A-Fa-f]{6}$"));
+    return re.match(v.toString()).hasMatch();
+}
+
+bool is_angle(const QJsonValue &v)
+{
+    const double d = v.toDouble(-1);
+    return d >= 0 && d <= 359 && d == std::floor(d);
+}
+
+// WCAG relative luminance, as Look.luminance (qt-look/Look.js).
+double luminance(const QColor &c)
+{
+    const auto lin = [](double v) { return v <= 0.03928 ? v / 12.92 : std::pow((v + 0.055) / 1.055, 2.4); };
+    return 0.2126 * lin(c.redF()) + 0.7152 * lin(c.greenF()) + 0.0722 * lin(c.blueF());
+}
 
 int id_of(const QJsonObject &o) { return o.value(QLatin1String("id")).toInt(); }
 
@@ -146,14 +170,21 @@ QString kiosk_model::idle_mode() const
 
 QVariantMap kiosk_model::theme() const
 {
+    // The bank's value when it is valid, otherwise the contract's default.
+    const auto pick = [this](const QString &name, auto &&ok) {
+        const QString key = QStringLiteral("theme.") + name;
+        const QJsonValue v = texts::setting(m_live, key);
+        return ok(v) ? v : catalog::setting_default(key);
+    };
     QVariantMap out;
-    for (const QString &k : k_theme_keys) {
-        const QString key = QStringLiteral("theme.") + k;
-        QString v = texts::setting(m_live, key).toString();
-        if (!QColor::isValidColorName(v))
-            v = catalog::setting_default(key).toString();
-        out.insert(k, v);
-    }
+    for (const QString &k : k_theme_colors)
+        out.insert(k, pick(k, is_color).toString());
+    out.insert(QStringLiteral("gradient"), pick(QStringLiteral("gradient"), [](const QJsonValue &v) {
+        return k_gradients.contains(v.toString());
+    }).toString());
+    out.insert(QStringLiteral("gradient_angle"), pick(QStringLiteral("gradient_angle"), is_angle).toInt());
+    out.insert(QStringLiteral("glass"), pick(QStringLiteral("glass"), [](const QJsonValue &v) { return v.isBool(); }).toBool());
+    out.insert(QStringLiteral("is_light"), luminance(QColor(out.value(QStringLiteral("background")).toString())) > 0.5);
     return out;
 }
 

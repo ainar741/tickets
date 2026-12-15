@@ -1,4 +1,5 @@
 import QtQuick
+import BankQueue.Look
 
 // While a ticket is being issued: dims the screen and takes every touch,
 // so one tap gives at most one ticket.
@@ -16,6 +17,14 @@ Item {
     MouseArea {
         anchors.fill: parent
         enabled: overlay.visible
+    }
+
+    Glass_card {
+        anchors.centerIn: parent
+        width: 22 * overlay.u
+        height: width
+        radius: 1.04 * overlay.u
+        theme: kiosk.theme
     }
 
     Rectangle {

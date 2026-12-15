@@ -18,8 +18,8 @@ Row {
             objectName: "lang_" + modelData.code
             width: 18 * bar.u
             height: 7 * bar.u
-            color: current ? kiosk.theme.accent : kiosk.theme.surface
-            text_color: current ? kiosk.theme.text_on_accent : kiosk.theme.text
+            u: bar.u
+            primary: current
             font_px: 2.6 * bar.u
             text: modelData.label
             onClicked: kiosk.choose_language(modelData.code)

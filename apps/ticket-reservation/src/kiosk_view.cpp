@@ -13,10 +13,12 @@
 #include "api_client.h"
 #include "asset_store.h"
 #include "kiosk_model.h"
+#include "look_fonts.h"
 #include "texts.h"
 #include "ticket_printer.h"
 
 Q_IMPORT_QML_PLUGIN(BankQueue_KioskPlugin)
+Q_IMPORT_QML_PLUGIN(BankQueue_LookPlugin)
 
 kiosk_view::kiosk_view(const kiosk_config &config, QWindow *parent)
     : QQuickView(parent)
@@ -95,14 +97,15 @@ void kiosk_view::load_fonts()
         }
         return m_font_families.value(path);
     };
-    // Never an empty family: QML would then pick any font (often a
-    // monospaced one). Without a bank font, the system's.
+    // Without a bank font, the bundled IBM Plex. Arabic never takes the bank's
+    // Latin font, which may have no Arabic letters.
+    const look_fonts::families_t defaults = look_fonts::load_defaults();
     QString latin = family(m_model->font_asset(QStringLiteral("latin")));
     if (latin.isEmpty())
-        latin = QGuiApplication::font().family();
+        latin = defaults.latin;
     QString arabic = family(m_model->font_asset(QStringLiteral("arabic")));
     if (arabic.isEmpty())
-        arabic = latin;
+        arabic = defaults.arabic;
     m_model->set_fonts(latin, arabic);
 }
 

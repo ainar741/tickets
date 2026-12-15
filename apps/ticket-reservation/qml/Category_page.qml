@@ -31,9 +31,13 @@ Item {
                 required property int index
                 objectName: index === 0 ? "priority_none" : "priority_" + modelData.id
                 Layout.fillWidth: true
+                // Lower buttons when there are many, so that "back" stays on the screen.
+                Layout.fillHeight: true
                 Layout.preferredHeight: 12 * page.u
-                color: index === 0 ? kiosk.theme.primary : kiosk.theme.surface
-                text_color: index === 0 ? kiosk.theme.text_on_primary : kiosk.theme.text
+                Layout.maximumHeight: 12 * page.u
+                Layout.minimumHeight: 5 * page.u
+                u: page.u
+                primary: true
                 font_px: 3.6 * page.u
                 text: modelData.name
                 onClicked: kiosk.choose_category(modelData.id)
@@ -47,8 +51,7 @@ Item {
             Layout.alignment: Qt.AlignHCenter
             Layout.preferredWidth: 30 * page.u
             Layout.preferredHeight: 9 * page.u
-            color: kiosk.theme.surface
-            text_color: kiosk.theme.text
+            u: page.u
             font_px: 3 * page.u
             text: kiosk.tx["kiosk.back"]
             onClicked: kiosk.back()

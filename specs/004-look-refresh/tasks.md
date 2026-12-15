@@ -191,25 +191,34 @@ description: "Tasks for epic 004: look refresh"
 
 **Independent Test**: spec.md US3. Three palettes, French and Arabic, every screen.
 
-- [ ] T038 [P] [US3] Add to `apps/ticket-reservation/tests/tst_kiosk_model.cpp`:
+- [X] T038 [P] [US3] Add to `apps/ticket-reservation/tests/tst_kiosk_model.cpp`:
   - `theme()` exposes `primary_end`, `background_end`, `text_on_danger`, `gradient`, `gradient_angle`, `glass` and `is_light`;
   - invalid values fall back to the catalog defaults (data-model.md §1 `theme.gradient`, `theme.gradient_angle`, `theme.background_end`, `theme.primary_end`, `theme.glass`, `theme.text_on_danger`; data-model.md §2).
 
   In `tst_qml_pages.cpp`: every page loads without warnings with glass on and off, each gradient mode, and the 3 palettes; the offline label uses `text_on_danger`.
-- [ ] T039 [US3] Update `apps/ticket-reservation/CMakeLists.txt` (`add_subdirectory(../../qt-look qt-look)`, link, import the plugin) and `src/kiosk_view.cpp` (the default families come from `look_fonts::load_defaults()` instead of the application font).
-- [ ] T040 [US3] Extend `theme()` in `apps/ticket-reservation/src/kiosk_model.{h,cpp}` with the new keys and `is_light` (data-model.md §2). Make T038's model cases pass.
-- [ ] T041 [US3] Update `apps/ticket-reservation/qml/Main.qml`, `Header_bar.qml` and `Offline_marker.qml`:
+- [X] T039 [US3] Update `apps/ticket-reservation/CMakeLists.txt` (`add_subdirectory(../../qt-look qt-look)`, link, import the plugin) and `src/kiosk_view.cpp` (the default families come from `look_fonts::load_defaults()` instead of the application font).
+- [X] T040 [US3] Extend `theme()` in `apps/ticket-reservation/src/kiosk_model.{h,cpp}` with the new keys and `is_light` (data-model.md §2). Make T038's model cases pass.
+- [X] T041 [US3] Update `apps/ticket-reservation/qml/Main.qml`, `Header_bar.qml` and `Offline_marker.qml`:
   - a `Gradient_fill` background under the background image;
   - a primary-gradient header;
   - the offline strip in `danger` with `text_on_danger`;
   - a 150 ms fade between pages (look-rendering §6).
-- [ ] T042 [US3] Update `apps/ticket-reservation/qml/{Big_button,Service_button,Language_bar,Category_page}.qml`:
+- [X] T042 [US3] Update `apps/ticket-reservation/qml/{Big_button,Service_button,Language_bar,Category_page}.qml`:
   - Make `admin/src/lib/preview/KioskPreview.svelte`'s service buttons match (glass with the service colour as the edge) and update `admin/tests/e2e/us07-kiosk-ticket.spec.ts`, which checks the service colour as the button fill.
   - glass service buttons with the service colour as the accent edge and glow;
   - gradient primary buttons;
   - press scale 0.97 over 120 ms.
-- [ ] T043 [US3] Update `apps/ticket-reservation/qml/{Start_page,Result_page,Message_page,Closed_page,Idle_page,Working_overlay}.qml` to use glass cards. The ticket number colour comes from `Look.pick_text` (look-rendering §3).
-- [ ] T044 [US3] Make T038 pass and keep all 6 suites green. Take screenshots of the 3 palettes in fr and ar (start, category, result, printer failure, idle, closed), mark T038–T044 and commit US3.
+- [X] T043 [US3] Update `apps/ticket-reservation/qml/{Start_page,Result_page,Message_page,Closed_page,Idle_page,Working_overlay}.qml` to use glass cards. The ticket number colour comes from `Look.pick_text` (look-rendering §3).
+- [X] T044 [US3] Make T038 pass and keep all 6 suites green. Take screenshots of the 3 palettes in fr and ar (start, category, result, printer failure, idle, closed), mark T038–T044 and commit US3.
+
+- Done notes (US3):
+  - OK, every priority category and the selected language are primary surfaces (FR-030); "Retour", the other languages and the services are glass. A service without a colour gets the accent on its edge.
+  - The ticket number uses `Look.number_color` (the 3:1 rule on every colour behind the card) instead of `Look.pick_text`. The print result stays on the page, not on the card, where `danger` is checked.
+  - Two layout fixes: with three priority choices, "Retour" was below a 1280×800 screen; the result page with a printing failure is tighter, so that "OK" stays on the screen in both languages (Plex Arabic has tall lines). `tst_qml_pages` checks both.
+  - Theme colours are now `#RRGGBB` only, as in the contract and `Look.js`.
+  - Screenshots: every page × 3 palettes × fr and ar, on the software renderer, and on the GPU in a virtual KWin. The GPU showed the service glow through the glass, behind the text: it is drawn at 50 %, and the text keeps more than 7:1 on the sampled buttons with a pure yellow, black or white service.
+  - `Glow.qml` drew every shadow at full opacity (`MultiEffect` reads the alpha of `shadowColor` as a tint strength): it now sets `shadowOpacity`. The TV's card shadows become as soft as look-rendering §2 says; its call glow is unchanged.
+  - The admin's kiosk preview follows: glass services with a coloured edge, and the selected language on the primary surface.
 
 **Checkpoint**: The kiosk and the TV share one look.
 

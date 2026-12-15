@@ -1,15 +1,23 @@
 import QtQuick
+import BankQueue.Look
 
-// The bank's bar: its logo and name on its primary colour, as in the admin
+// The bank's bar: its logo and name on its primary surface, as in the admin
 // preview. Hidden when the bank has neither.
-Rectangle {
+Item {
     id: bar
 
     property real u: 8
 
     visible: kiosk.logo_url !== "" || kiosk.brand_name !== ""
     height: visible ? 11 * u : 0
-    color: kiosk.theme.primary
+
+    Gradient_fill {
+        anchors.fill: parent
+        mode: kiosk.theme.gradient
+        angle: kiosk.theme.gradient_angle
+        from_color: kiosk.theme.primary
+        to_color: kiosk.theme.primary_end
+    }
 
     Row {
         anchors.verticalCenter: parent.verticalCenter

@@ -32,6 +32,9 @@ class kiosk_model : public QObject
     Q_PROPERTY(QString template_name READ template_name NOTIFY contentChanged)
     // kiosk.idle_screen: logo, background or services (unknown: logo).
     Q_PROPERTY(QString idle_mode READ idle_mode NOTIFY contentChanged)
+    // The bank's look, the contract's default for each missing or bad value: 13
+    // colours, gradient, gradient_angle, glass and is_light (what qt-look's items
+    // take; specs/004-look-refresh/data-model.md §2).
     Q_PROPERTY(QVariantMap theme READ theme NOTIFY contentChanged)
     Q_PROPERTY(QString brand_name READ brand_name NOTIFY contentChanged)
     Q_PROPERTY(QString welcome_text READ welcome_text NOTIFY contentChanged)

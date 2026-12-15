@@ -24,6 +24,11 @@ Go API ──GET /events (SSE)──────▶ api_client ──▶ kiosk_m
   the ticket layout (`ticket.*`). The code holds no colour, wording or logo; the copies of
   [settings.json](../../contracts/settings.json) and [strings.json](../../contracts/strings.json)
   built into the app give the defaults when the server has none.
+- **Look.** Dark glass, drawn with the items the TV uses too ([qt-look](../../qt-look), rules in
+  [look-rendering.md](../../specs/004-look-refresh/contracts/look-rendering.md)): the bank's
+  background or gradient, glass cards (solid when `theme.glass` is off), and service buttons
+  edged in the service's colour. Without bank fonts, the bundled IBM Plex Sans and Plex Sans
+  Arabic. Shadows and glows need a GPU: the offscreen screenshots below don't show them.
 - **Languages.** Arabic, French and English, as the bank offers them; Arabic is shown right
   to left. After each ticket, message or idle time, the next customer starts in the
   bank's default language. Printed tickets are in French and/or English, never Arabic.
@@ -42,7 +47,7 @@ Go API ──GET /events (SSE)──────▶ api_client ──▶ kiosk_m
 
 ## Build and test
 
-Qt 6.8 or later (Debian 13: `qt6-base-dev qt6-declarative-dev`), CMake 3.16+.
+Qt 6.8 or later (Debian 13: `qt6-base-dev qt6-declarative-dev`), CMake 3.21+.
 
 ```bash
 cmake -S apps/ticket-reservation -B apps/ticket-reservation/build
@@ -50,7 +55,7 @@ cmake --build apps/ticket-reservation/build -j
 QT_QPA_PLATFORM=offscreen ctest --test-dir apps/ticket-reservation/build --output-on-failure
 ```
 
-Or `dev/check-all.sh kiosk`. The six suites run offscreen with no server and no printer:
+Or `dev/check-all.sh kiosk`. The seven suites run offscreen with no server and no printer:
 
 | Suite | Covers |
 |---|---|
@@ -59,7 +64,8 @@ Or `dev/check-all.sh kiosk`. The six suites run offscreen with no server and no 
 | `tst_api_client` | `/live`, `/events`, saved state, retries, against a local fake server |
 | `tst_asset_store` | the sha256-checked cache |
 | `tst_kiosk_model` | every page, timing, refusal, language, layout and idle rule |
-| `tst_qml_pages` | each page loads with no QML warning, in every layout, in fr and ar |
+| `tst_qml_pages` | each page loads with no QML warning, in every layout, palette, gradient and glass setting, in fr and ar; what matters fits the screen |
+| `tst_look` | the shared look rules (`qt-look`), contrast included |
 
 `tst_api_client` also runs its live-API cases with `BQ_API_URL=http://127.0.0.1:8080`
 (`dev/go-api.sh up`).

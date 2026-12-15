@@ -1,4 +1,5 @@
 import QtQuick
+import BankQueue.Look
 
 // The kiosk screen. Everything shown comes from the model `kiosk`
 // (src/kiosk_model.h): page, texts in the customer's language, theme.
@@ -11,12 +12,15 @@ Item {
     LayoutMirroring.enabled: kiosk.rtl
     LayoutMirroring.childrenInherit: true
 
-    Rectangle {
+    Gradient_fill {
         anchors.fill: parent
-        color: kiosk.theme.background
+        mode: kiosk.theme.gradient
+        angle: kiosk.theme.gradient_angle
+        from_color: kiosk.theme.background
+        to_color: kiosk.theme.background_end
     }
 
-    // The bank's background image (brand.background), over its colour.
+    // The bank's background image (brand.background), over its colours.
     Image {
         objectName: "background"
         anchors.fill: parent
@@ -51,13 +55,20 @@ Item {
             default: return start_page // start, and start under the working overlay
             }
         }
+        // A new page fades in; it takes touches from the first moment.
+        onLoaded: fade_in.restart()
+        NumberAnimation on opacity {
+            id: fade_in
+            from: 0
+            to: 1
+            duration: 150
+        }
     }
 
     Working_overlay {
         anchors.fill: parent
         visible: kiosk.page === "working"
     }
-
 
     Component { id: start_page; Start_page {} }
     Component { id: category_page; Category_page {} }
