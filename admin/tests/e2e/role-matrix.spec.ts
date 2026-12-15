@@ -58,7 +58,7 @@ for (const username of ['viewer', 'manager', 'admin', 'super'] as username[]) {
     if (can_open(role, '/branding/library')) {
       const { items: defs } = await (await api_of(page).get('/settings/schema')).json();
       await page.goto('branding/library?branch=1');
-      await expect(page.locator('[data-kind=logo]')).toBeVisible();
+      await expect(page.getByTestId('asset-uploader')).toBeVisible();
       const kinds = ['logo', 'logoMono', 'background', 'font', 'ticketLogo', 'icon', 'voicePack'] as const;
       const offered = await page.locator('select[name=upload-kind] option').evaluateAll((os) => os.map((o) => (o as HTMLOptionElement).value));
       expect(offered, `${role} upload kinds`).toEqual(kinds.filter((k) => can_edit_asset_kind(role, k, defs)));

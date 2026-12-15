@@ -284,7 +284,7 @@
   "library.delete_title": "Supprimer ce fichier ?",
   "library.deleted": "Fichier supprimé : {name}",
   "library.empty": "Aucun fichier.",
-  "library.in_use": "Utilisé : retirez-le d’abord des endroits listés pour le supprimer",
+  "library.in_use": "Suppression impossible tant qu’il est utilisé",
   "library.intro": "Tous les fichiers de la banque, et où chacun est utilisé. Un fichier utilisé ne peut pas être supprimé.",
   "library.kind": "Type de fichier",
   "library.language": "Langue",

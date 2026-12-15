@@ -3,7 +3,8 @@
   import type { HTMLButtonAttributes } from 'svelte/elements';
 
   interface props extends HTMLButtonAttributes {
-    variant?: 'primary' | 'secondary' | 'danger' | 'ghost';
+    /** `danger-quiet`: a delete in a list; the solid `danger` is for the confirmation. */
+    variant?: 'primary' | 'secondary' | 'danger' | 'danger-quiet' | 'ghost';
     busy?: boolean;
     children: Snippet;
   }
@@ -54,6 +55,13 @@
   }
   .danger:hover:not(:disabled) {
     box-shadow: 0 0 0 2px var(--danger);
+  }
+  .danger-quiet {
+    color: var(--danger);
+  }
+  .danger-quiet:hover:not(:disabled) {
+    border-color: var(--danger);
+    background: var(--danger-bg);
   }
   .ghost {
     border-color: transparent;

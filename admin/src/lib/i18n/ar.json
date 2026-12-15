@@ -292,7 +292,7 @@
   "library.delete_title": "حذف هذا الملف؟",
   "library.deleted": "حُذف الملف: {name}",
   "library.empty": "لا توجد ملفات.",
-  "library.in_use": "مستخدم: أزله من الأماكن المذكورة أولًا لحذفه",
+  "library.in_use": "لا يمكن حذفه ما دام مستخدمًا",
   "library.intro": "كل ملفات البنك وأماكن استخدام كل منها. لا يمكن حذف ملف مستخدم.",
   "library.kind": "نوع الملف",
   "library.language": "اللغة",

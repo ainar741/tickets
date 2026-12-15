@@ -67,7 +67,7 @@
 
   const editable = $derived(ASSET_KINDS.filter((k) => can_edit_asset_kind(role, k, defs)));
   const upload_kinds = $derived(ORDER.filter((k) => editable.includes(k)));
-  const groups = $derived(ORDER.map((kind) => ({ kind, items: assets.filter((a) => a.kind === kind).sort((a, b) => a.name.localeCompare(b.name)) })));
+  const groups = $derived(ORDER.map((kind) => ({ kind, items: assets.filter((a) => a.kind === kind).sort((a, b) => a.name.localeCompare(b.name)) })).filter((g) => g.items.length > 0));
 
   const by_key = $derived(new Map(defs.map((d) => [d.key, d])));
   const branch_name = (id: number | null) => {
@@ -139,49 +139,47 @@
   {#each groups as g (g.kind)}
     <section class="kind" data-kind={g.kind} aria-labelledby="kind-{g.kind}">
       <h2 id="kind-{g.kind}">{t(`asset.kind.${g.kind}`)} <span class="muted count">({g.items.length})</span></h2>
-      {#if g.items.length === 0}
-        <p class="muted">{t('library.empty')}</p>
-      {:else}
-        <ul class="assets">
-          {#each g.items as a (a.id)}
-            {@const refs = references.get(a.id) ?? []}
-            {@const may_edit = editable.includes(a.kind)}
-            <li class="asset card" data-asset={a.id} data-testid="asset">
-              <div class="thumb" aria-hidden="true">
-                {#if a.mime_type.startsWith('image/')}
-                  <img src={a.url} alt="" loading="lazy" />
-                {:else if a.kind === 'font'}
-                  <span class="sample" style:font-family={font_stack(fonts[a.id])}>Aa أب</span>
-                {:else}
-                  <span class="sample small">{a.language ? t(`lang.${a.language}`) : 'ZIP'}</span>
-                {/if}
-              </div>
-              <div class="info">
-                <strong class="name"><bdi>{a.name}</bdi></strong>
-                <span class="muted meta">{a.mime_type.split('/')[1]?.toUpperCase()} · {bytes(a.size_bytes)}{a.language ? ` · ${t(`lang.${a.language}`)}` : ''}</span>
-                {#if refs.length}
-                  <p class="used">{t('library.used_by')}</p>
-                  <ul class="refs" data-testid="asset-refs">
-                    {#each refs as r, i (i)}<li>{describe(r)}</li>{/each}
-                  </ul>
-                {:else}
-                  <p class="muted unused" data-testid="asset-unused">{t('library.unused')}</p>
-                {/if}
-              </div>
+      <ul class="assets">
+        {#each g.items as a (a.id)}
+          {@const refs = references.get(a.id) ?? []}
+          {@const may_edit = editable.includes(a.kind)}
+          <li class="asset card" data-asset={a.id} data-testid="asset">
+            <div class="thumb" aria-hidden="true">
+              {#if a.mime_type.startsWith('image/')}
+                <img src={a.url} alt="" loading="lazy" />
+              {:else if a.kind === 'font'}
+                <span class="sample" style:font-family={font_stack(fonts[a.id])}>Aa أب</span>
+              {:else}
+                <span class="sample small">{a.language ? t(`lang.${a.language}`) : 'ZIP'}</span>
+              {/if}
+            </div>
+            <div class="info">
+              <strong class="name"><bdi>{a.name}</bdi></strong>
+              <span class="muted meta">{a.mime_type.split('/')[1]?.toUpperCase()} · {bytes(a.size_bytes)}{a.language ? ` · ${t(`lang.${a.language}`)}` : ''}</span>
+              {#if refs.length}
+                <p class="used">{t('library.used_by')}</p>
+                <ul class="refs" data-testid="asset-refs">
+                  {#each refs as r, i (i)}<li>{describe(r)}</li>{/each}
+                </ul>
+              {:else}
+                <p class="muted unused" data-testid="asset-unused">{t('library.unused')}</p>
+              {/if}
               {#if may_edit}
                 <div class="actions">
                   {#if refs.length}
                     <span class="muted small" data-testid="asset-in-use">{t('library.in_use')}</span>
                   {:else}
-                    <Button variant="danger" data-testid="asset-delete" aria-label={t('setup.delete_named', { name: a.name })} onclick={() => ask_delete(a)}>{t('common.delete')}</Button>
+                    <Button variant="danger-quiet" data-testid="asset-delete" aria-label={t('setup.delete_named', { name: a.name })} onclick={() => ask_delete(a)}>{t('common.delete')}</Button>
                   {/if}
                 </div>
               {/if}
-            </li>
-          {/each}
-        </ul>
-      {/if}
+            </div>
+          </li>
+        {/each}
+      </ul>
     </section>
+  {:else}
+    <p class="muted" data-testid="library-empty">{t('library.empty')}</p>
   {/each}
 {/if}
 
@@ -216,8 +214,9 @@
     margin: 0;
     padding: 0;
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(20rem, 100%), 1fr));
     gap: 0.75rem;
+    align-items: start;
   }
   .asset {
     display: flex;
@@ -273,8 +272,9 @@
     padding-inline-start: 1.1rem;
     font-size: 0.9rem;
   }
+  /* Under the details, never beside them: a long text here must not squeeze the name. */
   .actions {
-    flex: none;
+    margin-block-start: 0.6rem;
   }
   .small {
     font-size: 0.85rem;

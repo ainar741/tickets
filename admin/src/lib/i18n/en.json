@@ -284,7 +284,7 @@
   "library.delete_title": "Delete this file?",
   "library.deleted": "File deleted: {name}",
   "library.empty": "No files.",
-  "library.in_use": "In use: remove it from the places listed to delete it",
+  "library.in_use": "Can’t be deleted while in use",
   "library.intro": "Every file of the bank, and where each is used. A file in use cannot be deleted.",
   "library.kind": "File type",
   "library.language": "Language",

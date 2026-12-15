@@ -179,20 +179,20 @@
           {:else}
             <p class="muted unused" data-testid="ad-unused">{t('ads.unused')}</p>
           {/if}
+          {#if may_edit}
+            <div class="actions">
+              <Button
+                variant="danger-quiet"
+                data-testid="ad-delete"
+                aria-label={t('setup.delete_named', { name: a.title })}
+                onclick={() => {
+                  deleting = a;
+                  confirm_open = true;
+                }}>{t('common.delete')}</Button
+              >
+            </div>
+          {/if}
         </div>
-        {#if may_edit}
-          <div class="actions">
-            <Button
-              variant="danger"
-              data-testid="ad-delete"
-              aria-label={t('setup.delete_named', { name: a.title })}
-              onclick={() => {
-                deleting = a;
-                confirm_open = true;
-              }}>{t('common.delete')}</Button
-            >
-          </div>
-        {/if}
       </li>
     {/each}
   </ul>
@@ -257,8 +257,9 @@
     margin: 0;
     padding: 0;
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(22rem, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(22rem, 100%), 1fr));
     gap: 0.75rem;
+    align-items: start;
   }
   .ad {
     display: flex;
@@ -300,6 +301,6 @@
     font-size: 0.9rem;
   }
   .actions {
-    flex: none;
+    margin-block-start: 0.6rem;
   }
 </style>

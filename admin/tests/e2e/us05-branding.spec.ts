@@ -161,6 +161,26 @@ test.describe('US5 branding', () => {
     }
   });
 
+  test('a used file with a long name stays readable inside its card', async ({ page }) => {
+    await login_as(page, 'super', 'branding/library?branch=1');
+    const name = 'logo-banque-nationale-exemple-horizontal.png';
+    await upload(page, 'logo', name, PNG, 'image/png');
+    const card = asset(page, name);
+    await expect(card).toBeVisible();
+    const id = await asset_id(page, name);
+    expect((await api_of(page).patch('/settings', { data: { scope: 'global', scope_id: null, values: { 'brand.logo': id } } })).ok()).toBe(true);
+    await page.reload();
+    await expect(card.getByTestId('asset-in-use')).toBeVisible();
+    for (const width of [1920, 1280, 800]) {
+      await page.setViewportSize({ width, height: 800 });
+      const box = (await card.boundingBox())!;
+      const note = (await card.getByTestId('asset-in-use').boundingBox())!;
+      expect(note.x + note.width, `${width}`).toBeLessThanOrEqual(box.x + box.width);
+      expect((await card.locator('.name').boundingBox())!.width, `${width}`).toBeGreaterThan(120);
+      expect(box.height, `${width}`).toBeLessThan(300);
+    }
+  });
+
   test('a bank admin has no look page and may upload only icons and voice packs', async ({ page }) => {
     await login_as(page, 'admin', 'branding?branch=1');
     await expect(page.getByTestId('not-allowed')).toBeVisible();
