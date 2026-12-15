@@ -125,10 +125,11 @@ void kiosk_view::place_on_primary_screen()
         show();
         return;
     }
-    if (QScreen *primary = QGuiApplication::primaryScreen()) {
+    // No setGeometry(primary->geometry()): inside bq-screen-manager the
+    // "screen" spans every monitor, and the window would run off the kiosk
+    // panel. Fullscreen takes the size the compositor gives.
+    if (QScreen *primary = QGuiApplication::primaryScreen())
         setScreen(primary);
-        setGeometry(primary->geometry());
-    }
     showFullScreen();
 }
 
