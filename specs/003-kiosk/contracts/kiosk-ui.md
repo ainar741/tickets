@@ -35,7 +35,7 @@ Until the Go API serves them in `/live.texts`, the kiosk shows the defaults it e
 [kiosk]
 server=http://127.0.0.1:8080
 branch_id=
-printer=/dev/usb/lp0
+printer=/dev/ticket-printer
 ```
 
 New environment variables, for development and tests only:

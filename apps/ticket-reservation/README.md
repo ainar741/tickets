@@ -14,7 +14,7 @@ The app on the branch's touchscreen. `bq-screen-manager` starts it on the touch 
 Go API ──GET /events (SSE)──────▶ api_client ──▶ kiosk_model (C++) ──▶ QML pages
        ──GET /live?client=kiosk─▶ (read on connect and after each event)
        ──GET /branches/{id}/status (every 60 s: open or closed, next opening)
-       ◀─POST /tickets─────────── a service tap ──▶ ticket_printer ──▶ /dev/usb/lp0
+       ◀─POST /tickets─────────── a service tap ──▶ ticket_printer ──▶ /dev/ticket-printer
        ──GET /assets/{id}/file──▶ asset_store (sha256-checked cache: logo, icons, fonts)
 ```
 
@@ -94,10 +94,11 @@ kiosk follows within a few seconds.
 [kiosk]
 server=http://127.0.0.1:8080   ; the Go API
 branch_id=                     ; empty: the server's only (or first) branch
-printer=/dev/usb/lp0           ; ESC/POS printer device or file; empty: no printer
+printer=/dev/ticket-printer    ; ESC/POS printer device or file; empty: no printer
 ```
 
 The `kiosk` user is in group `lp`, so it can write to the USB printer.
+`/dev/ticket-printer` is a link made by [90-bq-printer.rules](../../cage/90-bq-printer.rules).
 
 ### Environment variables (development and tests)
 
