@@ -1,9 +1,10 @@
 #!/bin/bash
-# Run jiro's Go API (golang/ on a git ref) and its PostgreSQL in Docker, on
+# Run the Go API (golang/ on a git ref) and its PostgreSQL in Docker, on
 # http://127.0.0.1:8080, the port the admin dev server and tv.conf point at.
 # No Go install needed: it builds in the golang image.
 #
-#   dev/go-api.sh up [ref]   start (ref: default origin/jiro-claude; run `git fetch` first)
+#   dev/go-api.sh up [ref]   start (ref: default HEAD, the last commit of the git branch
+#                            checked out now; origin/jiro-claude for jiro's, after `git fetch`)
 #   dev/go-api.sh logs       follow the API's log
 #   dev/go-api.sh down       stop both containers (the database volume is kept)
 #   dev/go-api.sh reset      stop and delete the database volume too
@@ -26,8 +27,13 @@ down() { docker rm -f "$API" "$PG" > /dev/null 2>&1 || true; }
 
 case ${1:-up} in
 up)
-    ref=${2:-origin/jiro-claude}
+    ref=${2:-HEAD}
     git -C "$ROOT" rev-parse --verify -q "$ref^{commit}" > /dev/null || { echo "unknown ref: $ref"; exit 1; }
+    git -C "$ROOT" rev-parse --verify -q "$ref:golang" > /dev/null || { echo "no golang/ folder in $ref"; exit 1; }
+    if [ "$ref" = HEAD ]; then
+        ref=$(git -C "$ROOT" symbolic-ref -q --short HEAD || echo HEAD)
+        [ -z "$(git -C "$ROOT" status --porcelain -- golang)" ] || echo "note: uncommitted changes in golang/ are not included"
+    fi
     echo "Go API from $ref ($(git -C "$ROOT" log --oneline -1 "$ref"))"
     down
     for image in "$GO_IMAGE" docker.io/library/postgres:16; do
@@ -58,5 +64,5 @@ up)
 logs) docker logs -f "$API" ;;
 down) down ;;
 reset) down; docker volume rm bq-go-pgdata > /dev/null 2>&1 || true ;;
-*) sed -n '2,14p' "$0"; exit 1 ;;
+*) sed -n '2,15p' "$0"; exit 1 ;;
 esac
