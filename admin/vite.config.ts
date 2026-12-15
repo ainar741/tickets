@@ -8,7 +8,8 @@ export default defineConfig({
     // everything outside /admin goes to the mock, as nginx sends it to the Go API.
     proxy: {
       '^/(?!admin(?:/|$))': {
-        target: 'http://localhost:8080',
+        // BQ_API_URL: another API, e.g. one with its own database for the e2e tests.
+        target: process.env.BQ_API_URL ?? 'http://localhost:8080',
         // When the server cuts a stream (GET /events), cut the browser's too, as nginx does;
         // otherwise the page would wait on a dead stream.
         configure: (proxy) =>

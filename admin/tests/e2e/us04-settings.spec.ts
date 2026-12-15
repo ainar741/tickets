@@ -187,7 +187,7 @@ test.describe('US4 settings', () => {
 });
 
 async function second_admin(browser: Browser): Promise<Page> {
-  const ctx = await browser.newContext({ baseURL: 'http://localhost:5173/admin/', locale: 'fr-FR', viewport: { width: 1280, height: 720 } });
+  const ctx = await browser.newContext({ baseURL: test.info().project.use.baseURL, locale: 'fr-FR', viewport: { width: 1280, height: 720 } });
   const other = await ctx.newPage();
   await open_group(other, 'admin', 'missed_call');
   return other;
