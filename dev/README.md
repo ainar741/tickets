@@ -4,7 +4,7 @@ Not part of the ISO (`build-iso.sh` copies `scripts/`, not this folder).
 
 | Tool | What it does |
 |---|---|
-| `check-all.sh` | Every automated test: Go API, admin dashboard, TV app, kiosk (`ticket-reservation`) |
+| `check-all.sh` | Every automated test: Go API, admin dashboard, TV app, kiosk (`ticket-reservation`), the shared look (`qt-look`) with both Qt apps. Its e2e tests wipe the API's database: `BQ_API_URL` points them at another one |
 | `go-api.sh` | The Go API of the checked-out git branch (last commit) + PostgreSQL in Docker, on `:8080` |
 | `tv.sh` | Builds the TV app from the checked-out git branch and opens it on the local API |
 | `kiosk.sh` | Builds the kiosk app the same way and opens it in a window on the local API |

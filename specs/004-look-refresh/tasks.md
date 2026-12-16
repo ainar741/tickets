@@ -283,22 +283,33 @@ description: "Tasks for epic 004: look refresh"
 
 **Independent Test**: spec.md US6. The rebuilt apps run in a Debian 13 container that has only the installer's packages.
 
-- [ ] T055 [US6] Add `qml6-module-qtquick-effects` to `QT_PKGS` in `build-iso.sh` (research R6).
-- [ ] T056 [US6] Run `build-qt-apps.sh` through the docker shim (memory: local build tooling). Every ctest, `tst_look` and the TV `tst_qml_pages` included, must pass in the container. Then run the kiosk and the TV offscreen in a `debian:13.8` container with only `QT_PKGS` and `runtime-packages.txt`: no missing `QtQuick.Effects` or `QtQuick.Shapes`, and take screenshots.
-- [ ] T057 [P] [US6] Check the font licences ship with the fonts: `qt-look/fonts/LICENSE.txt` is compiled into the Qt binaries' resources next to the fonts (`:/fonts/LICENSE.txt`), and `admin/static/LICENSES.md` is in the built admin.
-- [ ] T058 [US6] Set the BNA dark gradient palette from quickstart.md, with the logo, on the dev API as data. Take the final screenshots of the kiosk, the TV and the admin. Mark T055–T058 and commit US6.
+- [X] T055 [US6] Add `qml6-module-qtquick-effects` to `QT_PKGS` in `build-iso.sh` (research R6).
+- [X] T056 [US6] Run `build-qt-apps.sh` through the docker shim (memory: local build tooling). Every ctest, `tst_look` and the TV `tst_qml_pages` included, must pass in the container. Then run the kiosk and the TV offscreen in a `debian:13.8` container with only `QT_PKGS` and `runtime-packages.txt`: no missing `QtQuick.Effects` or `QtQuick.Shapes`, and take screenshots.
+- [X] T057 [P] [US6] Check the font licences ship with the fonts: `qt-look/fonts/LICENSE.txt` is compiled into the Qt binaries' resources next to the fonts (`:/fonts/LICENSE.txt`), and `admin/static/LICENSES.md` is in the built admin.
+- [X] T058 [US6] Set the BNA dark gradient palette from quickstart.md, with the logo, on the dev API as data. Take the final screenshots of the kiosk, the TV and the admin. Mark T055–T058 and commit US6.
+
+- Done notes (US6):
+  - Runtime check: a `debian:13.8` container with only `QT_PKGS` and `runtime-packages.txt`. The kiosk (start and result pages, fr and ar) and the TV (at rest and with a called ticket) run with no missing QML module. Without `qml6-module-qtquick-effects` the TV does not load at all, on the software renderer too.
+  - The ISO itself was not built or installed: this machine has no xorriso or VM.
+  - The BNA logo with grey lettering disappears on the dark palette. The demo uses the bank's square mark, already in its file library. A bank with a dark palette needs a logo made for dark backgrounds (`brand.logo_mono`).
 
 ---
 
 ## Phase 9: Polish & Cross-Cutting Concerns
 
-- [ ] T059 [P] Check client-agnosticism (FR-012). Grep `qt-look/`, `tv-display/qml`, `apps/ticket-reservation/qml` and `admin/src` for colour literals and bank names. Each hit must be a contract default, a test, or neutral (`transparent`, black shadow).
-- [ ] T060 [P] Documentation:
+- [X] T059 [P] Check client-agnosticism (FR-012). Grep `qt-look/`, `tv-display/qml`, `apps/ticket-reservation/qml` and `admin/src` for colour literals and bank names. Each hit must be a contract default, a test, or neutral (`transparent`, black shadow).
+- [X] T060 [P] Documentation:
   - write `qt-look/README.md` (the rules, how to include it);
   - update the look sections in `apps/ticket-reservation/README.md`, `tv-display/README.md` and `admin/README.md`;
   - add a "look" line to `dev/README.md` if `check-all.sh` changes.
-- [ ] T061 Make sure `dev/check-all.sh` runs `tst_look` (through the kiosk and TV parts), and run it in full: go, admin, tv, kiosk.
-- [ ] T062 Run every quickstart.md section. Tick the TODO items, and update `checklists/requirements.md` if anything changed.
+- [X] T061 Make sure `dev/check-all.sh` runs `tst_look` (through the kiosk and TV parts), and run it in full: go, admin, tv, kiosk.
+- [X] T062 Run every quickstart.md section. Tick the TODO items, and update `checklists/requirements.md` if anything changed.
+
+- Done notes (polish):
+  - The literals left are contract defaults, tests, or neutral (letterbox, device frame, transparency pattern, printed ticket). Three were not and are fixed: the white letter on service colours (`ServiceCode.svelte` picks white or black), the old blue offered for a new service (now the bank's primary), and the TV preview's white ad area. The TV preview's ticker is now on glass like the TV's.
+  - `check-all.sh` follows `BQ_API_URL`, so a run no longer has to wipe the developer's database.
+  - Last run (2026-12-16): admin type check, 436 unit and 91 e2e tests, first page 93.3 kB of 300; TV 11 suites, kiosk 7 suites, here and in the Debian container; Go vet and build in the Go container. A running TV applied a saved look in about 0.1 s.
+  - Left for people: smoothness on the target hardware (SC-006) and the user's side-by-side review (SC-007).
 
 ---
 

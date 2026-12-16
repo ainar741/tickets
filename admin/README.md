@@ -14,6 +14,22 @@ No Node at runtime, nothing loaded from the internet. It talks only to the API d
 Design and decisions: [`specs/002-admin-dashboard/`](../specs/002-admin-dashboard/)
 (spec, plan, research, data model, routes and roles, deploy).
 
+## Look
+
+The admin wears the bank's look ([specs/004-look-refresh](../specs/004-look-refresh/spec.md)):
+logo, name, fonts, colours, gradient and glass of the bank-wide settings, never a branch's own.
+
+- `src/lib/look/bank_look.svelte.ts` reads them after sign-in and on every change, and keeps
+  the last look in this browser for the sign-in page. `src/lib/look/tokens.ts` turns them into
+  the CSS variables of `src/app.css`, adjusting a colour that would not be readable.
+- Pages use those variables only. A colour written in a page is a bug, unless it is neutral
+  (a black letterbox, the printed ticket's paper). A service's letter goes through
+  `src/lib/ui/ServiceCode.svelte`, readable on any service colour.
+- `src/lib/preview/look.ts` holds the rules the kiosk and the TV draw with, the same as
+  [`qt-look/Look.js`](../qt-look/README.md): change both together.
+- Without bank fonts: IBM Plex Sans and Sans Arabic from `static/fonts/`. Licences of the fonts
+  and of the Lucide icons: `static/LICENSES.md`, shipped in the build.
+
 ## Develop against the Go API
 
 Node 22 or later, and Docker for the API.

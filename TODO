@@ -61,6 +61,13 @@ TODO:
     [x] nginx site that proxies the API and includes the admin snippet (backend)
     [] Manual checks on the real hardware (see admin/README.md)
 
+[] Look refresh (qt-look/, specs/004-look-refresh)
+    [x] Gradients, glass and IBM Plex on the kiosk, the TV and the admin, from the bank's settings
+    [x] Each role sees only what it can use; statistics dashboard
+    [x] Installer packages and font licences; checked in a Debian 13 container
+    [] jiro agrees to the six theme keys (contracts/go-api-mismatches.md)
+    [] Install the rebuilt ISO and check the animations are smooth on the real hardware
+
 [x] Ticket Reservation
     [x] Block exist (no tty, no DE, no go back to Wizard...etc, only ssh)
     [x] Service Selection
