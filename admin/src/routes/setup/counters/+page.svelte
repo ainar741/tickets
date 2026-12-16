@@ -15,6 +15,7 @@
   import Field from '$lib/ui/Field.svelte';
   import FormDialog from '$lib/ui/FormDialog.svelte';
   import I18nTextInput from '$lib/ui/I18nTextInput.svelte';
+  import ServiceCode from '$lib/ui/ServiceCode.svelte';
   import Table, { type column } from '$lib/ui/Table.svelte';
   import { toasts } from '$lib/ui/toast.svelte';
 
@@ -116,7 +117,7 @@
   <span class="codes">
     {#each r.service_ids as id (id)}
       {@const s = service_by_id.get(id)}
-      <span class="code" title={s ? localized(s.name) : String(id)} style:background={s?.color ?? 'var(--primary)'}>{s?.code ?? '?'}</span>
+      <ServiceCode code={s?.code ?? '?'} color={s?.color} title={s ? localized(s.name) : String(id)} />
     {/each}
   </span>
 {/snippet}
@@ -167,7 +168,7 @@
       {@const rank = draft.service_ids.indexOf(s.id)}
       <label class="check">
         <input type="checkbox" name="service_ids" value={s.id} checked={rank >= 0} onchange={(e) => toggle_service(s.id, e.currentTarget.checked)} />
-        <span class="code" style:background={s.color ?? 'var(--primary)'}>{s.code}</span>
+        <ServiceCode code={s.code} color={s.color} />
         <bdi>{localized(s.name)}</bdi>
         {#if rank >= 0 && draft.service_ids.length > 1}<span class="muted num">#{rank + 1}</span>{/if}
         {#if !s.active}<span class="chip off">{t('setup.inactive')}</span>{/if}
@@ -194,15 +195,6 @@
   .codes {
     display: inline-flex;
     gap: 0.25rem;
-  }
-  .code {
-    color: #fff;
-    font-weight: 700;
-    border-radius: var(--radius);
-    padding-inline: 0.4rem;
-    min-inline-size: 1.8rem;
-    text-align: center;
-    font-size: 0.85rem;
   }
   .services {
     border: 1px solid var(--border);

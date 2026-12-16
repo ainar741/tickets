@@ -6,7 +6,7 @@ import { api, call } from '$lib/api/client';
 import { api_error } from '$lib/api/errors';
 import type { asset, i18n_text, live, role } from '$lib/api/types';
 import { load_bank_font } from '$lib/branding/fonts';
-import { is_light, theme_from } from '$lib/preview/look';
+import { is_light, NEUTRAL, theme_from } from '$lib/preview/look';
 import { admin_tokens, font_stacks, pick_logo } from './tokens';
 
 export const LOOK_STORAGE_KEY = 'bq.admin.look';
@@ -48,6 +48,8 @@ class bank_look_t {
   /** Bank name as set by the bank ('' parts when not set). */
   name = $state.raw<i18n_text | null>(null);
   logo_url = $state<string | null>(null);
+  /** The bank's primary colour, offered where a colour is still to be chosen. */
+  primary = $state(String(NEUTRAL['theme.primary']));
 
   #reads = 0;
   #applied = 0;
@@ -103,7 +105,9 @@ class bank_look_t {
     const set = (vars: Record<string, string>) => {
       for (const [k, v] of Object.entries(vars)) style.setProperty(k, v);
     };
-    set(admin_tokens(theme_from((k) => look.settings[k])));
+    const theme = theme_from((k) => look.settings[k]);
+    set(admin_tokens(theme));
+    this.primary = theme.primary;
     this.name = (look.settings['brand.name'] as i18n_text | null | undefined) ?? null;
     this.logo_url = look.logo_url;
     void Promise.all([load_bank_font(look.font_latin), load_bank_font(look.font_arabic)]).then(([latin, arabic]) => {

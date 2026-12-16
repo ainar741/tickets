@@ -7,6 +7,7 @@
   import { field_errors } from '$lib/api/field_errors';
   import type { asset, service } from '$lib/api/types';
   import { i18n, localized, t } from '$lib/i18n/index.svelte';
+  import { bank_look } from '$lib/look/bank_look.svelte';
   import { branch_store } from '$lib/live/branch_store.svelte';
   import { by_sort_order, sort_order_patches } from '$lib/setup/reorder';
   import { describe_error, field_text, say } from '$lib/setup/text';
@@ -17,11 +18,9 @@
   import Field from '$lib/ui/Field.svelte';
   import FormDialog from '$lib/ui/FormDialog.svelte';
   import I18nTextInput from '$lib/ui/I18nTextInput.svelte';
+  import ServiceCode from '$lib/ui/ServiceCode.svelte';
   import SortableList from '$lib/ui/SortableList.svelte';
   import { toasts } from '$lib/ui/toast.svelte';
-
-  /** Colour offered when a service has none yet (the staff theme's primary). */
-  const DEFAULT_COLOR = '#24508f';
 
   let services = $state<service[]>([]);
   let icons = $state<asset[]>([]);
@@ -137,7 +136,7 @@
 
 {#snippet service_item(s: service)}
   <div class="svc" data-testid="service-row" data-code={s.code}>
-    <span class="code" style:background={s.color ?? 'var(--primary)'}>{s.code}</span>
+    <ServiceCode code={s.code} color={s.color} />
     {#if s.icon}{@const icon = icons.find((a) => a.id === s.icon)}{#if icon}<img src={icon.url} alt="" class="icon" />{/if}{/if}
     <span class="names">
       <bdi class="name">{localized(s.name)}</bdi>
@@ -176,7 +175,7 @@
   <Field label={t('setup.services.color')} error={field_text(errors, 'color')} help={t('setup.services.color_help')} dir="ltr">
     {#snippet children(a)}
       <span class="color">
-        <input type="color" aria-label={t('setup.services.color_pick')} value={COLOR.test(draft.color) ? draft.color : DEFAULT_COLOR} oninput={(e) => (draft.color = e.currentTarget.value.toUpperCase())} />
+        <input type="color" aria-label={t('setup.services.color_pick')} value={COLOR.test(draft.color) ? draft.color : bank_look.primary} oninput={(e) => (draft.color = e.currentTarget.value.toUpperCase())} />
         <input {...a} name="color" placeholder="#RRGGBB" maxlength="7" autocomplete="off" bind:value={draft.color} />
       </span>
     {/snippet}
@@ -214,14 +213,6 @@
     display: flex;
     align-items: center;
     gap: 0.6rem;
-  }
-  .code {
-    color: #fff;
-    font-weight: 700;
-    border-radius: var(--radius);
-    padding-inline: 0.5rem;
-    min-inline-size: 2.2rem;
-    text-align: center;
   }
   .icon {
     inline-size: 1.6rem;

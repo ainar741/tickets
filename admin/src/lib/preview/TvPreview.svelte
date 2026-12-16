@@ -75,6 +75,7 @@
 <style>
   .frame {
     margin: 0;
+    container-type: inline-size;
   }
   .screen {
     aspect-ratio: 16 / 9;
@@ -89,7 +90,7 @@
     border-radius: 4px;
     overflow: hidden;
     box-shadow: 0 0 0 6px #1b1b1b;
-    font-size: clamp(7px, 1.1vw, 12px);
+    font-size: clamp(6px, 2.5cqi, 12px); /* follows the preview's width, so the calls always fit */
   }
   .w + .w {
     margin-inline-start: 0.6em;
@@ -142,8 +143,8 @@
     flex: 3;
     display: grid;
     place-items: center;
-    background: repeating-linear-gradient(45deg, rgb(255 255 255 / 8%) 0 10px, rgb(255 255 255 / 3%) 10px 20px);
-    border: 1px dashed rgb(255 255 255 / 35%);
+    background: var(--p-glass);
+    border: 1px dashed color-mix(in srgb, var(--p-text) 45%, transparent);
     border-radius: 3px;
     opacity: 0.9;
   }
@@ -223,8 +224,9 @@
     backdrop-filter: blur(8px);
   }
   .ticker {
-    background: var(--p-accent);
-    color: var(--p-on-accent);
+    background: var(--p-glass);
+    border: 1px solid var(--p-glass-border);
+    border-inline-start: 3px solid var(--p-accent);
     padding: 0.3em 0.9em;
     white-space: nowrap;
     overflow: hidden;

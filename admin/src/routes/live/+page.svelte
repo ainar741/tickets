@@ -15,6 +15,7 @@
   import Button from '$lib/ui/Button.svelte';
   import ConfirmDialog from '$lib/ui/ConfirmDialog.svelte';
   import LiveBadge from '$lib/ui/LiveBadge.svelte';
+  import ServiceCode from '$lib/ui/ServiceCode.svelte';
   import Table, { type column } from '$lib/ui/Table.svelte';
   import { toasts } from '$lib/ui/toast.svelte';
 
@@ -115,7 +116,7 @@
       {#each services as row (row.service.id)}
         <li class="card svc" data-testid="service-card" data-service={row.service.id}>
           <div class="svc-head">
-            <span class="code" style:background={row.service.color ?? 'var(--primary)'}>{row.service.code}</span>
+            <ServiceCode code={row.service.code} color={row.service.color} />
             <bdi class="svc-name">{localized(row.service.name)}</bdi>
           </div>
           <div class="waiting">
@@ -273,14 +274,6 @@
     display: flex;
     align-items: center;
     gap: 0.5rem;
-  }
-  .code {
-    color: #fff;
-    font-weight: 700;
-    border-radius: var(--radius);
-    padding-inline: 0.5rem;
-    min-inline-size: 1.8rem;
-    text-align: center;
   }
   .svc-name {
     font-weight: 600;

@@ -74,6 +74,11 @@ describe('look rules', () => {
     expect(pick_text('#FFFFFF', '#F2E600', '#404041', 3)).toBe('#404041');
   });
 
+  it('keeps a service code readable on any service colour', () => {
+    for (const bg of ['#FFFF00', '#FFFFFF', '#000000', '#767676', '#777777', '#4C8C1E', '#F2A900', '#24508F'])
+      expect(contrast(pick_text(bg, '#FFFFFF', '#000000'), bg), bg).toBeGreaterThanOrEqual(4.5);
+  });
+
   it('draws glass from the surface and the text colour', () => {
     const dark = theme(DEFAULT);
     const light = theme(BNA_LIGHT);
