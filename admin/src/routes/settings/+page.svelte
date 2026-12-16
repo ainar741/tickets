@@ -3,6 +3,7 @@
   // only the groups with a setting it may see (004 US4); kiosk, ticket and look are on their own pages.
   import { base } from '$app/paths';
   import type { setting_definition } from '$lib/api/types';
+  import { can } from '$lib/auth/permissions';
   import { session } from '$lib/auth/session.svelte';
   import { localized, t } from '$lib/i18n/index.svelte';
   import { shown_definitions } from '$lib/settings/depends_on';
@@ -33,7 +34,7 @@
 </script>
 
 <h1>{t('nav.settings')}</h1>
-<p class="muted">{t('settings.intro')}</p>
+<p class="muted">{t(can(session.user?.role, 'settings.edit') ? 'settings.intro' : 'settings.intro_view')}</p>
 
 {#if load_error}
   <p class="alert-error" role="alert">{load_error} <Button onclick={load}>{t('common.retry')}</Button></p>

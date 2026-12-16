@@ -46,7 +46,12 @@ test.describe('004 US4 role visibility', () => {
     await expect(page.locator('[data-group="brand"], [data-group="theme"]')).toHaveCount(0);
     await page.goto('settings/missed_call?branch=1');
     await expect(page.getByTestId('settings-readonly')).toBeVisible();
-    await expect(page.locator('[name="missed_call.policy"]')).toBeDisabled();
+    // Values as text: nothing on the page looks like it can be changed (the level can be picked).
+    await expect(page.locator('[data-testid=setting-value][data-name="missed_call.policy"]')).not.toBeEmpty();
+    await expect(page.getByTestId('settings-form').locator('input, select, textarea, button')).toHaveCount(0);
+    await page.goto('texts?branch=1');
+    await expect(page.getByTestId('text-current').first()).toBeVisible();
+    await expect(page.getByTestId('texts-form').locator('input, select, textarea, button')).toHaveCount(0);
     await no_lock(page, 'viewer settings');
   });
 

@@ -6,7 +6,7 @@
   import { api, call } from '$lib/api/client';
   import { field_errors } from '$lib/api/field_errors';
   import type { counter, role, user } from '$lib/api/types';
-  import { ROLES } from '$lib/auth/permissions';
+  import { ABILITIES, ROLES } from '$lib/auth/permissions';
   import { session } from '$lib/auth/session.svelte';
   import { i18n, localized, t } from '$lib/i18n/index.svelte';
   import { describe_error, field_text, say } from '$lib/setup/text';
@@ -214,6 +214,15 @@
           </select>
         {/snippet}
       </Field>
+      <div class="can" data-testid="role-abilities">
+        <strong>{t('roles.can', { role: t(`role.${draft.role}`) })}</strong>
+        <ul>
+          {#each ABILITIES as a (a.id)}
+            {@const access = a.access(draft.role)}
+            {#if access}<li data-ability={a.id}>{t(`roles.ability.${a.id}`)}{#if access === 'view'}{' '}<span class="muted">({t('roles.view')})</span>{/if}</li>{/if}
+          {/each}
+        </ul>
+      </div>
       <label class="check"><input type="checkbox" name="active" disabled={is_self} bind:checked={draft.active} /> {t('setup.users.active_label')}</label>
     </div>
     <div>
@@ -262,6 +271,14 @@
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 1.25rem;
+  }
+  .can {
+    margin-block-end: 0.85rem;
+    font-size: 0.9rem;
+  }
+  .can ul {
+    margin-block: 0.25rem 0;
+    padding-inline-start: 1.25rem;
   }
   .group {
     border: 1px solid var(--border);

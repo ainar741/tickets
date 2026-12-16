@@ -5,7 +5,7 @@
   import { untrack } from 'svelte';
   import { base } from '$app/paths';
   import { page } from '$app/state';
-  import { menu_groups_for, menu_path_of } from '$lib/auth/permissions';
+  import { menu_groups_for, menu_path_of, view_only } from '$lib/auth/permissions';
   import { session, sign_out } from '$lib/auth/session.svelte';
   import { i18n, localized, t } from '$lib/i18n/index.svelte';
   import { branch_store } from '$lib/live/branch_store.svelte';
@@ -74,6 +74,7 @@
       </div>
       <BranchSelector />
       <div class="spacer"></div>
+      {#if view_only(session.user?.role)}<span class="view-only" data-testid="view-only"><Icon name="view" />{t('shell.view_only')}</span>{/if}
       <LanguageSwitch />
       {#if session.user}
         <span class="user" title={t('shell.signed_in_as', { name: session.user.display_name })}>
@@ -156,6 +157,18 @@
   }
   .spacer {
     flex: 1;
+  }
+  .view-only {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding-block: 0.2rem;
+    padding-inline: 0.7rem;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface-2);
+    font-weight: 600;
+    white-space: nowrap;
   }
   .signout {
     display: inline-flex;

@@ -41,6 +41,35 @@ export function can(role: role | null | undefined, action: action): boolean {
   return !!role && (ACTIONS[action] as readonly role[]).includes(role);
 }
 
+/** A role that only looks: none of its actions changes anything (the shell says so). */
+export function view_only(role: role | null | undefined): boolean {
+  return !!role && role !== 'agent' && (Object.keys(ACTIONS) as action[]).every((a) => /\.(view|byAgent)$/.test(a) || !can(role, a));
+}
+
+/** What a role may do with one part of the system: change or use it, only see it, or nothing. */
+export type access = 'full' | 'view' | null;
+
+const full = (a: action) => (role: role): access => (can(role, a) ? 'full' : null);
+
+/** The roles explained to the admin (/setup/roles), worked out from the rules above so the two cannot differ. */
+export const ABILITIES: readonly { id: string; access: (role: role) => access }[] = [
+  { id: 'counter', access: (role) => (role === 'agent' ? 'full' : null) },
+  { id: 'live', access: full('live.view') },
+  { id: 'queue', access: (role) => (can(role, 'ticket.cancel') && can(role, 'queue.reset') ? 'full' : null) },
+  { id: 'stats', access: full('stats.view') },
+  { id: 'stats_agent', access: full('stats.byAgent') },
+  { id: 'audit', access: full('audit.view') },
+  { id: 'displays', access: full('displays.edit') },
+  { id: 'ads', access: full('ads.edit') },
+  { id: 'texts', access: (role) => (can(role, 'texts.edit') ? 'full' : can_open(role, '/texts') ? 'view' : null) },
+  { id: 'settings', access: (role) => (can(role, 'settings.edit') ? 'full' : can(role, 'settings.view') ? 'view' : null) },
+  { id: 'voice', access: full('voice.edit') },
+  { id: 'setup', access: full('setup.edit') },
+  { id: 'profile', access: full('profile.import') },
+  { id: 'branding', access: full('branding.edit') },
+  { id: 'grant_admin', access: full('user.grantAdmin') },
+];
+
 /** Menu groups, in order: pages to look at, what customers see and hear, how the bank works. */
 export const MENU_GROUPS = ['follow', 'customer', 'configure'] as const;
 export type menu_group = (typeof MENU_GROUPS)[number];

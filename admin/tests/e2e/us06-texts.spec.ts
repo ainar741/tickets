@@ -167,7 +167,7 @@ test.describe('US6 customer texts', () => {
     for (const user of ['manager', 'viewer']) {
       await open(page, user);
       await expect(page.getByTestId('texts-readonly')).toBeVisible();
-      await expect(input(page, 'tv.now_serving', 'fr')).toHaveAttribute('readonly', '');
+      await expect(input(page, 'tv.now_serving', 'fr')).toHaveCount(0);
       await expect(page.getByTestId('texts-save')).toHaveCount(0);
       await expect(page.getByTestId('text-reset-lang')).toHaveCount(0);
     }

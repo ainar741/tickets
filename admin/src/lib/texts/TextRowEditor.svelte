@@ -12,9 +12,8 @@
   interface props {
     row: text_row;
     form: texts_form;
-    readonly: boolean;
   }
-  let { row, form, readonly }: props = $props();
+  let { row, form }: props = $props();
 
   const level = $derived(form.level);
   const override = $derived(here(row, level, form.edits));
@@ -32,10 +31,10 @@
       {#each row.screens as s (s)}<span class="tag" data-screen={s}>{t(`texts.screen.${s}`)}</span>{/each}
     </span>
     {#if edited}<span class="pending" data-testid="text-edited">{t('settings.unsaved')}</span>{/if}
-    {#if !readonly && (saved_here || (edited && override))}
+    {#if saved_here || (edited && override)}
       <button type="button" class="link" data-testid="text-reset" onclick={() => form.reset_all(row)}>{t(`settings.use_above.${level === 'branch' ? 'global' : 'default'}`)}</button>
     {/if}
-    {#if !readonly && edited}
+    {#if edited}
       <button type="button" class="link" data-testid="text-revert" onclick={() => form.revert(row.key)}>{t('settings.revert')}</button>
     {/if}
   </div>
@@ -73,13 +72,13 @@
                 dir={dir_of(lang)}
                 {value}
                 placeholder={above(row, level, lang).value}
-                readonly={readonly || form.saving}
+                readonly={form.saving}
                 aria-label="{row.key} · {t(`lang.${lang}`)}"
                 aria-invalid={error ? 'true' : undefined}
                 aria-describedby="{input_id}-count{error ? ` ${input_id}-err` : ''}"
                 oninput={(e) => form.set(row, lang, e.currentTarget.value)}
               />
-              {#if !readonly && value}
+              {#if value}
                 <button type="button" class="link" data-testid="text-reset-lang" onclick={() => form.reset_lang(row, lang)}>{t('texts.reset_lang')}</button>
               {/if}
             </div>

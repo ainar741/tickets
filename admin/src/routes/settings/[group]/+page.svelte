@@ -7,7 +7,7 @@
   import { page } from '$app/state';
   import { api, call } from '$lib/api/client';
   import type { asset, service } from '$lib/api/types';
-  import { visible_setting } from '$lib/auth/permissions';
+  import { can, visible_setting } from '$lib/auth/permissions';
   import { id_of, session } from '$lib/auth/session.svelte';
   import { t } from '$lib/i18n/index.svelte';
   import { branch_store } from '$lib/live/branch_store.svelte';
@@ -101,7 +101,7 @@
 {:else if definitions.length === 0}
   <p class="muted" data-testid="settings-unknown-group">{t('settings.unknown_group')}</p>
 {:else}
-  <ScopePicker {scope} {service_id} {scopes} branch={session.selected_branch} {services} disabled={form.dirty || form.saving} onchange={pick} />
+  <ScopePicker view_only={!can(session.user?.role, 'settings.edit')} {scope} {service_id} {scopes} branch={session.selected_branch} {services} disabled={form.dirty || form.saving} onchange={pick} />
   {#if !scopes.includes(scope)}
     <p class="muted" data-testid="settings-empty">{t('settings.none_at_level')}</p>
   {:else if target && form.scope === target.scope && form.scope_id === target.scope_id}

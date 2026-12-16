@@ -3,7 +3,7 @@
   // bank or the selected branch (`?scope=branch`), with search, a screen filter and "changed
   // only". All edits are saved in one PATCH /texts; the server's issues land on `key.<lang>`.
   // Someone else's change re-reads the texts and names the ones being edited here (R9).
-  // Read only without `texts.edit`.
+  // Without `texts.edit`: the wording customers get, with no field.
   import { goto } from '$app/navigation';
   import { base } from '$app/paths';
   import { page } from '$app/state';
@@ -17,7 +17,9 @@
   import { texts_form } from '$lib/texts/form.svelte';
   import { filter_rows, SCREENS, type screen_t, type text_level } from '$lib/texts/rows';
   import TextRowEditor from '$lib/texts/TextRowEditor.svelte';
+  import TextRowView from '$lib/texts/TextRowView.svelte';
   import Button from '$lib/ui/Button.svelte';
+  import Icon from '$lib/ui/Icon.svelte';
   import { toasts } from '$lib/ui/toast.svelte';
 
   const form = new texts_form();
@@ -61,14 +63,14 @@
 </script>
 
 <h1>{t('nav.texts')}</h1>
-<p class="muted intro">{t('texts.intro')}</p>
+<p class="muted intro">{t(may_edit ? 'texts.intro' : 'texts.intro_view')}</p>
 
 {#if form.load_error}
   <p class="alert-error" role="alert">{say(form.load_error)} <Button onclick={() => form.load(level, branch_id)}>{t('common.retry')}</Button></p>
 {:else if !ready}
   <p class="muted">{t('common.loading')}</p>
 {:else}
-  <ScopePicker scope={level} service_id={null} scopes={['global', 'branch']} branch={session.selected_branch} services={[]} disabled={form.dirty || form.saving} onchange={pick} />
+  <ScopePicker view_only={!may_edit} scope={level} service_id={null} scopes={['global', 'branch']} branch={session.selected_branch} services={[]} disabled={form.dirty || form.saving} onchange={pick} />
 
   <div class="filters" role="search">
     <label class="search">
@@ -87,7 +89,7 @@
   </div>
 
   <form class="texts" novalidate onsubmit={save} data-testid="texts-form">
-    {#if !may_edit}<p class="note" data-testid="texts-readonly">{t('texts.read_only')}</p>{/if}
+    {#if !may_edit}<p class="note" data-testid="texts-readonly"><Icon name="view" />{t('texts.read_only')}</p>{/if}
 
     {#if form.conflicts.length}
       <div class="conflicts" role="alert" data-testid="texts-conflict">
@@ -105,7 +107,7 @@
     {/if}
 
     {#each rows as row (row.key)}
-      <TextRowEditor {row} {form} readonly={!may_edit} />
+      {#if may_edit}<TextRowEditor {row} {form} />{:else}<TextRowView {row} {form} />{/if}
     {:else}
       <p class="muted" data-testid="texts-none">{t('common.no_results')}</p>
     {/each}
@@ -147,6 +149,9 @@
     gap: 0.4rem;
   }
   .note {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
     background: var(--surface-2);
     border: 1px solid var(--border);
     border-radius: var(--radius);

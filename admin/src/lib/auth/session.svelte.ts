@@ -175,6 +175,19 @@ export async function refresh(): Promise<void> {
   }
 }
 
+/** Read the user and branches again, staying on this page (the counter screen). */
+export async function reread(): Promise<void> {
+  try {
+    const user = await call(api.GET('/auth/me'), { quiet: true });
+    const branches = await load_branches();
+    if (!session.user) return; // signed out meanwhile
+    session.user = user;
+    session.branches = branches;
+  } catch (e) {
+    if (e instanceof api_error && e.status === 401) unauthorized();
+  }
+}
+
 /** Follow a branch: URL is the caller's job; this keeps it on this browser and opens its live updates. */
 export function select_branch(id: number | null): void {
   session.selected_branch_id = id;

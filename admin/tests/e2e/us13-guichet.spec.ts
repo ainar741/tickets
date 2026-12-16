@@ -115,16 +115,25 @@ test.describe('US13 counter screen', () => {
     expect((await ticket(t.id)).status).toBe('waiting');
   });
 
-  test('an agent without a counter chooses one; the choice is kept', async ({ page }) => {
-    await login_as(page, 'admin', 'setup/users'); // drop agent2's counter, as an admin would
-    const agent2 = 7;
-    expect((await api_of(page).patch(`/users/${agent2}`, { data: { counter_id: null } })).ok()).toBeTruthy();
-
+  test('an agent cannot change counters: the admin does, and the screen follows', async ({ page }) => {
     await open_guichet(page, 'agent2');
+    await expect(page.getByTestId('guichet-title')).toHaveText('Guichet 2');
+    await expect(page.getByTestId('counter-select')).toHaveCount(0);
+    await expect(page.getByTestId('guichet-page').locator('select[name=counter], select[name=branch]')).toHaveCount(0);
+    // Nor by asking the server directly.
+    expect((await api_of(page).post('/counters/5/open', { data: {} })).status()).toBe(403);
+
+    const admin = { 'content-type': 'application/json', ...(await bearer('admin')) };
+    const agent2 = 7;
+    const assign = (body: object) => fetch(`${MOCK}/users/${agent2}`, { method: 'PATCH', headers: admin, body: JSON.stringify(body) });
+    expect((await assign({ counter_id: null })).ok).toBeTruthy();
     await expect(page.getByTestId('no-counter')).toBeVisible();
-    await page.getByTestId('counter-select').selectOption('3');
-    await expect(page.getByTestId('guichet-title')).toHaveText('Guichet 3');
-    await page.reload();
-    await expect(page.getByTestId('guichet-title')).toHaveText('Guichet 3');
+    expect((await assign({ counter_id: 5 })).ok).toBeTruthy();
+    await expect(page.getByTestId('guichet-title')).toHaveText('Guichet 5');
+    // In another of their branches.
+    expect((await assign({ branch_ids: [1, 2], counter_id: 7 })).ok).toBeTruthy();
+    await expect(page.getByTestId('queue-service')).toHaveCount(2);
+    await expect(page.getByTestId('guichet-title')).toHaveText('Guichet 2');
+    await expect(page.getByTestId('live-badge')).toHaveAttribute('data-status', 'live');
   });
 });

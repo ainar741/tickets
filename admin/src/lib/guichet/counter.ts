@@ -37,9 +37,3 @@ export function queues_of(c: Pick<counter, 'service_ids' | 'branch_id'>, queues:
 export function waiting_total(queues: readonly Pick<queue_summary, 'waiting_count'>[]): number {
   return queues.reduce((n, q) => n + q.waiting_count, 0);
 }
-
-/** The counter to show: the one chosen on this screen, else the agent's, else none. */
-export function pick_counter<C extends Pick<counter, 'id' | 'active'>>(counters: readonly C[], chosen: number | null, assigned: number | null): C | null {
-  const usable = counters.filter((c) => c.active);
-  return usable.find((c) => c.id === chosen) ?? usable.find((c) => c.id === assigned) ?? null;
-}

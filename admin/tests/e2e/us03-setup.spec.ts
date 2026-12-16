@@ -206,6 +206,23 @@ test.describe('US3 bank structure', () => {
     expect(await roles()).toEqual(['viewer', 'agent', 'branch_manager', 'bank_admin', 'superadmin']);
   });
 
+  test('the admin sees what each role may do, in a table and when giving the role', async ({ page }) => {
+    await open_setup(page, 'users');
+    await page.getByTestId('setup-new').click();
+    const allowed = form(page, 'user-form').getByTestId('role-abilities').locator('li');
+    await expect(allowed).toHaveCount(1); // agent: their counter
+    await form(page, 'user-form').locator('select[name=role]').selectOption('viewer');
+    await expect(allowed).toHaveCount(4);
+    await page.keyboard.press('Escape');
+
+    await page.goto('setup/roles?branch=1');
+    const cell = (ability: string, role: string) => page.locator(`[data-ability=${ability}] [data-role=${role}]`);
+    await expect(cell('settings', 'viewer')).toHaveAttribute('data-access', 'view');
+    await expect(cell('settings', 'bank_admin')).toHaveAttribute('data-access', 'full');
+    await expect(cell('counter', 'branch_manager')).toHaveAttribute('data-access', 'none');
+    await expect(page.locator('main').getByText(/^roles\./)).toHaveCount(0);
+  });
+
   test("an agent's counter is one of its branches' counters", async ({ page }) => {
     await open_setup(page, 'users');
     await table_row(page, 'Amina B.').getByTestId('edit').click();

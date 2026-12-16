@@ -7,16 +7,18 @@
   import { field_of, GROUPED } from './fields';
   import type { settings_form } from './form.svelte';
   import { parent_scope } from './resolve';
+  import SettingValue from './SettingValue.svelte';
 
   interface props {
     def: setting_definition;
     form: settings_form;
-    /** The user may not change this setting (role, or the bank's look: CR-6). */
+    /** The user may not change this setting (role, or the bank's look: CR-6): its value as text, no control. */
+    view_only?: boolean;
+    /** The control is locked for now (saving). */
     readonly: boolean;
-    /** Why it is read-only, when the page should say (superadmin-only settings). */
     assets: asset[];
   }
-  let { def, form, readonly, assets }: props = $props();
+  let { def, form, view_only = false, readonly, assets }: props = $props();
 
   const id = $derived(`set-${def.key.replace(/\./g, '-')}`);
   const Control = $derived(field_of(def));
@@ -33,7 +35,7 @@
 
 <section class="setting" class:edited class:invalid={!!error} data-setting={def.key} aria-labelledby="{id}-label">
   <div class="head">
-    {#if grouped}
+    {#if grouped || view_only}
       <h3 class="label" id="{id}-label">{localized(def.label)}</h3>
     {:else}
       <label class="label" id="{id}-label" for={id}>{localized(def.label)}</label>
@@ -43,10 +45,10 @@
   </div>
   {#if help}<p class="help muted" id="{id}-help">{help}</p>{/if}
   <div class="control">
-    <Control {def} {value} set={(v: unknown) => form.set(def.key, v)} {readonly} {id} {describedby} invalid={!!error} {error_text} {assets} />
+    {#if view_only}<SettingValue {def} {value} {assets} />{:else}<Control {def} {value} set={(v: unknown) => form.set(def.key, v)} {readonly} {id} {describedby} invalid={!!error} {error_text} {assets} />{/if}
   </div>
   {#if error}<small class="error" id="{id}-err" role="alert">{error}</small>{/if}
-  {#if !readonly && (edited || form.set_here(def.key))}
+  {#if !view_only && !readonly && (edited || form.set_here(def.key))}
     <div class="actions">
       {#if form.set_here(def.key)}
         <button type="button" class="link" data-testid="use-above" onclick={() => form.use_above(def.key)}>{above_label}</button>

@@ -7,9 +7,9 @@
   import { api, call, report_auth_error } from '$lib/api/client';
   import { api_error, error_from_response, unreachable_error } from '$lib/api/errors';
   import type { live, ticket_t } from '$lib/api/types';
-  import { session, sign_out, unauthorized } from '$lib/auth/session.svelte';
+  import { reread, session, sign_out, unauthorized } from '$lib/auth/session.svelte';
   import { get_token } from '$lib/auth/token';
-  import { actions_of, pick_counter, queues_of, waiting_total, type counter_action } from '$lib/guichet/counter';
+  import { actions_of, queues_of, waiting_total, type counter_action } from '$lib/guichet/counter';
   import { error_message } from '$lib/i18n/errors';
   import { localized, t } from '$lib/i18n/index.svelte';
   import { bank_look } from '$lib/look/bank_look.svelte';
@@ -20,28 +20,35 @@
   import LiveBadge from '$lib/ui/LiveBadge.svelte';
   import { toasts } from '$lib/ui/toast.svelte';
 
-  const COUNTER_KEY = 'bq.guichet.counter';
-
   const store = new branch_store_t({
     fetch_live: (branch_id) => call(api.GET('/live', { params: { query: { client: 'counter', branch_id } } }), { quiet: true }) as Promise<live>,
     fetch_agents: async () => [], // the counter screen names no agents
   });
-  store.set_hooks({ on_unauthorized: unauthorized });
+  store.set_hooks({ on_unauthorized: unauthorized, on_reconnected: () => void reread() });
   onDestroy(() => store.stop());
 
-  function stored_counter(): number | null {
-    try {
-      const v = Number(localStorage.getItem(COUNTER_KEY));
-      return Number.isInteger(v) && v > 0 ? v : null;
-    } catch {
-      return null;
-    }
-  }
-
-  let chosen = $state<number | null>(stored_counter());
-  /** Chosen here when the agent has several branches; else the first (the session may load them after this page). */
-  let chosen_branch = $state<number | null>(null);
-  const branch_id = $derived(session.branches.find((b) => b.id === chosen_branch)?.id ?? session.branches[0]?.id ?? null);
+  // The agent works at the counter an admin gave them and cannot choose another: the server
+  // refuses the others. With several branches, the counter says which one to follow.
+  let counter_branch = $state<number | null>(null);
+  let branch_known = $state(false);
+  const assigned = $derived(session.user?.counter_id ?? null);
+  const several_branches = $derived(session.branches.length > 1);
+  $effect(() => {
+    const id = assigned;
+    counter_branch = null;
+    const known = !several_branches || id === null;
+    branch_known = known;
+    if (known) return;
+    let current = true;
+    call(api.GET('/counters/{counter_id}', { params: { path: { counter_id: id! } } }), { quiet: true })
+      .then((c) => current && (counter_branch = c.branch_id))
+      .catch(() => {}) // the first branch, without the counter
+      .finally(() => current && (branch_known = true));
+    return () => void (current = false);
+  });
+  const branch_id = $derived(branch_known ? (session.branches.find((b) => b.id === counter_branch)?.id ?? session.branches[0]?.id ?? null) : null);
+  // An admin gave them another counter or branch: follow it without a reload.
+  $effect(() => store.on('users', () => void reread()));
   $effect(() => store.select(branch_id));
   // The bank's look follows its settings here too (the shell's store is not used by agents).
   $effect(() => {
@@ -54,8 +61,8 @@
   });
 
   const data = $derived(store.data);
-  const counters = $derived((data?.counters ?? []).filter((c) => c.active).toSorted((a, b) => a.number - b.number));
-  const counter = $derived(pick_counter(counters, chosen, session.user?.counter_id ?? null));
+  const counters = $derived((data?.counters ?? []).filter((c) => c.active));
+  const counter = $derived(counters.find((c) => c.id === assigned) ?? null);
   /** The answer of the last action, until the tickets read again have it. */
   let last_ticket = $state.raw<ticket_t | null>(null);
   const current = $derived.by(() => {
@@ -74,15 +81,6 @@
   let transfer_to = $state<number | null>(null);
   let transfer_position = $state<'front' | 'back'>('back');
   const transfer_targets = $derived(services.filter((s) => s.active && s.id !== current?.service_id));
-
-  function choose(id: number) {
-    chosen = id;
-    try {
-      localStorage.setItem(COUNTER_KEY, String(id));
-    } catch {
-      /* this tab only */
-    }
-  }
 
   /** POST an action of the counter; the answer (a ticket or the counter), or null after an error shown to the agent. */
   async function post(action: string, body: object = {}): Promise<unknown> {
@@ -141,11 +139,6 @@
     <strong data-testid="guichet-title">
       {#if counter}{t('guichet.title', { number: counter.number })}{:else}{t('nav.agent')}{/if}
     </strong>
-    {#if session.branches.length > 1}
-      <select name="branch" value={branch_id} onchange={(e) => (chosen_branch = Number(e.currentTarget.value))} aria-label={t('guichet.branch')}>
-        {#each session.branches as b (b.id)}<option value={b.id}>{localized(b.name)}</option>{/each}
-      </select>
-    {/if}
     <LiveBadge status={store.status} offline_since={store.offline_since} {time_zone} />
     <span class="spacer"></span>
     <LanguageSwitch />
@@ -156,18 +149,6 @@
   {#if !data}
     <p class="muted center">{t('live.badge.connecting')}</p>
   {:else}
-    <div class="pick">
-      <label>
-        {t('guichet.choose_counter')}
-        <select name="counter" data-testid="counter-select" value={counter?.id ?? ''} onchange={(e) => choose(Number(e.currentTarget.value))}>
-          {#if !counter}<option value="" disabled>—</option>{/if}
-          {#each counters as c (c.id)}
-            <option value={c.id}>{t('guichet.title', { number: c.number })} · {c.service_ids.map((id) => services.find((s) => s.id === id)?.code ?? '').join(' ')}</option>
-          {/each}
-        </select>
-      </label>
-    </div>
-
     {#if !counter}
       <p class="card center" data-testid="no-counter">{t('guichet.no_counter')}</p>
     {:else}
@@ -291,13 +272,6 @@
   }
   .spacer {
     flex: 1;
-  }
-  .pick {
-    padding-inline: 1rem;
-  }
-  .pick select {
-    inline-size: auto;
-    margin-inline-start: 0.5rem;
   }
   .center {
     text-align: center;

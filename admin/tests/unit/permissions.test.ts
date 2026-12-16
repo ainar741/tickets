@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { ABILITIES, ROLES, view_only } from '../../src/lib/auth/permissions';
 import { describe, expect, it } from 'vitest';
 import type { role, setting_definition } from '../../src/lib/api/types';
 import { ACTIONS, can, can_edit_asset_kind, can_edit_setting, can_open, menu_for, menu_groups_for, menu_path_of, ROUTES, route_of, visible_setting, type action } from '../../src/lib/auth/permissions';
@@ -14,6 +15,7 @@ const PAGES: Record<string, [boolean, boolean, boolean, boolean]> = {
   '/setup/priorities': [false, false, true, true],
   '/setup/counters': [false, false, true, true],
   '/setup/users': [false, false, true, true],
+  '/setup/roles': [false, false, true, true],
   '/settings/missed_call': [true, true, true, true],
   '/branding': [false, false, false, true], // 004 US4: the look is the superadmin's
   '/branding/library': [false, false, true, true],
@@ -181,5 +183,24 @@ describe('field-level rights (CR-6)', () => {
     }
     for (const kind of ['icon', 'voicePack'] as const) expect(can_edit_asset_kind('bank_admin', kind, defs), kind).toBe(true);
     expect(can_edit_asset_kind('branch_manager', 'icon', defs)).toBe(false);
+  });
+});
+
+describe('view only', () => {
+  it('only the viewer changes nothing', () => {
+    expect((['viewer', 'agent', 'branch_manager', 'bank_admin', 'superadmin'] as const).filter(view_only)).toEqual(['viewer']);
+  });
+});
+
+describe('roles explained to the admin', () => {
+  const row = (id: string) => ROLES.map((r) => ABILITIES.find((a) => a.id === id)!.access(r));
+
+  it('follows the role table', () => {
+    // viewer, agent, branch_manager, bank_admin, superadmin
+    expect(row('counter')).toEqual([null, 'full', null, null, null]);
+    expect(row('texts')).toEqual(['view', null, 'view', 'full', 'full']);
+    expect(row('settings')).toEqual(['view', null, 'view', 'full', 'full']);
+    expect(row('queue')).toEqual([null, null, 'full', 'full', 'full']);
+    expect(row('branding')).toEqual([null, null, null, null, 'full']);
   });
 });

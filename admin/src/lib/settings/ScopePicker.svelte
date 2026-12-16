@@ -13,16 +13,18 @@
     branch: branch_t | null;
     services: service[];
     disabled?: boolean;
+    /** The levels are only looked at, not edited. */
+    view_only?: boolean;
     onchange: (scope: scope_t, service_id: number | null) => void;
   }
-  let { scope, service_id, scopes, branch, services, disabled = false, onchange }: props = $props();
+  let { scope, service_id, scopes, branch, services, disabled = false, view_only = false, onchange }: props = $props();
 
   const name = `scope-${Math.random().toString(36).slice(2, 9)}`;
   const active = $derived(services.filter((s) => s.active || s.id === service_id));
 </script>
 
 <fieldset class="scope" {disabled} data-testid="scope-picker">
-  <legend>{t('settings.scope.legend')}</legend>
+  <legend>{t(view_only ? 'settings.scope.legend_view' : 'settings.scope.legend')}</legend>
   {#if scopes.includes('global')}
     <label class="opt"><input type="radio" {name} value="global" checked={scope === 'global'} onchange={() => onchange('global', null)} /> {t('settings.scope.global')}</label>
   {/if}

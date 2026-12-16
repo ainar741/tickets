@@ -1,7 +1,7 @@
 <script lang="ts">
   // A settings form built from definitions (research R8): one row per setting shown at this
   // level, the banner for settings someone else changed meanwhile (R9), save and cancel.
-  // Read-only without `settings.edit`. A setting whose `edit_role` is above the user's is not
+  // Without `settings.edit` the values are plain text, with no control (`SettingValue`). A setting whose `edit_role` is above the user's is not
   // shown at all (004 US4, `visible_setting`). A failed save keeps every edit.
   import type { asset, setting_definition } from '$lib/api/types';
   import { can, can_edit_setting, visible_setting } from '$lib/auth/permissions';
@@ -9,6 +9,7 @@
   import { localized, t } from '$lib/i18n/index.svelte';
   import { say } from '$lib/setup/text';
   import Button from '$lib/ui/Button.svelte';
+  import Icon from '$lib/ui/Icon.svelte';
   import { toasts } from '$lib/ui/toast.svelte';
   import type { settings_form } from './form.svelte';
   import SettingRow from './SettingRow.svelte';
@@ -41,7 +42,7 @@
 
 <form class="settings-form" novalidate onsubmit={save} data-testid="settings-form">
   {#if !may_edit}
-    <p class="note" data-testid="settings-readonly">{t('settings.read_only')}</p>
+    <p class="note" data-testid="settings-readonly"><Icon name="view" />{t('settings.read_only')}</p>
   {/if}
 
   {#if conflicts.length}
@@ -65,7 +66,7 @@
 
   {#each shown as def (def.key)}
     {@const field_editable = can_edit_setting(role, def)}
-    <SettingRow {def} {form} {assets} readonly={!field_editable || form.saving} />
+    <SettingRow {def} {form} {assets} view_only={!field_editable} readonly={form.saving} />
   {/each}
 
   {#if may_edit && editable}
@@ -80,6 +81,9 @@
 
 <style>
   .note {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
     background: var(--surface-2);
     border: 1px solid var(--border);
     border-radius: var(--radius);

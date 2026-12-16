@@ -146,9 +146,10 @@ test.describe('US4 settings', () => {
     test(`${user} reads settings but cannot change them`, async ({ page }) => {
       await open_group(page, user, 'missed_call', 'branch=1&scope=branch');
       await expect(page.getByTestId('settings-readonly')).toBeVisible();
-      await expect(input(page, 'missed_call.policy')).toBeDisabled();
-      await expect(input(page, GRACE)).toBeDisabled();
-      await expect(input(page, GRACE)).toHaveValue('15');
+      await expect(page.getByTestId('setting-value').first()).toBeVisible();
+      await expect(input(page, 'missed_call.policy')).toHaveCount(0);
+      await expect(input(page, GRACE)).toHaveCount(0);
+      await expect(page.locator(`[data-testid=setting-value][data-name="${GRACE}"]`)).toContainText('15');
       await expect(page.getByTestId('settings-save')).toHaveCount(0);
       await expect(page.getByTestId('use-above')).toHaveCount(0);
     });

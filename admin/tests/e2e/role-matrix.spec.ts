@@ -4,7 +4,7 @@ import { can, can_edit_asset_kind, can_edit_setting, can_open, menu_for, visible
 import { expect, login_as, MOCK, test, USERS, type username, api_of } from './fixtures';
 
 const ROUTES = [
-  '/live', '/setup/branches', '/setup/services', '/setup/priorities', '/setup/counters', '/setup/users',
+  '/live', '/setup/branches', '/setup/services', '/setup/priorities', '/setup/counters', '/setup/users', '/setup/roles',
   '/settings', '/branding', '/branding/library', '/texts', '/kiosk', '/ticket', '/displays', '/ads',
   '/playlists', '/voice', '/stats', '/audit', '/profile',
 ];
@@ -16,6 +16,8 @@ for (const username of ['viewer', 'manager', 'admin', 'super'] as username[]) {
     await expect(page.locator('nav [data-route="/live"]')).toBeVisible();
     const menu = await page.locator('nav [data-route]').evaluateAll((els) => els.map((e) => e.getAttribute('data-route')));
     expect(menu).toEqual(menu_for(role).map((r) => r.path));
+
+    await expect(page.getByTestId('view-only')).toHaveCount(role === 'viewer' ? 1 : 0);
 
     for (const route of ROUTES) {
       await page.goto(route.slice(1));
@@ -43,7 +45,10 @@ for (const username of ['viewer', 'manager', 'admin', 'super'] as username[]) {
     await expect(page.getByTestId('settings-form')).toBeVisible();
     const policy = page.locator('[name="missed_call.policy"]');
     if (can(role, 'settings.edit')) await expect(policy, `${role} settings edit`).toBeEnabled();
-    else await expect(policy, `${role} settings edit`).toBeDisabled();
+    else {
+      await expect(policy, `${role} settings edit`).toHaveCount(0);
+      await expect(page.locator('[data-testid=setting-value][data-name="missed_call.policy"]')).not.toBeEmpty();
+    }
     await expect(page.getByTestId('settings-save'), `${role} settings save`).toHaveCount(can(role, 'settings.edit') ? 1 : 0);
     // 004 US4: the look is not shown below the superadmin; its address is not allowed.
     await page.goto('settings/brand?branch=1');
@@ -69,7 +74,7 @@ for (const username of ['viewer', 'manager', 'admin', 'super'] as username[]) {
     await expect(page.getByTestId('texts-form')).toBeVisible();
     const now_serving = page.locator('[name="tv.now_serving.fr"]');
     if (can(role, 'texts.edit')) await expect(now_serving, `${role} texts edit`).not.toHaveAttribute('readonly');
-    else await expect(now_serving, `${role} texts edit`).toHaveAttribute('readonly', '');
+    else await expect(now_serving, `${role} texts edit`).toHaveCount(0);
     await expect(page.getByTestId('texts-save'), `${role} texts save`).toHaveCount(can(role, 'texts.edit') ? 1 : 0);
 
     // US7: admins set the kiosk and the ticket; the printed logo is superadmin's (CR-6).
