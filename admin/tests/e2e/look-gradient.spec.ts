@@ -59,4 +59,35 @@ test.describe('004 US1 gradient and glass', () => {
       tv.close();
     }
   });
+
+  test('super starts from a ready-made palette, adjusts it and saves', async ({ page }) => {
+    const tv = await open_live('display', 1, { display_key: 'tv-004-palette' });
+    try {
+      await login_as(page, 'super', 'branding?branch=1');
+      const choice = (id: string) => page.locator(`[data-palette="${id}"]`);
+      await expect(choice('neutral')).toHaveAttribute('aria-pressed', 'true');
+
+      // One click: the fields and the previews follow, nothing is saved yet.
+      await choice('lagoon').click();
+      await expect(choice('lagoon')).toHaveAttribute('aria-pressed', 'true');
+      await expect(page.locator('[name="theme.background_end"]')).toHaveValue('#0A3F4A');
+      await expect(page.getByTestId('tv-preview')).toHaveCSS('background-image', /linear-gradient\(135deg, rgb\(4, 34, 43\), rgb\(10, 63, 74\)\)/);
+      await expect(page.getByTestId('contrast-warning')).toHaveCount(0);
+      expect((await tv.live()).settings['theme.gradient']).toBe('none');
+
+      // Cancel goes back to the saved look.
+      await page.getByTestId('settings-cancel').click();
+      await expect(choice('neutral')).toHaveAttribute('aria-pressed', 'true');
+
+      // A colour changed by hand: no palette is marked any more, and the mix is what gets saved.
+      await choice('light').click();
+      await page.locator('[name="theme.accent"]').fill('#5B2A86');
+      await expect(page.locator('[data-palette][aria-pressed="true"]')).toHaveCount(0);
+      await page.getByTestId('settings-save').click();
+      const live = await tv.until((l) => l.settings['theme.background'] === '#FFFFFF', 2000);
+      expect(live.settings).toMatchObject({ 'theme.accent': '#5B2A86', 'theme.text': '#1E2A38', 'theme.gradient': 'none' });
+    } finally {
+      tv.close();
+    }
+  });
 });

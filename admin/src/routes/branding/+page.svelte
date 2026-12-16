@@ -11,6 +11,7 @@
   import { session } from '$lib/auth/session.svelte';
   import AssetUploader from '$lib/branding/AssetUploader.svelte';
   import { contrast_warnings, format_ratio } from '$lib/branding/contrast';
+  import PalettePicker from '$lib/branding/PalettePicker.svelte';
   import { localized, t } from '$lib/i18n/index.svelte';
   import KioskPreview from '$lib/preview/KioskPreview.svelte';
   import { preview_source } from '$lib/preview/source.svelte';
@@ -73,6 +74,10 @@
   <div class="layout">
     <section class="edit">
       <ScopePicker {scope} service_id={null} {scopes} branch={session.selected_branch} services={[]} disabled={form.dirty || form.saving} onchange={(s) => pick(s)} />
+
+      {#if target && form.scope === target.scope && form.scope_id === target.scope_id}
+        <PalettePicker {form} disabled={form.saving} />
+      {/if}
 
       {#if warnings.length}
         <div class="warnings" role="status" data-testid="contrast-warnings">

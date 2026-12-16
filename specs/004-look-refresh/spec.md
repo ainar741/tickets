@@ -332,6 +332,10 @@ default fonts and the effects, and log no missing modules.
   (live, statistics, audit log), what customers see and hear, and configuration. A page that
   is a tab of another is listed only for roles that can't open that other page. The settings
   list is in sections and leaves out the groups the role edits on their own page.
+- **FR-056**: The Look page MUST offer ready-made palettes as starting points. Choosing one
+  fills in the colours, gradient and glass setting of the form without saving; the previews
+  follow, and every value can still be changed. Each palette MUST pass the contrast rules
+  (FR-010) and belong to no bank (FR-012).
 - **FR-054**: The admin's kiosk and TV previews MUST follow the new look and the gradient
   and glass settings.
 

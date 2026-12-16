@@ -305,6 +305,8 @@ description: "Tasks for epic 004: look refresh"
 - [X] T061 Make sure `dev/check-all.sh` runs `tst_look` (through the kiosk and TV parts), and run it in full: go, admin, tv, kiosk.
 - [X] T062 Run every quickstart.md section. Tick the TODO items, and update `checklists/requirements.md` if anything changed.
 
+- [X] T063 Ready-made palettes on the Look page (FR-056, asked by the user after the review): `admin/src/lib/branding/palettes.ts` and `PalettePicker.svelte`, with the unit tests `palettes.test.ts` (complete, named, readable, nothing saved) and an e2e case in `look-gradient.spec.ts`.
+
 - Done notes (polish):
   - The literals left are contract defaults, tests, or neutral (letterbox, device frame, transparency pattern, printed ticket). Three were not and are fixed: the white letter on service colours (`ServiceCode.svelte` picks white or black), the old blue offered for a new service (now the bank's primary), and the TV preview's white ad area. The TV preview's ticker is now on glass like the TV's.
   - `check-all.sh` follows `BQ_API_URL`, so a run no longer has to wipe the developer's database.

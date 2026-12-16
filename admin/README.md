@@ -25,6 +25,8 @@ logo, name, fonts, colours, gradient and glass of the bank-wide settings, never 
 - Pages use those variables only. A colour written in a page is a bug, unless it is neutral
   (a black letterbox, the printed ticket's paper). A service's letter goes through
   `src/lib/ui/ServiceCode.svelte`, readable on any service colour.
+- The ready-made palettes of the Look page are in `src/lib/branding/palettes.ts`: neutral
+  starting points that fill in the form. Never add a bank's own colours there.
 - `src/lib/preview/look.ts` holds the rules the kiosk and the TV draw with, the same as
   [`qt-look/Look.js`](../qt-look/README.md): change both together.
 - Without bank fonts: IBM Plex Sans and Sans Arabic from `static/fonts/`. Licences of the fonts
