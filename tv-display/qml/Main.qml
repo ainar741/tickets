@@ -115,9 +115,9 @@ Window {
         id: ticker
         objectName: "ticker"
         theme: win.theme
-        anchors { bottom: parent.bottom; left: parent.left; right: parent.right; margins: has_text ? win.unit * 1.5 : 0 }
-        height: has_text ? win.height * 0.065 : 0
-        visible: has_text
+        anchors { bottom: parent.bottom; left: parent.left; right: parent.right; margins: has_content ? win.unit * 1.5 : 0 }
+        height: has_content ? win.height * 0.065 : 0
+        visible: has_content
     }
 
     // ------------------------------------------------------------ content

@@ -6,6 +6,8 @@ var labels = {
     counter:     { ar: "الشباك", fr: "Guichet", en: "Counter" },
     waiting:     { ar: "في الانتظار", fr: "En attente", en: "Waiting" },
     estimated_time: { ar: "الوقت المتوقع", fr: "Temps estimé", en: "Estimated time" },
+    buy:         { ar: "شراء", fr: "Achat", en: "Buy" },
+    sell:        { ar: "بيع", fr: "Vente", en: "Sell" },
     minutes:     { ar: "د", fr: "min", en: "min" },
     offline:     { ar: "غير متصل", fr: "Hors ligne", en: "Offline" },
     connecting:  { ar: "جارٍ الاتصال بالخادم…", fr: "Connexion au serveur…", en: "Connecting to the server…" },
@@ -38,6 +40,11 @@ function join(a, b) {
     for (var lang in a)
         out[lang] = a[lang] + " · " + pick(b, lang);
     return out;
+}
+
+// An exchange rate with 2 to 4 decimals: 145.2 → 145.20, 0.9513 → 0.9513.
+function price(value) {
+    return Number(value).toFixed(4).replace(/0{1,2}$/, "");
 }
 
 function is_rtl(lang) {

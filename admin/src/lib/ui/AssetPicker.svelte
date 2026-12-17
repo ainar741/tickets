@@ -15,11 +15,13 @@
     id?: string;
     name?: string;
     disabled?: boolean;
+    /** What "no file" means here, when it is not simply "None". */
+    none_label?: string;
     'aria-describedby'?: string;
     'aria-invalid'?: 'true';
     onchange?: (value: number | null) => void;
   }
-  let { value = $bindable(), assets, kind, kinds, language, id, name, disabled = false, onchange, ...aria }: props = $props();
+  let { value = $bindable(), assets, kind, kinds, language, id, name, disabled = false, none_label, onchange, ...aria }: props = $props();
 
   const allowed = $derived(kinds ?? (kind ? [kind] : []));
   const options = $derived(assets.filter((a) => allowed.includes(a.kind) && (!language || a.language === language)));
@@ -32,14 +34,14 @@
     value = e.currentTarget.value ? Number(e.currentTarget.value) : null;
     onchange?.(value);
   }}>
-    <option value="">{t('asset.none')}</option>
+    <option value="">{none_label ?? t('asset.none')}</option>
     {#each options as a (a.id)}<option value={a.id}>{a.name}</option>{/each}
     {#if value && !selected}<option value={value}>{t('asset.missing')}</option>{/if}
   </select>
   {#if selected && is_image(selected)}
     <img src={selected.url} alt="" class="thumb" />
   {/if}
-  {#if options.length === 0}<small class="muted">{t('asset.none_of_kind')}</small>{/if}
+  {#if options.length === 0 && !none_label}<small class="muted">{t('asset.none_of_kind')}</small>{/if}
 </div>
 
 <style>

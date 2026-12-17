@@ -47,6 +47,9 @@ class tv_app : public QObject
     Q_PROPERTY(QUrl background_url READ background_url NOTIFY brandChanged)
     Q_PROPERTY(QString font_latin READ font_latin NOTIFY brandChanged)
     Q_PROPERTY(QString font_arabic READ font_arabic NOTIFY brandChanged)
+    // The rates to show: {currency, unit, buy, sell, image}; empty while exchange.show_rates is
+    // off. image: the bank's file, else the built-in flag, else an empty URL.
+    Q_PROPERTY(QVariantList exchange_rates READ exchange_rates NOTIFY exchange_ratesChanged)
 
 public:
     // player: plays the voice clips (owned by the caller).
@@ -71,6 +74,7 @@ public:
     bool announcing() const;
     QVariantMap ad() const;
     bool identifying() const { return m_identify.isActive(); }
+    QVariantList exchange_rates() const { return m_exchange_rates; }
     QUrl logo_url() const { return m_logo_url; }
     QUrl background_url() const { return m_background_url; }
     QString font_latin() const { return m_font_latin.isEmpty() ? m_default_latin : m_font_latin; }
@@ -96,6 +100,7 @@ signals:
     void adChanged();
     void identifyingChanged();
     void brandChanged();
+    void exchange_ratesChanged();
     void restart_requested();
 
 private:
@@ -109,7 +114,9 @@ private:
     // brand.* settings → the brand cache, then the properties.
     void want_brand();
     void refresh_brand();
+    void refresh_rates();
     QString brand_sha(const char *key) const;
+    QUrl brand_file(const QString &sha) const;
     QString family_of(const QString &sha);
 
     config_t m_config;
@@ -129,6 +136,7 @@ private:
     bool m_dirty = false;
     QTimer m_highlight_timer, m_identify, m_save_timer;
     QUrl m_logo_url, m_background_url;
+    QVariantList m_exchange_rates;
     QString m_font_latin, m_font_arabic, m_default_latin, m_default_arabic;
     QHash<QString, QString> m_families; // font sha → family, loaded once
 };

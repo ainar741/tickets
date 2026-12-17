@@ -1192,6 +1192,63 @@
       "replaced_by": "theme.accent"
     },
     {
+      "key": "exchange.show_rates",
+      "type": "boolean",
+      "default": false,
+      "scopes": [
+        "global",
+        "branch"
+      ],
+      "audience": [
+        "dashboard",
+        "display"
+      ],
+      "group": "exchange",
+      "label": {
+        "fr": "Afficher les cours de change sur la TV",
+        "en": "Show exchange rates on the TV",
+        "ar": "عرض أسعار الصرف على الشاشة"
+      },
+      "description": {
+        "fr": "Les devises défilent dans la bande du bas, après le texte défilant.",
+        "en": "The currencies scroll in the bottom band, after the ticker text.",
+        "ar": "تمر العملات في الشريط السفلي بعد النص المتحرك."
+      }
+    },
+    {
+      "key": "exchange.rates",
+      "type": "exchangeRates",
+      "default": [],
+      "scopes": [
+        "global",
+        "branch"
+      ],
+      "audience": [
+        "dashboard",
+        "display"
+      ],
+      "group": "exchange",
+      "label": {
+        "fr": "Cours de change",
+        "en": "Exchange rates",
+        "ar": "أسعار الصرف"
+      },
+      "description": {
+        "fr": "Prix d'achat et de vente en monnaie locale, dans l'ordre d'affichage.",
+        "en": "Buy and sell prices in local currency, in display order.",
+        "ar": "أسعار الشراء والبيع بالعملة المحلية حسب ترتيب العرض."
+      },
+      "asset_kinds": [
+        "icon"
+      ],
+      "depends_on": {
+        "key": "exchange.show_rates",
+        "values": [
+          true
+        ]
+      }
+    },
+    {
       "key": "ticket.languages",
       "type": "enumList",
       "default": [

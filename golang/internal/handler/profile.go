@@ -457,10 +457,35 @@ func same_json(a, b json.RawMessage) bool {
 	return bytes.Equal(xa, ya)
 }
 
-// remap_setting replaces a profile asset id by the server's, when known.
+// remap_setting replaces the profile's asset ids by the server's, when known.
 func (p *import_plan) remap_setting(key string, raw json.RawMessage) json.RawMessage {
 	def := catalog.Setting_by_key(key)
-	if def == nil || def.Type != "asset" || raw == nil || is_null(raw) {
+	if def == nil || raw == nil || is_null(raw) {
+		return raw
+	}
+	switch def.Type {
+	case "asset":
+		return p.remap_id(raw)
+	case "exchangeRates":
+		var rates []map[string]json.RawMessage
+		if json.Unmarshal(raw, &rates) != nil {
+			return raw
+		}
+		for _, r := range rates {
+			r["image"] = p.remap_id(r["image"])
+		}
+		out, err := json.Marshal(rates)
+		if err != nil {
+			return raw
+		}
+		return out
+	}
+	return raw
+}
+
+// remap_id replaces one asset id (JSON) by the server's, when known.
+func (p *import_plan) remap_id(raw json.RawMessage) json.RawMessage {
+	if is_null(raw) {
 		return raw
 	}
 	var id int

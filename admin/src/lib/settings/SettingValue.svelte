@@ -4,6 +4,7 @@
   import type { asset, setting_definition } from '$lib/api/types';
   import { i18n, localized, t } from '$lib/i18n/index.svelte';
   import { locale } from '$lib/time/format';
+  import { price, rate_image, rate_name, rates_of } from './exchange';
   import { COLOR, DAYS, type holiday, type weekly_hours } from './validate';
 
   interface props {
@@ -55,6 +56,11 @@
     {#each list as holiday[] as h, i (i)}
       <p>{formatted(h.date, { dateStyle: 'long' })}{#if h.label} · <bdi>{localized(h.label)}</bdi>{/if}</p>
     {:else}<span class="muted">{t('settings.holidays.none')}</span>{/each}
+  {:else if def.type === 'exchangeRates'}
+    {#each rates_of(value) as r (r.currency)}
+      {@const image = rate_image(r, assets)}
+      <p>{#if image}<img src={image} alt="" />{/if}<span class="num">{rate_name(r)}</span> · {t('settings.rates.buy')} <span class="num">{price(r.buy)}</span> · {t('settings.rates.sell')} <span class="num">{price(r.sell)}</span></p>
+    {:else}<span class="muted">{t('settings.rates.none')}</span>{/each}
   {:else if def.type === 'asset'}
     {#if file}
       {#if file.mime_type.startsWith('image/')}<img src={file.url} alt="" />{/if}<bdi>{file.name}</bdi>

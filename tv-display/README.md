@@ -39,6 +39,10 @@ branch server ──GET /events?monitor=<key> (SSE)──▶ bq-tv ──▶ cal
   always `theme.text` or a `text_on_*` colour, and a big number keeps the accent only where it
   reaches 3:1. Shadows and the glow of a call need `qml6-module-qtquick-effects`; on the
   software renderer they are simply left out.
+- **Exchange rates** ([specs/005-exchange-rates](../specs/005-exchange-rates/spec.md)). With
+  `exchange.show_rates`, the ticker scrolls `exchange.rates` after the text. A currency's image is
+  the bank's upload (same cache as the brand files), else its flag in [flags](flags)
+  ([flag-icons](https://github.com/lipis/flag-icons) 7.5.0, MIT, as 96×72 PNG), else nothing.
 - **Brand files.** The logo (`brand.logo_mono`, else `brand.logo`), `brand.background` and
   the `brand.font_*` files come from `/live` `assets` into their own cache
   (`cache_dir/brand`, sha256-checked like the ads, never cleaned by the ads), which keeps only

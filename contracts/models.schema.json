@@ -662,6 +662,7 @@
         "time",
         "weeklyHours",
         "holidays",
+        "exchangeRates",
         "asset"
       ]
     },
@@ -2112,6 +2113,58 @@
           },
           "label": {
             "$ref": "#/$defs/i18n_text"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "exchange_rates": {
+      "description": "Exchange rates in display order (exchange.rates); a currency is listed once",
+      "type": "array",
+      "maxItems": 20,
+      "items": {
+        "type": "object",
+        "required": [
+          "currency",
+          "unit",
+          "buy",
+          "sell",
+          "image"
+        ],
+        "properties": {
+          "currency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$",
+            "description": "ISO 4217 code, e.g. EUR"
+          },
+          "unit": {
+            "type": "integer",
+            "enum": [
+              1,
+              100
+            ],
+            "description": "How many units of the currency the prices are for"
+          },
+          "buy": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "The bank buys at this price, in local currency"
+          },
+          "sell": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "The bank sells at this price, in local currency"
+          },
+          "image": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/id"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "An icon asset; null = the flag built into the apps, or the code alone"
           }
         },
         "additionalProperties": false

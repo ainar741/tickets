@@ -79,8 +79,9 @@ type Asset_reference struct {
 }
 
 // References returns where the asset is used. asset_keys are the setting
-// keys of type asset (other settings can hold the same number).
-func (t *Asset_table) References(id int, asset_keys []string) ([]Asset_reference, error) {
+// keys of type asset (other settings can hold the same number), rate_keys
+// those of type exchangeRates, whose rows each have an image.
+func (t *Asset_table) References(id int, asset_keys, rate_keys []string) ([]Asset_reference, error) {
 	refs, err := query_list(func(row scanner) (Asset_reference, error) {
 		var r Asset_reference
 		var scope_id int
@@ -90,8 +91,10 @@ func (t *Asset_table) References(id int, asset_keys []string) ([]Asset_reference
 			r.Scope_id = &scope_id
 		}
 		return r, err
-	}, `SELECT key, scope, scope_id FROM settings WHERE key = ANY($2) AND value = to_jsonb($1::int)
-		ORDER BY key, scope, scope_id`, id, pq_strings(asset_keys))
+	}, `SELECT key, scope, scope_id FROM settings 
+		WHERE (key = ANY($2) AND value = to_jsonb($1::int))
+		   OR (key = ANY($3) AND value @> jsonb_build_array(jsonb_build_object('image', $1::int)))
+		ORDER BY key, scope, scope_id`, id, pq_strings(asset_keys), pq_strings(rate_keys))
 	if err != nil {
 		return nil, err
 	}

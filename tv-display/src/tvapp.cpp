@@ -184,14 +184,18 @@ void tv_app::want_brand()
 {
     QList<ad_ref> refs;
     QSet<QString> keep;
-    for (const char *key : k_brand_keys) {
-        const QJsonObject a = m_store->asset(m_store->setting(QLatin1String(key)));
+    const auto add = [&](const QVariant &asset_id) {
+        const QJsonObject a = m_store->asset(asset_id);
         const QString sha = a.value(QLatin1String("sha256")).toString();
-        if (sha.isEmpty())
-            continue;
+        if (sha.isEmpty() || keep.contains(sha))
+            return;
         refs.append({ sha, a.value(QLatin1String("url")).toString() });
         keep.insert(sha);
-    }
+    };
+    for (const char *key : k_brand_keys)
+        add(m_store->setting(QLatin1String(key)));
+    for (const QVariant &r : m_store->setting(QStringLiteral("exchange.rates")).toList())
+        add(r.toMap().value(QStringLiteral("image")));
     m_brand->want(refs);
     if (m_store->has_state())
         m_brand->retain(keep);
@@ -213,16 +217,40 @@ QString tv_app::family_of(const QString &sha)
     return it.value();
 }
 
+QUrl tv_app::brand_file(const QString &sha) const
+{
+    return !sha.isEmpty() && m_brand->has(sha) ? QUrl::fromLocalFile(m_brand->path_for(sha)) : QUrl();
+}
+
+void tv_app::refresh_rates()
+{
+    QVariantList rates;
+    if (m_store->setting(QStringLiteral("exchange.show_rates")).toBool()) {
+        for (const QVariant &r : m_store->setting(QStringLiteral("exchange.rates")).toList()) {
+            QVariantMap rate = r.toMap();
+            const QJsonObject asset = m_store->asset(rate.value(QStringLiteral("image")));
+            QUrl image = brand_file(asset.value(QLatin1String("sha256")).toString());
+            const QString flag = QStringLiteral("/flags/%1.png").arg(rate.value(QStringLiteral("currency")).toString());
+            if (image.isEmpty() && QFile::exists(QLatin1Char(':') + flag))
+                image = QUrl(QStringLiteral("qrc") + QLatin1Char(':') + flag);
+            rate.insert(QStringLiteral("image"), image);
+            rates.append(rate);
+        }
+    }
+    if (rates == m_exchange_rates)
+        return;
+    m_exchange_rates = rates;
+    emit exchange_ratesChanged();
+}
+
 void tv_app::refresh_brand()
 {
-    const auto file_url = [this](const QString &sha) {
-        return !sha.isEmpty() && m_brand->has(sha) ? QUrl::fromLocalFile(m_brand->path_for(sha)) : QUrl();
-    };
+    refresh_rates();
     // The single-colour logo reads best on the TV's glass header; the full logo otherwise.
-    QUrl logo = file_url(brand_sha("brand.logo_mono"));
+    QUrl logo = brand_file(brand_sha("brand.logo_mono"));
     if (logo.isEmpty())
-        logo = file_url(brand_sha("brand.logo"));
-    const QUrl background = file_url(brand_sha("brand.background"));
+        logo = brand_file(brand_sha("brand.logo"));
+    const QUrl background = brand_file(brand_sha("brand.background"));
     const QString latin = family_of(brand_sha("brand.font_latin"));
     // Without a bank Arabic font, Arabic uses the bundled one (font_arabic()), which has every glyph.
     const QString arabic = family_of(brand_sha("brand.font_arabic"));

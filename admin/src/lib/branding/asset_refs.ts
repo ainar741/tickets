@@ -14,13 +14,22 @@ export interface stored_level {
 
 type asset_def = Pick<setting_definition, 'key' | 'type' | 'scopes'>;
 
+/** Settings that point to assets: an asset itself, or a list whose rows each have an image. */
+const has_assets = (d: asset_def) => d.type === 'asset' || d.type === 'exchangeRates';
+
+/** The asset ids in a stored value, each once. */
+function ids_in(type: asset_def['type'], value: unknown): number[] {
+  const ids = type === 'exchangeRates' ? (Array.isArray(value) ? value.map((r) => (r as { image?: unknown } | null)?.image) : []) : [value];
+  return [...new Set(ids.filter((id): id is number => typeof id === 'number' && Number.isInteger(id)))];
+}
+
 /** asset_id → every place it is used, settings first (bank, then branches…), then service icons. */
 export function asset_references(
   definitions: readonly asset_def[],
   levels: readonly stored_level[],
   services: readonly Pick<service, 'id' | 'icon'>[],
 ): Map<number, asset_reference[]> {
-  const asset_keys = new Map(definitions.filter((d) => d.type === 'asset').map((d) => [d.key, d]));
+  const asset_keys = new Map(definitions.filter(has_assets).map((d) => [d.key, d]));
   const out = new Map<number, asset_reference[]>();
   const add = (id: number, ref: asset_reference) => {
     const list = out.get(id);
@@ -30,8 +39,8 @@ export function asset_references(
   for (const level of levels) {
     for (const v of level.values) {
       const def = asset_keys.get(v.key);
-      if (!def || !def.scopes.includes(level.scope) || typeof v.value !== 'number' || !Number.isInteger(v.value)) continue;
-      add(v.value, { kind: 'setting', key: v.key, scope: level.scope, scope_id: level.scope === 'global' ? null : level.scope_id });
+      if (!def || !def.scopes.includes(level.scope)) continue;
+      for (const id of ids_in(def.type, v.value)) add(id, { kind: 'setting', key: v.key, scope: level.scope, scope_id: level.scope === 'global' ? null : level.scope_id });
     }
   }
   for (const s of services) if (s.icon) add(s.icon, { kind: 'service', service_id: s.id });
@@ -44,7 +53,7 @@ export function levels_to_read(
   branches: readonly Pick<branch_t, 'id'>[],
   services: readonly Pick<service, 'id'>[],
 ): { scope: setting_scope; scope_id: number | null }[] {
-  const scopes = new Set(definitions.filter((d) => d.type === 'asset').flatMap((d) => d.scopes));
+  const scopes = new Set(definitions.filter(has_assets).flatMap((d) => d.scopes));
   const out: { scope: setting_scope; scope_id: number | null }[] = [];
   if (scopes.has('global')) out.push({ scope: 'global', scope_id: null });
   if (scopes.has('branch')) for (const b of branches) out.push({ scope: 'branch', scope_id: b.id });

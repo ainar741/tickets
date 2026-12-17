@@ -4,6 +4,7 @@
   // the branch's first service and counter. Follows unsaved edits.
   import { font_stack } from '$lib/branding/fonts';
   import { t } from '$lib/i18n/index.svelte';
+  import { price, rate_image, rate_name, rates_of } from '$lib/settings/exchange';
   import { css_style, theme_from } from './look';
   import { asset_url, catalog_text, in_lang, lang_list, sample_call, type preview_data } from './model';
 
@@ -17,6 +18,7 @@
   const logo = $derived(asset_url(data.assets, v('brand.logo_mono')) ?? asset_url(data.assets, v('brand.logo')));
   const background = $derived(asset_url(data.assets, v('brand.background')));
   const ticker = $derived(shown.map((l) => in_lang(v('display.ticker_text'), l)).filter(Boolean).join('  ·  '));
+  const rates = $derived(v('exchange.show_rates') === true ? rates_of(v('exchange.rates')) : []);
   const recent = $derived(
     data.services
       .filter((s) => s.active)
@@ -67,7 +69,15 @@
         {/if}
       </div>
     </div>
-    {#if ticker}<footer class="ticker">{ticker}</footer>{/if}
+    {#if ticker || rates.length}
+      <footer class="ticker" data-testid="tv-ticker">
+        {#if ticker}<span>{ticker}</span>{/if}
+        {#each rates as r (r.currency)}
+          {@const image = rate_image(r, data.assets)}
+          <span class="rate">{#if image}<img src={image} alt="" />{/if}<strong>{rate_name(r)}</strong> {@render words('tv.buy')} {price(r.buy)} {@render words('tv.sell')} {price(r.sell)}</span>
+        {/each}
+      </footer>
+    {/if}
   </div>
   <figcaption class="muted">{t('preview.tv')}</figcaption>
 </figure>
@@ -222,6 +232,14 @@
   .glass .bar,
   .glass .recent {
     backdrop-filter: blur(8px);
+  }
+  .ticker .rate {
+    margin-inline-start: 1.5em;
+  }
+  .ticker img {
+    block-size: 1.1em;
+    margin-inline-end: 0.4em;
+    vertical-align: -0.2em;
   }
   .ticker {
     background: var(--p-glass);
