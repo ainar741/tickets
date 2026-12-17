@@ -30,6 +30,8 @@ class tv_app : public QObject
     Q_PROPERTY(QVariantMap settings READ settings NOTIFY settingsChanged)
     // The contract's defaults: what an invalid value falls back to.
     Q_PROPERTY(QVariantMap default_settings READ default_settings CONSTANT)
+    // Every fixed text of the screen, "tv.waiting" → { fr, en, ar }, in the bank's wording.
+    Q_PROPERTY(QVariantMap texts READ texts NOTIFY textsChanged)
     Q_PROPERTY(QVariantMap branch_name READ branch_name NOTIFY branchChanged)
     Q_PROPERTY(QVariantMap display_info READ display_info NOTIFY branchChanged)
     Q_PROPERTY(QString display_key READ display_key CONSTANT)
@@ -62,6 +64,7 @@ public:
     bool has_state() const;
     QVariantMap settings() const;
     QVariantMap default_settings() const;
+    QVariantMap texts() const;
     QVariantMap branch_name() const;
     QVariantMap display_info() const;
     QString display_key() const { return m_config.display_key; }
@@ -93,6 +96,7 @@ public:
 signals:
     void onlineChanged();
     void settingsChanged();
+    void textsChanged();
     void branchChanged();
     void current_callChanged();
     void highlightChanged();

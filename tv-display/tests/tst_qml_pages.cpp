@@ -377,6 +377,38 @@ private slots:
         QVERIFY(!ticker->isVisible());
     }
 
+    // Every fixed label is the bank's wording, live, and every key the screen asks for exists.
+    void labels_take_the_banks_wording()
+    {
+        QJsonObject l = live(QStringLiteral("default"), QStringLiteral("adsLeft"), {});
+        QJsonObject texts;
+        for (const char *key : { "tv.now_serving", "tv.recent_calls", "tv.waiting" })
+            texts.insert(QLatin1String(key), QJsonObject{ { QStringLiteral("fr"), QLatin1String(key) + QStringLiteral(" !") } });
+        l.insert(QStringLiteral("texts"), texts);
+        apply(l);
+        settle();
+        const auto shown = [this](const char *item) {
+            return find(QLatin1String(item))->property("texts").toMap().value(QStringLiteral("fr")).toString();
+        };
+        QCOMPARE(shown("now_serving"), QStringLiteral("tv.now_serving !"));
+        QCOMPARE(shown("recent_heading"), QStringLiteral("tv.recent_calls !"));
+        QCOMPARE(shown("waiting_heading"), QStringLiteral("tv.waiting !"));
+
+        QDir qml(QStringLiteral(BQTV_FIXTURES "/../../qml"));
+        const QRegularExpression used(QStringLiteral("tv\\.texts\\[\"([^\"]+)\"\\]"));
+        int keys = 0;
+        for (const QString &name : qml.entryList({ QStringLiteral("*.qml") })) {
+            QFile f(qml.filePath(name));
+            QVERIFY(f.open(QIODevice::ReadOnly));
+            auto it = used.globalMatch(QString::fromUtf8(f.readAll()));
+            for (; it.hasNext(); ++keys) {
+                const QString key = it.next().captured(1);
+                QVERIFY2(m_tv->texts().contains(key), qPrintable(name + QLatin1Char(' ') + key));
+            }
+        }
+        QVERIFY(keys >= 10);
+    }
+
     void the_banks_logo_and_background_show()
     {
         apply(live(QStringLiteral("bna-dark"), QStringLiteral("adsLeft"), {}));

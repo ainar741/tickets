@@ -1,7 +1,6 @@
 import QtQuick
 import QtMultimedia
 import BankQueue.Look
-import "Strings.js" as S
 
 // The ad area. Plays only from the local cache (tv.ad.source is a file URL).
 // Images advance on the scheduler's timer; videos report their end. While a

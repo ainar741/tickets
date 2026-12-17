@@ -1,5 +1,4 @@
 import QtQuick
-import "Strings.js" as S
 
 // Server-corrected clock (there is no NTP), in the machine's time zone.
 Column {

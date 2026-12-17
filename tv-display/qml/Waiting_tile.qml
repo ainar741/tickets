@@ -12,7 +12,8 @@ Glass_card {
     property int estimated_wait_min: -1    // below 1: the server has no estimate
     property bool show_waiting: true
     property bool show_estimate: false
-    property string minutes: "min"
+    property string minutes: ""
+    property string minutes_font: tv.font_latin
     property real unit: 32
 
     readonly property color badge_color: service_color || theme.accent
@@ -86,7 +87,7 @@ Glass_card {
                 width: Math.min(implicitWidth, tile.width - 2 * tile.side - x)
                 text: tile.estimated_wait_min > 0 ? "~" + tile.estimated_wait_min + " " + tile.minutes : "—"
                 color: tile.theme.text
-                font.family: tile.minutes === "min" ? tv.font_latin : tv.font_arabic
+                font.family: tile.minutes_font
                 font.pixelSize: tile.unit * 0.4
                 font.weight: Font.DemiBold
                 fontSizeMode: Text.HorizontalFit

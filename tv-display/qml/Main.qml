@@ -1,7 +1,6 @@
 import QtQuick
 import QtQuick.Window
 import BankQueue.Look
-import "Strings.js" as S
 
 // bq-tv main window, in the bank's look (specs/004-look-refresh): the page in
 // the bank's background colour or gradient with its background image, a glass
@@ -193,7 +192,7 @@ Window {
                 I18nLabel {
                     width: parent.width
                     stacked: true
-                    texts: S.labels.connecting
+                    texts: tv.texts["tv.connecting"]
                     color: win.theme.text
                     pixel_size: win.height * 0.05
                 }
@@ -201,7 +200,7 @@ Window {
                     visible: !tv.branch_configured
                     width: parent.width
                     stacked: true
-                    texts: S.labels.no_branch
+                    texts: tv.texts["tv.no_branch"]
                     color: win.theme.text
                     weight: Font.Bold
                     pixel_size: win.height * 0.035

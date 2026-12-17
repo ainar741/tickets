@@ -96,6 +96,7 @@ tv_app::tv_app(const config_t &config, clip_player *player, QObject *parent)
         want_brand();
         emit settingsChanged();
     });
+    connect(m_store, &state_store::textsChanged, this, &tv_app::textsChanged);
     connect(m_store, &state_store::assetsChanged, this, &tv_app::want_brand);
     connect(m_brand, &ad_cache::ready, this, &tv_app::refresh_brand);
     // Queued: a command (reload, restartApp) runs once the /live answer is fully applied.
@@ -306,6 +307,11 @@ void tv_app::set_highlight(bool on)
 
 bool tv_app::has_state() const { return m_store->has_state(); }
 QVariantMap tv_app::settings() const { return m_store->settings(); }
+QVariantMap tv_app::texts() const
+{
+    return m_store->texts();
+}
+
 QVariantMap tv_app::default_settings() const { return settings_defaults::for_display(); }
 QVariantMap tv_app::branch_name() const
 {

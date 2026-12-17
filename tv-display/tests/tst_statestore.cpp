@@ -217,6 +217,31 @@ private slots:
         QCOMPARE(s.setting(QStringLiteral("display.ticker_text")).toMap().value(QStringLiteral("fr")).toString(), QStringLiteral("Bienvenue"));
     }
 
+    // The bank's wording over the contract's defaults, language by language.
+    void texts_take_the_banks_wording()
+    {
+        state_store s;
+        const auto text = [](const state_store &from, const char *key, const char *lang) {
+            return from.texts().value(QLatin1String(key)).toMap().value(QLatin1String(lang)).toString();
+        };
+        QCOMPARE(text(s, "tv.waiting", "fr"), QStringLiteral("En attente")); // before any state
+        QSignalSpy changed(&s, &state_store::textsChanged);
+        QJsonObject l = with_calls({});
+        l.insert(QStringLiteral("texts"),
+                 QJsonObject{ { QStringLiteral("tv.waiting"), QJsonObject{ { QStringLiteral("fr"), QStringLiteral("Clients en file") } } } });
+        s.apply_live(l, false);
+        QCOMPARE(changed.size(), 1);
+        QCOMPARE(text(s, "tv.waiting", "fr"), QStringLiteral("Clients en file"));
+        QCOMPARE(text(s, "tv.waiting", "en"), QStringLiteral("Waiting"));
+        QCOMPARE(text(s, "tv.sell", "fr"), QStringLiteral("Vente"));
+        s.apply_live(l);
+        QCOMPARE(changed.size(), 1); // same texts: no change signal
+
+        state_store restarted;
+        QVERIFY(restarted.from_json(s.to_json()));
+        QCOMPARE(text(restarted, "tv.waiting", "fr"), QStringLiteral("Clients en file"));
+    }
+
     void global_recent_calls()
     {
         state_store s;

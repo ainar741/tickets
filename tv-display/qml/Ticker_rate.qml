@@ -34,7 +34,7 @@ Row {
         font.weight: Font.Bold
     }
     Repeater {
-        model: [{ label: S.labels.buy, value: root.rate.buy }, { label: S.labels.sell, value: root.rate.sell }]
+        model: [{ label: tv.texts["tv.buy"], value: root.rate.buy }, { label: tv.texts["tv.sell"], value: root.rate.sell }]
         Row {
             required property var modelData
             required property int index

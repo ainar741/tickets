@@ -28,7 +28,7 @@ rm -rf "$OUT"
 mkdir -p "$OUT"
 
 # The repo is mounted read-only; build dirs stay in the container.
-# bq-tv embeds ../contracts/settings.json and builds ../qt-look, so the source
+# bq-tv embeds settings.json and strings.json of ../contracts and builds ../qt-look, so the source
 # layout is kept.
 podman run --rm \
     -v "$PWD:/src:ro,z" \

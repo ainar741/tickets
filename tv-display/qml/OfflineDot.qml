@@ -1,5 +1,4 @@
 import QtQuick
-import "Strings.js" as S
 
 // Shown while the server is unreachable. The last known state stays on screen.
 Row {
@@ -22,7 +21,7 @@ Row {
     }
     I18nLabel {
         anchors.verticalCenter: parent.verticalCenter
-        texts: S.labels.offline
+        texts: tv.texts["tv.offline"]
         color: root.theme.text || "transparent"
         pixel_size: root.size * 0.8
     }
