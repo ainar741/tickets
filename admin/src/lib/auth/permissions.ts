@@ -98,7 +98,6 @@ export const ROUTES: readonly route_def[] = [
   { path: '/displays', label: 'nav.tv', tab: 'nav.displays', roles: MANAGERS, group: 'customer', branch_scoped: true },
   { path: '/displays/layout', label: 'nav.display_layout', roles: MANAGERS, group: 'customer', parent: '/displays', branch_scoped: true },
   { path: '/ads', label: 'nav.ads', roles: MANAGERS, group: 'customer', parent: '/displays', branch_scoped: true },
-  { path: '/playlists', label: 'nav.playlists', roles: MANAGERS, group: 'customer', parent: '/displays', branch_scoped: true },
   // Managers read the announcement settings and the rates; admins change them.
   { path: '/voice', label: 'settings.group.announcement', roles: MANAGERS, group: 'customer', parent: '/displays', branch_scoped: true },
   { path: '/displays/rates', label: 'settings.group.exchange', roles: MANAGERS, group: 'customer', parent: '/displays', branch_scoped: true },

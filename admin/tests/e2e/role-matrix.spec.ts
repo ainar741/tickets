@@ -6,7 +6,7 @@ import { expect, login_as, MOCK, test, USERS, type username, api_of } from './fi
 const ROUTES = [
   '/live', '/setup/branches', '/setup/services', '/setup/priorities', '/setup/counters', '/setup/users', '/setup/roles',
   '/settings', '/branding', '/branding/library', '/texts', '/kiosk', '/ticket', '/displays', '/displays/layout', '/displays/rates', '/ads',
-  '/playlists', '/voice', '/stats', '/audit', '/profile',
+  '/voice', '/stats', '/audit', '/profile',
 ];
 
 for (const username of ['viewer', 'manager', 'admin', 'super'] as username[]) {
@@ -107,7 +107,6 @@ for (const username of ['viewer', 'manager', 'admin', 'super'] as username[]) {
       await page.goto('ads?branch=1');
       await expect(page.locator('input[name=ad-file]'), `${role} ads upload`).toHaveCount(1);
       await expect(page.getByTestId('ad-delete').first(), `${role} ads delete`).toBeVisible();
-      await page.goto('playlists?branch=1');
       await expect(page.getByTestId('playlist-new'), `${role} playlists new`).toBeVisible();
     }
 
