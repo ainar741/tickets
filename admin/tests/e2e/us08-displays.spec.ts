@@ -210,4 +210,47 @@ test.describe('US8 displays, ads and playlists', () => {
       other.close();
     }
   });
+
+  test('the layout is edited on the TV page; the preview follows before saving', async ({ page }) => {
+    await login_as(page, 'admin', 'displays?branch=1');
+    await page.getByRole('link', { name: 'Disposition', exact: true }).click();
+    await expect(page.locator('nav [data-route="/displays"]')).toHaveAttribute('aria-current', 'page');
+    const preview = page.getByTestId('tv-preview');
+    await expect(preview).toHaveAttribute('data-layout', 'adsLeft');
+    const ads = page.getByTestId('tv-ads');
+    const before = (await ads.boundingBox())!.width;
+    await page.locator('[name="display.ad_ratio_percent"]').fill('30');
+    await expect.poll(async () => (await ads.boundingBox())!.width).toBeLessThan(before);
+    await page.locator('[name="display.recent_calls_mode"]').selectOption('global');
+    await page.locator('[name="display.recent_calls_count"]').fill('7');
+    await expect(page.getByTestId('tv-recent-row')).toHaveCount(7);
+    await expect(page.getByTestId('tv-estimate')).toHaveCount(0);
+    await page.locator('[name="display.show_estimated_wait"]').check();
+    await expect(page.getByTestId('tv-estimate').first()).toBeVisible();
+    await page.locator('[name="display.show_estimated_wait"]').uncheck();
+    await page.locator('[name="display.show_waiting_count"]').uncheck();
+    await expect(page.getByTestId('tv-waiting')).toHaveCount(0);
+    // Every row fits in the screen, even ten of them.
+    await page.locator('[name="display.recent_calls_count"]').fill('10');
+    await expect(page.getByTestId('tv-recent-row')).toHaveCount(10);
+    expect(await page.getByTestId('tv-recent').evaluate((e) => e.scrollHeight <= e.clientHeight + 1)).toBe(true);
+
+    // Nor does the current call leave its card when the ads take most of the height.
+    await page.locator('[name="display.layout"]').selectOption('adsTop');
+    await page.locator('[name="display.ad_ratio_percent"]').fill('80');
+    expect(await page.getByTestId('tv-call').evaluate((e) => e.scrollHeight <= e.clientHeight + 1)).toBe(true);
+
+    await page.locator('[name="display.layout"]').selectOption('callsOnly');
+    await expect(preview).toHaveAttribute('data-layout', 'callsOnly');
+    const stored = (await (await api_of(page).get('/settings?scope=global')).json()) as { effective: Record<string, unknown> };
+    expect(stored.effective['display.layout']).toBe('adsLeft');
+    await page.getByTestId('settings-save').click();
+    await expect(page.getByTestId('setting-edited')).toHaveCount(0);
+
+    // The level being edited follows to the next tab.
+    await page.getByTestId('scope-picker').locator('input[value=branch]').check();
+    await page.getByRole('link', { name: 'Cours de change', exact: true }).click();
+    await expect(page).toHaveURL(/displays\/rates\?.*scope=branch/);
+    await expect(page.getByTestId('scope-picker').locator('input[value=branch]')).toBeChecked();
+  });
 });

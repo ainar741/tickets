@@ -15,6 +15,7 @@
   import { describe_error } from '$lib/setup/text';
   import Button from '$lib/ui/Button.svelte';
   import UploadProgress from '$lib/ui/UploadProgress.svelte';
+  import PreviewedSettings from '$lib/preview/PreviewedSettings.svelte';
   import { toasts } from '$lib/ui/toast.svelte';
   import { play_clips, type playing_t, type play_result } from '$lib/voice/player';
   import { load_sample, sample_error, type sample } from '$lib/voice/sample';
@@ -150,7 +151,9 @@
   const clip_state = (s: sample_state, i: number) => (i < s.index ? 'played' : i === s.index && s.result === 'playing' ? 'playing' : 'waiting');
 </script>
 
-<h1>{t('nav.voice')}</h1>
+<PreviewedSettings path="/voice" groups={['announcement']} exclude={LANGS.map(key_of)} intro={t('voice.settings_intro')} />
+
+<h2 class="voices">{t('nav.voice')}</h2>
 <p class="muted intro">{t('voice.intro')}</p>
 
 {#if load_error}
@@ -164,7 +167,7 @@
       {@const name = active_name(lang)}
       <section class="card lang" data-testid="voice-lang" data-lang={lang} aria-labelledby="voice-{lang}">
         <header>
-          <h2 id="voice-{lang}">{title(lang)}</h2>
+          <h3 id="voice-{lang}">{title(lang)}</h3>
           <p class="status" data-testid="voice-active">
             {#if name}
               <span class="chip on">{t('voice.in_use')}</span> <bdi>{name}</bdi>
@@ -264,7 +267,10 @@
     align-items: center;
     gap: 0.5rem 1rem;
   }
-  h2 {
+  .voices {
+    margin-block: 2rem 0.3rem;
+  }
+  h3 {
     font-size: 1.1rem;
     margin: 0;
   }

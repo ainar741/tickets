@@ -21,6 +21,7 @@
   import Button from '$lib/ui/Button.svelte';
   import Icon from '$lib/ui/Icon.svelte';
   import { toasts } from '$lib/ui/toast.svelte';
+  import { watch_unsaved } from '$lib/ui/unsaved';
 
   const form = new texts_form();
 
@@ -43,6 +44,8 @@
   const screens = $derived(SCREENS.filter((s) => form.rows.some((r) => r.screens.includes(s))));
   const rows = $derived(filter_rows(form.rows, { query, screen, changed_only }, form.level, form.edits));
   const pending = $derived(Object.keys(form.edits).length);
+
+  $effect(() => watch_unsaved({ dirty: () => form.dirty, discard: () => form.cancel() }));
 
   function pick(next: scope_t) {
     const q = new URLSearchParams(page.url.searchParams);

@@ -6,7 +6,7 @@
   import { t } from '$lib/i18n/index.svelte';
   import { price, rate_image, rate_name, rates_of } from '$lib/settings/exchange';
   import { css_style, theme_from } from './look';
-  import { asset_url, catalog_text, in_lang, lang_list, sample_call, type preview_data } from './model';
+  import { asset_url, catalog_text, in_lang, lang_list, ad_percent, sample_call, sample_recent, type preview_data } from './model';
 
   let { data }: { data: preview_data } = $props();
 
@@ -14,17 +14,23 @@
   const layout = $derived(String(v('display.layout') ?? 'adsLeft'));
   const langs = $derived(lang_list(v('display.languages'), ['ar', 'fr']));
   const shown = $derived(v('display.language_mode') === 'sideBySide' ? langs.slice(0, 2) : langs.slice(0, 1));
+  /** One line of text only: the first Latin language shown, as the TV does for minutes. */
+  const name_lang = $derived(shown.find((l) => l !== 'ar') ?? 'ar');
   const call = $derived(sample_call(data.services, data.counters));
   const logo = $derived(asset_url(data.assets, v('brand.logo_mono')) ?? asset_url(data.assets, v('brand.logo')));
   const background = $derived(asset_url(data.assets, v('brand.background')));
   const ticker = $derived(shown.map((l) => in_lang(v('display.ticker_text'), l)).filter(Boolean).join('  ·  '));
   const rates = $derived(v('exchange.show_rates') === true ? rates_of(v('exchange.rates')) : []);
-  const recent = $derived(
-    data.services
-      .filter((s) => s.active)
-      .slice(1, 4)
-      .map((s, i) => ({ number: `${s.code}0${40 - i * 3}`, counter: i + 1 })),
-  );
+  const active = $derived([...data.services].filter((s) => s.active).sort((a, b) => a.sort_order - b.sort_order));
+  const ad_share = $derived(ad_percent(v('display.ad_ratio_percent')));
+  const recent = $derived(sample_recent(active, v('display.recent_calls_mode'), v('display.recent_calls_count')));
+  // People waiting and estimated time per service, as on the TV (CallsPanel.qml).
+  const show_waiting = $derived(v('display.show_waiting_count') !== false);
+  const show_estimate = $derived(v('display.show_estimated_wait') === true);
+  const tiles = $derived(show_waiting || show_estimate ? active.map((s, i) => ({ code: s.code, color: s.color, waiting: (i * 3 + 4) % 9, minutes: ((i * 3 + 4) % 9) * 3 + 2 })) : []);
+  const tile_rows = $derived(Math.ceil(tiles.length / 4));
+  /** Height of the list in lines of text: it shrinks so that every row fits, as on the TV. */
+  const lines = $derived(1.8 + recent.length * 1.45 + (tiles.length ? 1.7 + tile_rows * (show_estimate ? 3.1 : 1.9) : 0));
   const theme = $derived(theme_from(v));
   const style = $derived(
     css_style(theme, [
@@ -57,21 +63,38 @@
       {#if v('display.show_clock') !== false}<span class="clock">10:24</span>{/if}
     </header>
     <div class="body">
-      {#if layout !== 'callsOnly'}
-        <div class="ads" aria-hidden="true"><span>{t('preview.ad_area')}</span></div>
+      {#if layout !== 'callsOnly' && (layout === 'adsFullscreen' || ad_share > 0)}
+        <div class="ads" data-testid="tv-ads" style:flex-grow={ad_share} aria-hidden="true"><span>{t('preview.ad_area')}</span></div>
       {/if}
-      <div class="calls">
+      <div class="calls" style:flex-grow={100 - ad_share}>
         <div class="now" data-testid="tv-call">
-          <div class="label">{@render words('tv.now_serving')}</div>
-          <div class="num">{call.number}</div>
-          <div class="where">{@render words('tv.counter')} <strong>{call.counter_number}</strong></div>
+          <div class="one">
+            <div class="label">{@render words('tv.now_serving')}</div>
+            <div class="num">{call.number}</div>
+            <div class="where">{@render words('tv.counter')} <strong>{call.counter_number}</strong></div>
+          </div>
         </div>
         {#if layout !== 'adsFullscreen'}
           <div class="recent" data-testid="tv-recent">
-            <div class="label">{@render words('tv.recent_calls')}</div>
-            {#each recent as r (r.number)}
-              <div class="row"><span>{r.number}</span><span class="arrow">→</span><span>{r.counter}</span></div>
-            {/each}
+            <div class="fit" style:--lines={lines}>
+              <div class="label">{@render words('tv.recent_calls')}</div>
+              {#each recent as r (r.number)}
+                <div class="row" data-testid="tv-recent-row">{#if r.service}<span class="name">{in_lang(r.service.name, name_lang)}</span>{/if}<span>{r.number}</span><span><span class="arrow">→</span> {r.counter}</span></div>
+              {/each}
+              {#if tiles.length}
+                <div class="waiting" data-testid="tv-waiting">
+                  <div class="label">{#if show_waiting}{@render words('tv.waiting')}{/if}{#if show_waiting && show_estimate}{' · '}{/if}{#if show_estimate}{@render words('tv.estimated_time')}{/if}</div>
+                  <div class="tiles">
+                    {#each tiles as w (w.code)}
+                      <div class="tile" style:border-color={w.color}>
+                        <span><strong>{w.code}</strong>{#if show_waiting}<span data-testid="tv-waiting-count"> {w.waiting}</span>{/if}</span>
+                        {#if show_estimate}<small data-testid="tv-estimate">~{w.minutes} {tx('tv.minutes', name_lang)}</small>{/if}
+                      </div>
+                    {/each}
+                  </div>
+                </div>
+              {/if}
+            </div>
           </div>
         {/if}
       </div>
@@ -157,7 +180,10 @@
     padding: 0;
   }
   .ads {
-    flex: 3;
+    flex: 3 1 0;
+    min-inline-size: 0;
+    min-block-size: 0;
+    overflow: hidden;
     display: grid;
     place-items: center;
     background: var(--p-glass);
@@ -171,12 +197,14 @@
     border: 0;
   }
   .calls {
-    flex: 2;
+    flex: 2 1 0;
+    min-block-size: 0;
     display: flex;
     flex-direction: column;
     gap: 0.6em;
     min-inline-size: 0;
   }
+  .layout-callsOnly .calls,
   .layout-adsTop .calls {
     flex-direction: row;
   }
@@ -193,14 +221,28 @@
     border-radius: 6px;
     padding: 0.6em;
     text-align: center;
-    flex: 1;
+    flex: 1 1 0;
+    min-block-size: 0;
+    min-inline-size: 0;
+    container-type: size;
+    display: grid;
+    align-content: center;
+  }
+  /* Shrinks with its card: little height is left when the ads are on top. */
+  .one {
+    font-size: min(1em, calc(100cqb / 6.6), calc(100cqi / 10));
+    white-space: nowrap;
   }
   .layout-adsFullscreen .now {
+    container-type: normal;
+    border-radius: 0;
+  }
+  .layout-adsFullscreen .one {
+    font-size: inherit;
     display: flex;
     align-items: center;
     justify-content: center;
     gap: 1em;
-    border-radius: 0;
   }
   .num {
     font-size: 3em;
@@ -220,7 +262,41 @@
     box-shadow: inset 0 1px 0 var(--p-glass-highlight);
     border-radius: 6px;
     padding: 0.5em 0.7em;
+    flex: 1.4 1 0;
+    min-block-size: 0;
+    min-inline-size: 0;
+    container-type: size;
+  }
+  .fit {
+    font-size: min(1em, calc(100cqb / var(--lines)));
+    line-height: 1.35;
+  }
+  .name {
     flex: 1;
+    min-inline-size: 0;
+    font-weight: 400;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .waiting {
+    margin-block-start: 0.4em;
+  }
+  .tiles {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.25em;
+  }
+  .tile {
+    border: 1px solid var(--p-glass-border);
+    border-radius: 4px;
+    display: grid;
+    justify-items: center;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .tile small {
+    font-size: 0.8em;
   }
   .label {
     font-size: 0.9em;
@@ -230,6 +306,7 @@
   .row {
     display: flex;
     justify-content: space-between;
+    gap: 0.6em;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
   }

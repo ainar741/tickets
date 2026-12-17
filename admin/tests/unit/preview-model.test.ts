@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { asset_url, catalog_text, color, paper_mm, paper_px, sample_call, theme_draft, ticket_langs } from '../../src/lib/preview/model';
+import { ad_percent, asset_url, catalog_text, color, paper_mm, paper_px, sample_call, sample_recent, theme_draft, ticket_langs } from '../../src/lib/preview/model';
 
 const svc = (id: string, code: string, sort_order: number, active = true) => ({ id, code, sort_order, active, name: { fr: id } }) as never;
 const ctr = (id: string, number: number, service_ids: string[], active = true) => ({ id, number, service_ids, active }) as never;
@@ -11,6 +11,20 @@ describe('preview model', () => {
     expect(sample_call(services, counters)).toMatchObject({ number: 'B045', counter_number: 2 });
     expect(sample_call(services, counters).service).toMatchObject({ id: 'svc_b' });
     expect(sample_call([], [])).toEqual({ number: 'A045', service: null, counter_number: 3 });
+  });
+
+  it('samples the recent calls the TV would show', () => {
+    const services = [svc('svc_a', 'A', 0), svc('svc_b', 'B', 1)];
+    expect(sample_recent(services, 'perService', 5).map((r) => r.service)).toEqual(services);
+    const last = sample_recent(services, 'global', 3);
+    expect(last.map((r) => r.number)).toEqual(['A045', 'B044', 'A043']);
+    expect(last.every((r) => r.service === null)).toBe(true);
+    expect(sample_recent(services, 'global', 99)).toHaveLength(10);
+    expect(sample_recent([], 'global', 5)).toEqual([]);
+  });
+
+  it('keeps the share of the ads within what the TV accepts', () => {
+    expect([ad_percent(0), ad_percent(45), ad_percent(95), ad_percent(undefined)]).toEqual([0, 45, 80, 60]);
   });
 
   it('draws paper at its real width', () => {

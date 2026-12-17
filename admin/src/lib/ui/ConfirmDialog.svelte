@@ -11,6 +11,7 @@
     /** What the action touches, shown as a list (names are isolated with <bdi>). */
     affected?: string[];
     confirm_label?: string;
+    cancel_label?: string;
     danger?: boolean;
     irreversible?: boolean;
     /** May throw: the error text is shown and the dialog stays open. */
@@ -24,6 +25,7 @@
     message,
     affected = [],
     confirm_label,
+    cancel_label,
     danger = false,
     irreversible = false,
     onconfirm,
@@ -62,7 +64,7 @@
   {#if irreversible}<p class="muted">{t('common.irreversible')}</p>{/if}
   {#if error}<p class="err" role="alert">{error}</p>{/if}
   {#snippet footer()}
-    <Button onclick={() => (open = false)} disabled={busy}>{t('common.cancel')}</Button>
+    <Button onclick={() => (open = false)} disabled={busy}>{cancel_label ?? t('common.cancel')}</Button>
     <Button variant={danger ? 'danger' : 'primary'} {busy} onclick={confirm}>{confirm_label ?? t('common.confirm')}</Button>
   {/snippet}
 </Dialog>

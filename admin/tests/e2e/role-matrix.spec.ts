@@ -5,7 +5,7 @@ import { expect, login_as, MOCK, test, USERS, type username, api_of } from './fi
 
 const ROUTES = [
   '/live', '/setup/branches', '/setup/services', '/setup/priorities', '/setup/counters', '/setup/users', '/setup/roles',
-  '/settings', '/branding', '/branding/library', '/texts', '/kiosk', '/ticket', '/displays', '/ads',
+  '/settings', '/branding', '/branding/library', '/texts', '/kiosk', '/ticket', '/displays', '/displays/layout', '/displays/rates', '/ads',
   '/playlists', '/voice', '/stats', '/audit', '/profile',
 ];
 
@@ -109,6 +109,16 @@ for (const username of ['viewer', 'manager', 'admin', 'super'] as username[]) {
       await expect(page.getByTestId('ad-delete').first(), `${role} ads delete`).toBeVisible();
       await page.goto('playlists?branch=1');
       await expect(page.getByTestId('playlist-new'), `${role} playlists new`).toBeVisible();
+    }
+
+    // TV settings: managers read them, admins change them.
+    for (const [path, name] of [['displays/layout', 'display.layout'], ['displays/rates', 'exchange.show_rates'], ['voice', 'announcement.mode']] as const) {
+      if (!can_open(role, `/${path}`)) continue;
+      await page.goto(`${path}?branch=1`);
+      await expect(page.getByTestId('settings-form')).toBeVisible();
+      if (can(role, 'settings.edit')) await expect(page.locator(`[name="${name}"]`), `${role} ${path} edit`).toBeEnabled();
+      else await expect(page.locator(`[data-testid=setting-value][data-name="${name}"]`), `${role} ${path} edit`).not.toBeEmpty();
+      await expect(page.getByTestId('settings-save'), `${role} ${path} save`).toHaveCount(can(role, 'settings.edit') ? 1 : 0);
     }
 
     // US9: the voice page uploads a pack per language for those who may change voices.

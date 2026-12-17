@@ -11,6 +11,7 @@
   import Button from '$lib/ui/Button.svelte';
   import Icon from '$lib/ui/Icon.svelte';
   import { toasts } from '$lib/ui/toast.svelte';
+  import { watch_unsaved } from '$lib/ui/unsaved';
   import type { settings_form } from './form.svelte';
   import SettingRow from './SettingRow.svelte';
 
@@ -28,6 +29,8 @@
   const editable = $derived(shown.some((d) => can_edit_setting(role, d)));
   const conflicts = $derived(form.conflicts.map((k) => form.by_key.get(k)).filter((d): d is setting_definition => !!d));
   const pending = $derived(Object.keys(form.edits).length);
+
+  $effect(() => watch_unsaved({ dirty: () => form.dirty, discard: () => form.cancel() }));
 
   async function save(e: SubmitEvent) {
     e.preventDefault();

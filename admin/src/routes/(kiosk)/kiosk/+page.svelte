@@ -9,7 +9,6 @@
   let screen = $state<'services' | 'welcome'>('services');
 </script>
 
-<h1>{t('nav.kiosk')}</h1>
 <PreviewedSettings path="/kiosk" groups={['kiosk']} intro={t('kiosk.intro')}>
   {#snippet previews(data)}
     <fieldset class="screens" data-testid="kiosk-screen-picker">

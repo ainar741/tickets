@@ -12,20 +12,23 @@
   const PDI = String.fromCharCode(0x2069);
   const isolate = (s: string) => FSI + s + PDI;
 
-  function change(id: string) {
+  async function change(select: HTMLSelectElement) {
+    const id = select.value;
     const path = page.url.pathname.slice(base.length) || '/';
     const stay = !!route_of(path)?.branch_scoped;
     // On the same page, keep its other parameters (the settings level, a filter…).
     const query = new URLSearchParams(stay ? page.url.searchParams : undefined);
     query.set('branch', id);
-    void goto(`${base}${stay ? path : '/live'}?${query}`);
+    await goto(`${base}${stay ? path : '/live'}?${query}`);
+    // Stopped by unsaved edits: show the branch still open.
+    select.value = String(session.selected_branch_id ?? '');
   }
 </script>
 
 {#if session.branches.length > 1}
   <label class="branch">
     <span>{t('shell.branch')}</span>
-    <select name="branch" value={session.selected_branch_id} onchange={(e) => change(e.currentTarget.value)}>
+    <select name="branch" value={session.selected_branch_id} onchange={(e) => change(e.currentTarget)}>
       {#each session.branches as b (b.id)}
         <option value={b.id}>{isolate(localized(b.name))}</option>
       {/each}

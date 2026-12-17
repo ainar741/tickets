@@ -10,6 +10,7 @@ import { apply_default_language, t } from '$lib/i18n/index.svelte';
 import { branch_store } from '$lib/live/branch_store.svelte';
 import { server_clock } from '$lib/time/server_clock';
 import { toasts } from '$lib/ui/toast.svelte';
+import { discard_unsaved } from '$lib/ui/unsaved';
 import { can_open, route_of } from './permissions';
 import { clear_token, get_token, set_token } from './token';
 
@@ -164,6 +165,8 @@ export async function refresh(): Promise<void> {
     session.branches = branches;
     const next = branch_after_loss(before, branches, session.selected_branch_id);
     const path = location.pathname.slice(base.length) || '/';
+    const lost = next !== session.selected_branch_id || !can_open(user.role, path);
+    if (lost) discard_unsaved(); // no longer allowed to save them
     if (next !== session.selected_branch_id) {
       if (!next) await goto(`${base}/no-branch`);
       else await goto(`${base}${route_of(path)?.branch_scoped ? path : '/live'}?branch=${encodeURIComponent(next)}`);

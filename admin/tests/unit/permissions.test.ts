@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { ABILITIES, ROLES, view_only } from '../../src/lib/auth/permissions';
 import { describe, expect, it } from 'vitest';
 import type { role, setting_definition } from '../../src/lib/api/types';
-import { ACTIONS, can, can_edit_asset_kind, can_edit_setting, can_open, menu_for, menu_groups_for, menu_path_of, ROUTES, route_of, visible_setting, type action } from '../../src/lib/auth/permissions';
+import { ACTIONS, can, can_edit_asset_kind, can_edit_setting, can_open, menu_for, menu_groups_for, menu_path_of, ROUTES, route_of, tabs_for, visible_setting, type action } from '../../src/lib/auth/permissions';
 
 const roles: role[] = ['viewer', 'branch_manager', 'bank_admin', 'superadmin'];
 
@@ -25,7 +25,9 @@ const PAGES: Record<string, [boolean, boolean, boolean, boolean]> = {
   '/displays': [false, true, true, true],
   '/ads': [false, true, true, true],
   '/playlists': [false, true, true, true],
-  '/voice': [false, false, true, true],
+  '/displays/layout': [false, true, true, true],
+  '/displays/rates': [false, true, true, true],
+  '/voice': [false, true, true, true],
   '/stats': [true, true, true, true],
   '/audit': [false, true, true, true],
   '/profile': [false, false, true, true],
@@ -98,11 +100,11 @@ describe('pages', () => {
     const shape = (r: role) => Object.fromEntries(menu_groups_for(r).map((g) => [g.id, g.items.map((i) => i.path)]));
     expect(shape('superadmin')).toEqual({
       follow: ['/live', '/stats', '/audit'],
-      customer: ['/kiosk', '/ticket', '/displays', '/ads', '/voice', '/texts'],
+      customer: ['/displays', '/kiosk', '/texts'],
       configure: ['/setup', '/settings', '/branding', '/profile'],
     });
     expect(shape('bank_admin').configure).toEqual(['/setup', '/settings', '/branding/library', '/profile']);
-    expect(shape('branch_manager')).toEqual({ follow: ['/live', '/stats', '/audit'], customer: ['/displays', '/ads', '/texts'], configure: ['/settings'] });
+    expect(shape('branch_manager')).toEqual({ follow: ['/live', '/stats', '/audit'], customer: ['/displays', '/texts'], configure: ['/settings'] });
     expect(shape('viewer')).toEqual({ follow: ['/live', '/stats'], customer: ['/texts'], configure: ['/settings'] });
     expect(menu_groups_for('agent')).toEqual([]);
   });
@@ -114,7 +116,16 @@ describe('pages', () => {
     }
     expect(menu_path_of('superadmin', '/branding/library')).toBe('/branding');
     expect(menu_path_of('bank_admin', '/branding/library')).toBe('/branding/library');
-    expect(menu_path_of('branch_manager', '/playlists')).toBe('/ads');
+    expect(menu_path_of('branch_manager', '/playlists')).toBe('/displays');
+    expect(menu_path_of('bank_admin', '/ticket')).toBe('/kiosk');
+  });
+
+  it('a menu entry lists its tabs, those the role may open', () => {
+    const tabs = (r: role, path: string) => tabs_for(r, path).map((x) => x.path);
+    expect(tabs('bank_admin', '/displays')).toEqual(['/displays', '/displays/layout', '/ads', '/playlists', '/voice', '/displays/rates']);
+    expect(tabs('branch_manager', '/displays')).toEqual(tabs('bank_admin', '/displays'));
+    expect(tabs('bank_admin', '/kiosk')).toEqual(['/kiosk', '/ticket']);
+    expect(tabs('viewer', '/displays')).toEqual([]);
   });
 
   it('the longest route owns a path', () => {

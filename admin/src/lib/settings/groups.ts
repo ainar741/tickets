@@ -31,7 +31,15 @@ export function group_title(id: string): string {
 }
 
 /** Groups that have a page of their own, with previews. */
-const OWN_PAGE: Record<string, string> = { kiosk: '/kiosk', ticket: '/ticket', brand: '/branding', theme: '/branding' };
+const OWN_PAGE: Record<string, string> = {
+  display: '/displays/layout',
+  exchange: '/displays/rates',
+  announcement: '/voice',
+  kiosk: '/kiosk',
+  ticket: '/ticket',
+  brand: '/branding',
+  theme: '/branding',
+};
 
 /** Sections of the settings list; `other` takes every group the dashboard does not know yet. */
 const SECTIONS: readonly { id: string; groups: readonly string[] }[] = [

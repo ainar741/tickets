@@ -73,6 +73,25 @@ export function sample_call(services: readonly service[], counters: readonly cou
   return { number: `${service?.code ?? 'A'}045`, service, counter_number: counter?.number ?? 3 };
 }
 
+export interface sample_row {
+  number: string;
+  counter: number;
+  /** Set when there is one row per service. */
+  service: service | null;
+}
+
+/** Share of the TV for ads, 0–80 % (`display.ad_ratio_percent`; 60 when unknown, as on the TV). */
+export const ad_percent = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? Math.max(0, Math.min(80, v)) : 60);
+
+/** Sample recent calls: the last one of each service, or the last N (`global`) of all of them. */
+export function sample_recent(services: readonly service[], mode: unknown, count: unknown): sample_row[] {
+  const number = (s: service, n: number) => `${s.code}${String(n).padStart(3, '0')}`;
+  if (mode !== 'global') return services.map((s, i) => ({ number: number(s, 45 - i * 3), counter: (i % 5) + 1, service: s }));
+  if (!services.length) return [];
+  const n = typeof count === 'number' && Number.isFinite(count) ? Math.max(1, Math.min(10, count)) : 5;
+  return Array.from({ length: n }, (_, i) => ({ number: number(services[i % services.length]!, 45 - i), counter: (i % 5) + 1, service: null }));
+}
+
 /** Width of the paper on screen: CSS px are 1/96 inch. */
 export const paper_px = (mm: number): number => (mm * 96) / 25.4;
 
