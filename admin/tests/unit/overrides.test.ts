@@ -1,5 +1,6 @@
 // data-model §9 LayoutOverrideDraft: which settings a TV may override, "same as branch",
 // and that an override equal to the branch's value is dropped (US8 AS7).
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   can_override, clean_overrides, clear_override, from_server_path, overridable_definitions, same_as_branch, set_override, validate_overrides, value_for, visible_overrides,
@@ -24,6 +25,11 @@ const branch = { 'display.layout': 'adsLeft', 'display.ad_ratio_percent': 40, 't
 describe('overridable settings', () => {
   it('audience display, no asset, no deprecated alias', () => {
     expect(overridable_definitions(defs).map((d) => d.key)).toEqual(['display.layout', 'display.ad_ratio_percent', 'theme.primary']);
+  });
+
+  it('opening hours and holidays belong to the branch, not to one TV', () => {
+    const { settings } = JSON.parse(readFileSync(new URL('../../../contracts/settings.json', import.meta.url), 'utf8')) as { settings: setting_definition[] };
+    expect(overridable_definitions(settings).filter((d) => d.key.startsWith('hours.'))).toEqual([]);
   });
 
   it('branch managers and above; settings kept for a higher role stay with it', () => {

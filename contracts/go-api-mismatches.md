@@ -47,3 +47,7 @@ routes and what the clients rely on.
   `position` must stop.
 - **New settings group `ticker`**: `display.ticker_text` and `exchange.*` moved to it. Only
   the dashboard uses groups; keys and values are unchanged.
+- **Opening hours are no longer sent to the TV (2026-12-17).** `hours.weekly` and
+  `hours.holidays` lost the `display` audience: the TV never used them, and the tag offered
+  them as per-TV settings. `layout_overrides` with either key now answers `not_overridable`;
+  `upgrade` removes the stored ones.
