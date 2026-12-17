@@ -111,6 +111,18 @@ test.describe('US1 sign-in and roles', () => {
     await expect(page).toHaveURL(/\/admin\/stats\?branch=2$/);
   });
 
+  test('the user and sign-out stay in view at the end of the menu, even in a short window', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 480 });
+    await login_as(page, 'super', 'stats');
+    const account = page.getByTestId('account');
+    await expect(account).toContainText('Super');
+    const out = account.getByRole('button', { name: 'Se déconnecter' });
+    await expect(out).toBeInViewport({ ratio: 1 });
+    await expect(page.locator('header').getByRole('button', { name: 'Se déconnecter' })).toHaveCount(0);
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await expect(out).toBeInViewport({ ratio: 1 });
+  });
+
   test('sign-out ends the session', async ({ page }) => {
     await login_as(page, 'viewer');
     await page.getByRole('button', { name: 'Se déconnecter' }).click();
