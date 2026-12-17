@@ -21,9 +21,9 @@ rather than beside it.
 
 - Q: Service names in several languages? → A: Yes, the contract's `{fr, en, ar}` name. The
   Go API now serves it (no mismatch entry needed).
-- Q: Priority categories? → A: Yes. When the branch has priority categories, a category
-  choice follows the service, its first choice a normal ticket (as the Go API and jiro's
-  kiosk already do).
+- Q: Priority categories? → A: Yes. When priority handling is on (`priority.mode` is not
+  `none`) and the bank has priority categories, a category choice follows the service, its
+  first choice a normal ticket. Otherwise the tap on the service prints the ticket.
 - Q: How long does the ticket screen stay up? → A: 8 seconds, with an "OK" button to close
   it early. The ticket is printed now, so the screen is a confirmation. When printing fails,
   the screen says so, asks the customer to note the number, and stays 20 seconds.
