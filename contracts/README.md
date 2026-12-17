@@ -74,7 +74,7 @@ Each bank chooses one, and can override it per service:
 
 ## 5. Settings (what the admin chooses)
 
-- Definitions are in `settings.json` (80 settings) and served by `GET /settings/schema`. **The dashboard builds its forms from this list.**
+- Definitions are in `settings.json` (88 settings) and served by `GET /settings/schema`. **The dashboard builds its forms from this list.**
 - **Resolution order:** service → branch → global → default.
 - **`audience`** controls who receives a value. **`depends_on`** hides fields that don't apply.
 - **`edit_role`** is the lowest role that may change a setting (absent = `bank_admin`). The bank's look (`brand.*`, `theme.*`, `ticket.logo`) is `superadmin`: the vendor sets it once, bank admins see it read-only. The same goes for the asset kinds only those settings use (`logo`, `logoMono`, `background`, `font`, `ticketLogo`).
@@ -91,6 +91,7 @@ Each bank chooses one, and can override it per service:
 | `transfer.*` | Allowed or not, front or back of the target queue |
 | `announcement.*` | Chime + voice; languages **and their order** (ar/fr/en); repeat; say the counter number or not; volume; ad volume during the announcement; an uploaded **voice pack per language** |
 | `display.*` | **Layout** (`adsLeft`, `adsRight`, `adsTop`, `adsFullscreen`, `callsOnly`); last call **per service** or last N; languages; side-by-side or alternating; digits; colors; ticker; clock |
+| `exchange.*` | Currency exchange rates in the TV's ticker band: on or off, then a list of `{currency, unit, buy, sell, image}` (`exchangeRates`). `image` is an `icon` asset, or null for the app's own flag |
 | `ticket.*` | Printed languages (**FR/EN only, never Arabic**), position, estimated wait, header and footer; logo, paper width (58/80 mm), **which blocks and in what order**, QR code content |
 | `hours.*` | Weekly hours (several ranges per day), holidays, enforcement, stop issuing N minutes before closing |
 | `day_close.*` | Auto-close time, what happens to unserved tickets |
@@ -106,7 +107,7 @@ One installation serves one bank, and the same build serves every bank. Nothing 
 - **Assets** (`/assets`) are the bank's files: `logo`, `logoMono`, `ticketLogo`, `icon`, `background`, `font`, `voicePack`.
   - The server detects the file type from the content and checks it against the kind (see `asset_kind`). Max 20 MB.
   - A voice pack is a zip with `pack.json` at its root, in the same format as `tv-display/voice/<lang>/pack.json`. The server rejects it if `lang` differs from the upload's `language` or if a listed clip is missing.
-  - Settings of type `asset` and `Service.icon` point to assets by id. An asset still in use cannot be deleted (`409 asset_in_use`, `details` lists each `asset_reference`: a setting at a scope, or a service icon). Likewise `ad_in_use` gives `details.playlist_ids` and `playlist_in_use` gives `details.display_ids`.
+  - Settings of type `asset`, the `image` of each `exchangeRates` row and `Service.icon` point to assets by id. An asset still in use cannot be deleted (`409 asset_in_use`, `details` lists each `asset_reference`: a setting at a scope, or a service icon). Likewise `ad_in_use` gives `details.playlist_ids` and `playlist_in_use` gives `details.display_ids`.
   - Every `/live` answer carries `assets`; `assets` is named on `/events` when the list changes.
 - **Settings** hold the rest: `brand.*`, `theme.*`, `kiosk.*`, the `ticket.*` template and `announcement.voice_pack.*` (see section 5). Apps take every colour, font, logo and layout choice from them.
 - **Texts:** every fixed text a customer sees is in `strings.json` with its default. The admin overrides any of them per language, bank-wide or per branch (`GET/PATCH /texts`).

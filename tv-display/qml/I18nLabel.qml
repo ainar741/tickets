@@ -19,7 +19,7 @@ Item {
     readonly property var settings: tv.settings
     readonly property var languages: settings["display.languages"] && settings["display.languages"].length
                                      ? settings["display.languages"] : ["ar", "fr"]
-    readonly property bool alternate: settings["display.language_mode"] === "alternate"
+    property bool alternate: settings["display.language_mode"] === "alternate"
     readonly property bool eastern: settings["display.digits"] === "eastern"
     // The window owns one counter so that every label switches at the same time.
     readonly property int alt_index: (Window.window && Window.window.alt_index !== undefined) ? Window.window.alt_index : 0

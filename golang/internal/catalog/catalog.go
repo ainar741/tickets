@@ -131,8 +131,9 @@ func For(audience []string, client string) bool {
 }
 
 var (
-	color_re = regexp.MustCompile(`^#[0-9A-Fa-f]{6}$`)
-	time_re  = regexp.MustCompile(`^([01][0-9]|2[0-3]):[0-5][0-9]$`)
+	color_re    = regexp.MustCompile(`^#[0-9A-Fa-f]{6}$`)
+	currency_re = regexp.MustCompile(`^[A-Z]{3}$`)
+	time_re     = regexp.MustCompile(`^([01][0-9]|2[0-3]):[0-5][0-9]$`)
 )
 
 // issue builds a validation issue under path.
@@ -241,6 +242,8 @@ func Validate_setting(s *Setting, path string, value any, assets Asset_lookup) [
 		return validate_weekly_hours(path, value)
 	case "holidays":
 		return validate_holidays(path, value)
+	case "exchangeRates":
+		return validate_exchange_rates(s, path, value, assets)
 	default:
 		return []serializers.Issue{issue(path, "invalid_value", "unsupported setting type %s", s.Type)}
 	}
@@ -358,6 +361,60 @@ func validate_holidays(path string, value any) []serializers.Issue {
 		}
 		for k := range m {
 			if k != "date" && k != "label" {
+				issues = append(issues, issue(p+"."+k, "unknown_key", "unknown field"))
+			}
+		}
+	}
+	return issues
+}
+
+// max_exchange_rates is the longest list of exchange rates.
+const max_exchange_rates = 20
+
+// validate_exchange_rates checks a list of {currency, unit, buy, sell, image}.
+func validate_exchange_rates(s *Setting, path string, value any, assets Asset_lookup) []serializers.Issue {
+	list, ok := value.([]any)
+	if !ok {
+		return []serializers.Issue{issue(path, "invalid_type", "must be a list")}
+	}
+	var issues []serializers.Issue
+	if len(list) > max_exchange_rates {
+		is := issue(path, "too_long", "at most %d currencies", max_exchange_rates)
+		is.Params = map[string]any{"max": max_exchange_rates}
+		issues = append(issues, is)
+	}
+	seen := map[string]bool{}
+	for i, r := range list {
+		p := fmt.Sprintf("%s.%d", path, i)
+		m, ok := r.(map[string]any)
+		if !ok {
+			issues = append(issues, issue(p, "invalid_type", "must be an object"))
+			continue
+		}
+		currency, _ := m["currency"].(string)
+		if !currency_re.MatchString(currency) {
+			issues = append(issues, issue(p+".currency", "invalid_format", "must be a 3-letter code like EUR"))
+		} else if seen[currency] {
+			issues = append(issues, issue(p+".currency", "duplicate_item", "currency listed twice"))
+		}
+		seen[currency] = true
+		if unit, _ := m["unit"].(float64); unit != 1 && unit != 100 {
+			issues = append(issues, issue(p+".unit", "not_in_options", "must be 1 or 100"))
+		}
+		for _, side := range []string{"buy", "sell"} {
+			if price, ok := m[side].(float64); !ok {
+				issues = append(issues, issue(p+"."+side, "required", "must be a number"))
+			} else if price <= 0 {
+				issues = append(issues, issue(p+"."+side, "out_of_range", "must be above 0"))
+			}
+		}
+		if _, ok := m["image"]; !ok {
+			issues = append(issues, issue(p+".image", "required", "an icon asset id or null"))
+		} else {
+			issues = append(issues, Validate_setting(&Setting{Type: "asset", Asset_kinds: s.Asset_kinds}, p+".image", m["image"], assets)...)
+		}
+		for k := range m {
+			if !slices.Contains([]string{"currency", "unit", "buy", "sell", "image"}, k) {
 				issues = append(issues, issue(p+"."+k, "unknown_key", "unknown field"))
 			}
 		}

@@ -321,6 +321,62 @@ private slots:
         QCOMPARE(find_in(row, QStringLiteral("row_number"))->property("color").value<QColor>(), on_accent);
     }
 
+    // 005: the ticker band shows the bank's text, then each currency with its image and prices.
+    void exchange_rates_scroll_in_the_ticker()
+    {
+        const auto rate = [](const char *currency, int unit, double buy, double sell, const QJsonValue &image) {
+            return QJsonObject{ { QStringLiteral("currency"), QLatin1String(currency) }, { QStringLiteral("unit"), unit },
+                                { QStringLiteral("buy"), buy }, { QStringLiteral("sell"), sell }, { QStringLiteral("image"), image } };
+        };
+        // The palette's logo stands for an uploaded currency image.
+        QJsonObject l = live(QStringLiteral("bna-dark"), QStringLiteral("adsLeft"), {});
+        QJsonObject s = l.value(QLatin1String("settings")).toObject();
+        const QJsonValue uploaded = s.value(QLatin1String("brand.logo"));
+        QVERIFY(uploaded.isDouble());
+        s.insert(QStringLiteral("display.languages"), QJsonArray{ QStringLiteral("ar"), QStringLiteral("fr") });
+        s.insert(QStringLiteral("display.ticker_text"), QJsonObject{ { QStringLiteral("fr"), QString() } });
+        s.insert(QStringLiteral("exchange.show_rates"), true);
+        s.insert(QStringLiteral("exchange.rates"),
+                 QJsonArray{ rate("EUR", 1, 145.2, 147.8, QJsonValue::Null), rate("JPY", 100, 85.1234, 90, uploaded),
+                             rate("XOF", 100, 22, 23.5, QJsonValue::Null) });
+        l.insert(QStringLiteral("settings"), s);
+        apply(l);
+        show(1920, 1080);
+
+        QQuickItem *ticker = find(QStringLiteral("ticker"));
+        QVERIFY(ticker->isVisible()); // rates alone are enough
+        const auto part = [this](int i, const char *name) {
+            return find_in(find(QStringLiteral("ticker_rate_%1").arg(i)), QLatin1String(name));
+        };
+        QCOMPARE(part(0, "rate_image")->property("source").toUrl(), QUrl(QStringLiteral("qrc:/flags/EUR.png")));
+        QTRY_VERIFY(part(0, "rate_image")->isVisible());
+        QTRY_COMPARE(part(0, "rate_image")->property("status").toInt(), 1);
+        QCOMPARE(part(0, "rate_currency")->property("text").toString(), QStringLiteral("EUR"));
+        QCOMPARE(part(0, "rate_buy")->property("text").toString(), QStringLiteral("145.20"));
+        QCOMPARE(part(0, "rate_sell")->property("text").toString(), QStringLiteral("147.80"));
+        QVERIFY(part(1, "rate_image")->property("source").toUrl().isLocalFile());
+        QCOMPARE(part(1, "rate_currency")->property("text").toString(), QStringLiteral("100 JPY"));
+        QCOMPARE(part(1, "rate_buy")->property("text").toString(), QStringLiteral("85.1234"));
+        QVERIFY(!part(2, "rate_image")->isVisible()); // no flag for it: the code alone
+
+        // It starts outside on the right and moves left at once.
+        QQuickItem *band = find(QStringLiteral("ticker_band"));
+        QTRY_VERIFY(band->x() > ticker->width() / 2);
+        const qreal before = band->x();
+        QTRY_VERIFY(band->x() < before - 5);
+        if (const QString dir = qEnvironmentVariable("BQ_TEST_SHOTS"); !dir.isEmpty()) {
+            QTest::qWait(11000);
+            window()->grabWindow().save(dir + QStringLiteral("/rates.png"));
+        }
+
+        // Switched off, with no text either: no band.
+        s.insert(QStringLiteral("exchange.show_rates"), false);
+        l.insert(QStringLiteral("settings"), s);
+        apply(l);
+        settle();
+        QVERIFY(!ticker->isVisible());
+    }
+
     void the_banks_logo_and_background_show()
     {
         apply(live(QStringLiteral("bna-dark"), QStringLiteral("adsLeft"), {}));

@@ -43,6 +43,13 @@ qt_add_resources(bqtv_core "contracts"
     BASE "${CMAKE_CURRENT_SOURCE_DIR}/../contracts"
     FILES "${CMAKE_CURRENT_SOURCE_DIR}/../contracts/settings.json"
 )
+# Small flags for the exchange rates (flag-icons, MIT), as :/flags/<currency>.png.
+file(GLOB bqtv_flags CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/flags/*.png")
+qt_add_resources(bqtv_core "flags"
+    PREFIX "/"
+    BASE "${CMAKE_CURRENT_SOURCE_DIR}"
+    FILES ${bqtv_flags}
+)
 
 # ---------------------------------------------------------------- look
 # The look shared with the kiosk (specs/004-look-refresh): BankQueue.Look and the
@@ -71,6 +78,7 @@ qt_add_qml_module(bqtv_qml
         qml/Waiting_icon.qml
         qml/AdPanel.qml
         qml/Ticker.qml
+        qml/Ticker_rate.qml
         qml/Clock.qml
         qml/OfflineDot.qml
 )

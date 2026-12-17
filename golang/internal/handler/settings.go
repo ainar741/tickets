@@ -464,11 +464,11 @@ func (v *Asset_view) Create(w http.ResponseWriter, req *http.Request) {
 	write_json(w, http.StatusCreated, a)
 }
 
-// asset_setting_keys are the settings of type asset.
-func asset_setting_keys() []string {
+// setting_keys are the settings of one type.
+func setting_keys(kind string) []string {
 	var keys []string
 	for _, s := range catalog.Settings {
-		if s.Type == "asset" {
+		if s.Type == kind {
 			keys = append(keys, s.Key)
 		}
 	}
@@ -488,7 +488,7 @@ func (v *Asset_view) Delete(w http.ResponseWriter, req *http.Request) {
 		forbidden(w, "only a superadmin changes the bank's look")
 		return
 	}
-	refs, err := db.Asset.References(a.ID, asset_setting_keys())
+	refs, err := db.Asset.References(a.ID, setting_keys("asset"), setting_keys("exchangeRates"))
 	if err != nil {
 		internal_error(w, err)
 		return
