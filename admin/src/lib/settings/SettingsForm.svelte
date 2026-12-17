@@ -13,6 +13,7 @@
   import { toasts } from '$lib/ui/toast.svelte';
   import { watch_unsaved } from '$lib/ui/unsaved';
   import type { settings_form } from './form.svelte';
+  import { group_title, groups_of } from './groups';
   import SettingRow from './SettingRow.svelte';
 
   interface props {
@@ -20,8 +21,10 @@
     /** The settings of this form (e.g. one group), in order. */
     definitions: setting_definition[];
     assets?: asset[];
+    /** Name each group of settings above its rows. */
+    headings?: boolean;
   }
-  let { form, definitions, assets = [] }: props = $props();
+  let { form, definitions, assets = [], headings = false }: props = $props();
 
   const role = $derived(session.user?.role);
   const may_edit = $derived(can(role, 'settings.edit'));
@@ -67,10 +70,22 @@
     <p class="muted" data-testid="settings-empty">{t('settings.none_at_level')}</p>
   {/if}
 
-  {#each shown as def (def.key)}
-    {@const field_editable = can_edit_setting(role, def)}
-    <SettingRow {def} {form} {assets} view_only={!field_editable} readonly={form.saving} />
-  {/each}
+  {#snippet rows(defs: setting_definition[])}
+    {#each defs as def (def.key)}
+      <SettingRow {def} {form} {assets} view_only={!can_edit_setting(role, def)} readonly={form.saving} />
+    {/each}
+  {/snippet}
+  {#if headings}
+    <!-- A group with nothing to set at this level has no row, so no heading either. -->
+    {#each groups_of(shown) as g (g.id)}
+      <section class="group" data-group={g.id} aria-labelledby="group-{g.id}">
+        <h2 id="group-{g.id}">{group_title(g.id)}</h2>
+        {@render rows(g.definitions)}
+      </section>
+    {/each}
+  {:else}
+    {@render rows(shown)}
+  {/if}
 
   {#if may_edit && editable}
     <div class="bar" class:dirty={form.dirty}>
@@ -115,6 +130,12 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 0.5rem;
+  }
+  .group {
+    margin-block-end: 2rem;
+  }
+  .group h2 {
+    margin-block: 0;
   }
   .bar {
     position: sticky;

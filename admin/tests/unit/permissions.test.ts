@@ -16,7 +16,7 @@ const PAGES: Record<string, [boolean, boolean, boolean, boolean]> = {
   '/setup/counters': [false, false, true, true],
   '/setup/users': [false, false, true, true],
   '/setup/roles': [false, false, true, true],
-  '/settings/missed_call': [true, true, true, true],
+  '/settings/queue': [true, true, true, true],
   '/branding': [false, false, false, true], // 004 US4: the look is the superadmin's
   '/branding/library': [false, false, true, true],
   '/texts': [true, true, true, true],
@@ -79,7 +79,7 @@ describe('pages', () => {
     const routes = [...md.matchAll(/^\| `(\/[a-z\-/[\]]+)`/gm)].map((m) => m[1]!).filter((r) => r !== '/login');
     expect(routes.length).toBeGreaterThan(15);
     for (const r of routes) {
-      const probe = r.replace('[group]', 'missed_call').replace(/^\/setup\/ branches.*/, '/setup/branches');
+      const probe = r.replace('[section]', 'queue').replace(/^\/setup\/ branches.*/, '/setup/branches');
       expect(Object.keys(PAGES), r).toContain(probe);
     }
   });

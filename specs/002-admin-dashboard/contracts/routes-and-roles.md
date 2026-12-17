@@ -22,17 +22,16 @@ Legend: **R** = page visible, read only. **W** = page visible with its actions.
 | `/setup/counters` | US3 | — | — | W | W | `GET/POST /counters`, `PATCH/DELETE /counters/{id}` |
 | `/setup/users` | US3 | — | — | W | W | `GET/POST /users`, `PATCH/DELETE /users/{id}` |
 | `/setup/roles` | US3 | — | — | R | R | none (what each role may do, from `permissions.ts`) |
-| `/settings/[group]` | US4 | R | R | W | W | `GET /settings/schema`, `GET/PATCH /settings` |
+| `/settings/[section]` | US4 | R | R | W | W | `GET /settings/schema`, `GET/PATCH /settings` |
 | `/branding` | US5 | — | — | R | W | settings `brand.*`, `theme.*` (`editRole: superadmin`); `GET /assets`, `GET /texts` (preview) |
 | `/branding/library` | US5 | — | — | W¹ | W | `GET/POST /assets`, `DELETE /assets/{id}`, `GET /settings` (references) |
 | `/texts` | US6 | R | R | W | W | `GET /texts/catalog`, `GET/PATCH /texts` |
 | `/kiosk` | US7 | — | — | W | W | settings `kiosk.*`; `GET /services`, `GET /assets` |
 | `/ticket` | US7 | — | — | W² | W | settings `ticket.*` |
 | `/displays` | US8 | — | W | W | W | `/live` `displays` (read again on `displays`), `GET /displays`, `PATCH/DELETE /displays/{id}`, `POST /displays/{id}/command` |
-| `/ads` | US8 | — | W | W | W | `GET/POST /ads`, `DELETE /ads/{id}` |
-| `/playlists` | US8 | — | W | W | W | `GET/POST /playlists`, `PATCH/DELETE /playlists/{id}` |
+| `/ads` | US8 | — | W | W | W | `GET/POST /ads`, `DELETE /ads/{id}`, `GET/POST /playlists`, `PATCH/DELETE /playlists/{id}`, `GET /displays` |
 | `/displays/layout` | US8 | — | R | W | W | settings `display.*`; preview: `GET /services`, `/assets`, `/counters`, `/texts` |
-| `/displays/rates` | 005 | — | R | W | W | settings `exchange.*`; `GET /assets` |
+| `/displays/ticker` | 005 | — | R | W | W | settings `display.ticker_text`, `exchange.*`; `GET /assets` |
 | `/voice` | US9 | — | R | W | W | settings `announcement.*`, `POST /assets` (voicePack) |
 | `/stats` | US10 | R | R | R | R | `GET /stats/summary`, `/timeseries`, `/breakdown`, `/export` |
 | `/audit` | US11 | — | R | R | R | `GET /audit` |
@@ -41,7 +40,11 @@ Legend: **R** = page visible, read only. **W** = page visible with its actions.
 Viewers and branch managers see `/settings` and `/texts` read-only (US4 AS6). The branding,
 kiosk and ticket pages are configuration editors, so they are shown to bank admins and above
 only. Branch managers read the settings of the TVs on the TV tabs (layout, announcements,
-exchange rates); viewers read them in `/settings`.
+ticker); viewers read them in `/settings`.
+
+`/settings` is one tab per section: `queue` (missed calls, numbering, priorities, transfers),
+`hours` and `system`. Roles that can't open the page of a screen also get its settings there:
+`screens`, and the printed ticket in `queue`. Any other section opens the first tab.
 
 The bank's look belongs to the vendor (CR-6). Each setting definition carries `editRole`
 (absent = `bank_admin`); `brand.*`, `theme.*` and `ticket.logo` are `superadmin`. Any form
@@ -82,8 +85,8 @@ Three groups; an empty group is not shown (004 FR-055):
 | Customer experience | TV (`/displays`), kiosk, texts |
 | Configuration | setup, settings, branding, profile |
 
-Everything about a screen is in its entry, as tabs: `/displays/layout`, `/ads`, `/playlists`,
-`/voice` and `/displays/rates` are tabs of `/displays`, `/ticket` a tab of `/kiosk`, and
+Everything about a screen is in its entry, as tabs: `/displays/layout`, `/ads` (with the
+playlists), `/voice` and `/displays/ticker` are tabs of `/displays`, `/ticket` a tab of `/kiosk`, and
 `/branding/library` a tab of `/branding`. A role that can't open `/branding` (bank admin)
 finds `/branding/library` in the menu instead.
 

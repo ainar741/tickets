@@ -1,39 +1,57 @@
 <script lang="ts">
-  // One group of settings (US4) at one level: the bank, the selected branch, or a service in it
-  // (`?scope=branch`, `?scope=service&service=<id>`). Everything comes from the definitions:
-  // a new setting in settings.json shows here with no change to this page (FR-017).
+  // Settings (US4): one tab per section (queue and tickets, opening hours, system), each with the
+  // settings of its groups in one form, at one level: the bank, the selected branch, or a service
+  // in it (`?scope=branch`, `?scope=service&service=<id>`). Everything comes from the definitions:
+  // a new setting in settings.json shows here with no change to this page (FR-017). Groups the
+  // role edits on their own page (TV, kiosk, ticket, look) are not here a second time.
   import { goto } from '$app/navigation';
   import { base } from '$app/paths';
   import { page } from '$app/state';
   import { api, call } from '$lib/api/client';
   import type { asset, service } from '$lib/api/types';
-  import { can, visible_setting } from '$lib/auth/permissions';
+  import { can } from '$lib/auth/permissions';
   import { id_of, session } from '$lib/auth/session.svelte';
   import { t } from '$lib/i18n/index.svelte';
   import { branch_store } from '$lib/live/branch_store.svelte';
   import { settings_form as form_state } from '$lib/settings/form.svelte';
-  import { group_title } from '$lib/settings/groups';
+  import { groups_of, settings_sections } from '$lib/settings/groups';
   import { SCOPES, type scope_t } from '$lib/settings/resolve';
   import ScopePicker from '$lib/settings/ScopePicker.svelte';
   import SettingsForm from '$lib/settings/SettingsForm.svelte';
   import { say } from '$lib/setup/text';
   import Button from '$lib/ui/Button.svelte';
-  import NotAllowed from '$lib/ui/NotAllowed.svelte';
+  import Tabs from '$lib/ui/Tabs.svelte';
 
   const form = new form_state();
 
-  const group = $derived(page.params.group ?? '');
+  const role = $derived(session.user?.role ?? null);
   const params = $derived(page.url.searchParams);
   const scope = $derived<scope_t>((SCOPES as readonly string[]).includes(params.get('scope') ?? '') ? (params.get('scope') as scope_t) : 'global');
   const service_id = $derived(scope === 'service' ? id_of(params.get('service')) : null);
   const branch_id = $derived(session.selected_branch_id);
 
-  const in_group = $derived(form.definitions.filter((d) => d.group === group));
-  // Only what this role may see (004 US4); a group with nothing for it is not allowed.
-  const definitions = $derived(in_group.filter((d) => visible_setting(session.user?.role, d)));
+  const sections = $derived(settings_sections(groups_of(form.definitions, role), role));
+  const section = $derived(sections.find((s) => s.id === page.params.section));
+  const definitions = $derived(section?.groups.flatMap((g) => g.definitions) ?? []);
   const scopes = $derived(SCOPES.filter((s) => definitions.some((d) => d.scopes.includes(s))));
   const needs_assets = $derived(definitions.some((d) => d.type === 'asset' || d.type === 'exchangeRates'));
   const needs_services = $derived(scopes.includes('service'));
+
+  // `/settings`, or a section this role does not have: the first tab.
+  $effect(() => {
+    const first = sections[0];
+    if (form.loaded && !section && first) void goto(`${base}/settings/${first.id}${page.url.search}`, { replaceState: true });
+  });
+
+  // The branch and the branch level follow from tab to tab; a service's level is for one tab only.
+  const tab_query = $derived.by(() => {
+    const q = new URLSearchParams();
+    if (branch_id) q.set('branch', String(branch_id));
+    if (scope === 'branch') q.set('scope', 'branch');
+    const s = q.toString();
+    return s ? `?${s}` : '';
+  });
+  const tabs = $derived(sections.map((s) => ({ id: s.id, label: t(`settings.section.${s.id}`), href: `${base}/settings/${s.id}${tab_query}` })));
 
   let services = $state<service[]>([]);
   let assets = $state<asset[]>([]);
@@ -77,43 +95,29 @@
     if (next === 'service' && service !== null) q.set('service', String(service));
     else q.delete('service');
     const s = q.toString();
-    void goto(`${base}/settings/${encodeURIComponent(group)}${s ? `?${s}` : ''}`, { replaceState: true, keepFocus: true, noScroll: true });
+    void goto(`${page.url.pathname}${s ? `?${s}` : ''}`, { replaceState: true, keepFocus: true, noScroll: true });
   }
 
   // A service level with no service chosen yet opens the first one.
   $effect(() => {
     if (scope === 'service' && !service_id && services.length) pick('service', services.find((s) => s.active)?.id ?? services[0]?.id ?? null);
   });
-
-  const list_href = $derived(`${base}/settings${branch_id ? `?branch=${encodeURIComponent(branch_id)}` : ''}`);
 </script>
 
-{#if form.loaded && in_group.length > 0 && definitions.length === 0}
-  <NotAllowed />
-{:else}
-<p class="crumbs"><a href={list_href}>{t('nav.settings')}</a></p>
-<h1>{group_title(group)}</h1>
+<h1>{t('nav.settings')}</h1>
 
 {#if form.load_error}
   <p class="alert-error" role="alert">{say(form.load_error)} <Button onclick={() => target && form.load(target)}>{t('common.retry')}</Button></p>
-{:else if !form.loaded}
+{:else if !section}
   <p class="muted">{t('common.loading')}</p>
-{:else if definitions.length === 0}
-  <p class="muted" data-testid="settings-unknown-group">{t('settings.unknown_group')}</p>
 {:else}
-  <ScopePicker view_only={!can(session.user?.role, 'settings.edit')} {scope} {service_id} {scopes} branch={session.selected_branch} {services} disabled={form.dirty || form.saving} onchange={pick} />
+  <Tabs {tabs} value={section.id} label={t('nav.settings')} />
+  <ScopePicker view_only={!can(role, 'settings.edit')} {scope} {service_id} {scopes} branch={session.selected_branch} {services} disabled={form.dirty || form.saving} onchange={pick} />
   {#if !scopes.includes(scope)}
     <p class="muted" data-testid="settings-empty">{t('settings.none_at_level')}</p>
   {:else if target && form.scope === target.scope && form.scope_id === target.scope_id}
-    <SettingsForm {form} {definitions} {assets} />
+    <SettingsForm {form} {definitions} {assets} headings />
   {:else}
     <p class="muted">{t('common.loading')}</p>
   {/if}
 {/if}
-{/if}
-
-<style>
-  .crumbs {
-    margin-block: 0 0.25rem;
-  }
-</style>

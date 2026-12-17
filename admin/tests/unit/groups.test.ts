@@ -46,6 +46,14 @@ describe('settings_sections (004 FR-055)', () => {
     expect(listed('viewer')).toEqual(expect.arrayContaining(['kiosk', 'ticket', 'display', 'ticker', 'announcement']));
   });
 
+  it('is three tabs for admins; read-only roles also get the screens they have no page for', () => {
+    const tabs = (role: Parameters<typeof settings_sections>[1]) => settings_sections(groups_of(defs, role), role).map((s) => s.id);
+    expect(tabs('bank_admin')).toEqual(['queue', 'hours', 'system']);
+    expect(tabs('superadmin')).toEqual(['queue', 'hours', 'system']);
+    expect(tabs('branch_manager')).toEqual(['queue', 'hours', 'screens', 'system']);
+    expect(tabs('viewer')).toEqual(['queue', 'hours', 'screens', 'system']);
+  });
+
   it('puts an unknown group under "other"', () => {
     expect(settings_sections([{ id: 'future' }, { id: 'ui' }], 'superadmin')).toEqual([
       { id: 'system', groups: [{ id: 'ui' }] },
