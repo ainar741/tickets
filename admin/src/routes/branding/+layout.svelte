@@ -13,8 +13,8 @@
   const query = $derived(session.selected_branch_id ? `?branch=${encodeURIComponent(session.selected_branch_id)}` : '');
   const current = $derived(page.url.pathname.replace(/\/+$/, '').endsWith('/library') ? 'library' : 'look');
   const tabs = $derived([
-    { id: 'look', label: t('branding.tab.look'), href: `${base}/branding${query}` },
-    { id: 'library', label: t('branding.tab.library'), href: `${base}/branding/library${query}` },
+    { id: 'look', label: t('branding.tab.look'), icon: 'branding' as const, href: `${base}/branding${query}` },
+    { id: 'library', label: t('branding.tab.library'), icon: 'library' as const, href: `${base}/branding/library${query}` },
   ]);
 </script>
 

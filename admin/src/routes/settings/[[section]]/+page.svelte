@@ -20,9 +20,12 @@
   import SettingsForm from '$lib/settings/SettingsForm.svelte';
   import { say } from '$lib/setup/text';
   import Button from '$lib/ui/Button.svelte';
+  import type { icon_name } from '$lib/ui/Icon.svelte';
   import Tabs from '$lib/ui/Tabs.svelte';
 
   const form = new form_state();
+  /** Tab icon of each section. */
+  const ICON: Record<string, icon_name> = { queue: 'queue', hours: 'clock', screens: 'displays', system: 'system', other: 'other' };
 
   const role = $derived(session.user?.role ?? null);
   const params = $derived(page.url.searchParams);
@@ -51,7 +54,7 @@
     const s = q.toString();
     return s ? `?${s}` : '';
   });
-  const tabs = $derived(sections.map((s) => ({ id: s.id, label: t(`settings.section.${s.id}`), href: `${base}/settings/${s.id}${tab_query}` })));
+  const tabs = $derived(sections.map((s) => ({ id: s.id, label: t(`settings.section.${s.id}`), icon: ICON[s.id], href: `${base}/settings/${s.id}${tab_query}` })));
 
   let services = $state<service[]>([]);
   let assets = $state<asset[]>([]);
