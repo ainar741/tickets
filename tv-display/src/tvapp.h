@@ -1,107 +1,134 @@
 #pragma once
 // Owns the parts of bq-tv and exposes them to QML as the `tv` object.
 #include <QDateTime>
+#include <QHash>
 #include <QObject>
 #include <QTimer>
+#include <QUrl>
 #include <QVariantMap>
 #include <memory>
 
 #include "config.h"
 #include "voicepack.h"
 
-class AdCache;
-class Announcer;
-class ClipPlayer;
-class Commands;
-class Connection;
-class PlaylistScheduler;
-class ServerClock;
-class StateStore;
-class VariantListModel;
-struct Call;
+class ad_cache;
+class announcer;
+class clip_player;
+class commands;
+class connection;
+class playlist_scheduler;
+class server_clock;
+class state_store;
+class variant_list_model;
+struct call_t;
 
-class TvApp : public QObject
+class tv_app : public QObject
 {
     Q_OBJECT
     Q_PROPERTY(bool online READ online NOTIFY onlineChanged)
-    Q_PROPERTY(bool hasState READ hasState NOTIFY branchChanged)
+    Q_PROPERTY(bool has_state READ has_state NOTIFY branchChanged)
     Q_PROPERTY(QVariantMap settings READ settings NOTIFY settingsChanged)
-    Q_PROPERTY(QVariantMap branchName READ branchName NOTIFY branchChanged)
-    Q_PROPERTY(QVariantMap displayInfo READ displayInfo NOTIFY branchChanged)
-    Q_PROPERTY(QString displayKey READ displayKey CONSTANT)
-    Q_PROPERTY(QString serverUrl READ serverUrl CONSTANT)
-    Q_PROPERTY(bool branchConfigured READ branchConfigured CONSTANT)
+    // The contract's defaults: what an invalid value falls back to.
+    Q_PROPERTY(QVariantMap default_settings READ default_settings CONSTANT)
+    Q_PROPERTY(QVariantMap branch_name READ branch_name NOTIFY branchChanged)
+    Q_PROPERTY(QVariantMap display_info READ display_info NOTIFY branchChanged)
+    Q_PROPERTY(QString display_key READ display_key CONSTANT)
+    Q_PROPERTY(QString server_url READ server_url CONSTANT)
+    Q_PROPERTY(bool branch_configured READ branch_configured CONSTANT)
     Q_PROPERTY(QObject *calls READ calls CONSTANT)
     Q_PROPERTY(QObject *queues READ queues CONSTANT)
-    Q_PROPERTY(QVariantMap currentCall READ currentCall NOTIFY currentCallChanged)
+    Q_PROPERTY(QVariantMap current_call READ current_call NOTIFY current_callChanged)
     Q_PROPERTY(bool highlight READ highlight NOTIFY highlightChanged)
     Q_PROPERTY(bool announcing READ announcing NOTIFY announcingChanged)
     Q_PROPERTY(QVariantMap ad READ ad NOTIFY adChanged)
     Q_PROPERTY(bool identifying READ identifying NOTIFY identifyingChanged)
+    // The bank's look (004 data-model §3): local files, empty until downloaded and verified.
+    Q_PROPERTY(QUrl logo_url READ logo_url NOTIFY brandChanged)
+    Q_PROPERTY(QUrl background_url READ background_url NOTIFY brandChanged)
+    Q_PROPERTY(QString font_latin READ font_latin NOTIFY brandChanged)
+    Q_PROPERTY(QString font_arabic READ font_arabic NOTIFY brandChanged)
 
 public:
     // player: plays the voice clips (owned by the caller).
-    TvApp(const Config &config, ClipPlayer *player, QObject *parent = nullptr);
-    ~TvApp() override;
+    tv_app(const config_t &config, clip_player *player, QObject *parent = nullptr);
+    ~tv_app() override;
 
     void start();
 
     bool online() const { return m_online; }
-    bool hasState() const;
+    bool has_state() const;
     QVariantMap settings() const;
-    QVariantMap branchName() const;
-    QVariantMap displayInfo() const;
-    QString displayKey() const { return m_config.displayKey; }
-    QString serverUrl() const { return m_config.serverUrl.toString(); }
-    bool branchConfigured() const { return !m_config.branchId.isEmpty(); }
+    QVariantMap default_settings() const;
+    QVariantMap branch_name() const;
+    QVariantMap display_info() const;
+    QString display_key() const { return m_config.display_key; }
+    QString server_url() const { return m_config.server_url.toString(); }
+    bool branch_configured() const { return !m_config.branch_id.isEmpty(); }
     QObject *calls() const;
     QObject *queues() const;
-    QVariantMap currentCall() const { return m_currentCall; }
+    QVariantMap current_call() const { return m_current_call; }
     bool highlight() const { return m_highlight; }
     bool announcing() const;
     QVariantMap ad() const;
     bool identifying() const { return m_identify.isActive(); }
+    QUrl logo_url() const { return m_logo_url; }
+    QUrl background_url() const { return m_background_url; }
+    QString font_latin() const { return m_font_latin.isEmpty() ? m_default_latin : m_font_latin; }
+    QString font_arabic() const { return m_font_arabic.isEmpty() ? m_default_arabic : m_font_arabic; }
 
-    Q_INVOKABLE QDateTime serverNow() const;
+    // The families used when the bank sets no font (the bundled IBM Plex).
+    void set_default_fonts(const QString &latin, const QString &arabic);
+
+    Q_INVOKABLE QDateTime server_now() const;
     // A video ad ended (seq of the ad that was playing).
-    Q_INVOKABLE void adEnded(int seq);
+    Q_INVOKABLE void ad_ended(int seq);
 
-    VoicePack &voicePack() { return m_voice; }
-    StateStore *store() const { return m_store; }
+    voice_pack_t &voice_pack() { return m_voice; }
+    state_store *store() const { return m_store; }
 
 signals:
     void onlineChanged();
     void settingsChanged();
     void branchChanged();
-    void currentCallChanged();
+    void current_callChanged();
     void highlightChanged();
     void announcingChanged();
     void adChanged();
     void identifyingChanged();
-    void restartRequested();
+    void brandChanged();
+    void restart_requested();
 
 private:
-    void setOnline(bool on);
-    void setHighlight(bool on);
-    void refreshRows();
-    void onPlaylist();
-    void saveState();
-    void loadState();
-    QString statePath() const;
+    void set_online(bool on);
+    void set_highlight(bool on);
+    void refresh_rows();
+    void on_playlist();
+    void save_state();
+    void load_state();
+    QString state_path() const;
+    // brand.* settings → the brand cache, then the properties.
+    void want_brand();
+    void refresh_brand();
+    QString brand_sha(const char *key) const;
+    QString family_of(const QString &sha);
 
-    Config m_config;
-    ServerClock *m_clock;
-    StateStore *m_store;
-    Connection *m_conn;
-    VoicePack m_voice;
-    Announcer *m_announcer;
-    AdCache *m_cache;
-    PlaylistScheduler *m_scheduler;
-    std::unique_ptr<Commands> m_commands;
-    VariantListModel *m_calls, *m_queues;
-    QVariantMap m_currentCall;
+    config_t m_config;
+    server_clock *m_clock;
+    state_store *m_store;
+    connection *m_conn;
+    voice_pack_t m_voice;
+    announcer *m_announcer;
+    ad_cache *m_cache;
+    ad_cache *m_brand; // separate, so the ads' retain() never deletes brand files
+    playlist_scheduler *m_scheduler;
+    std::unique_ptr<commands> m_commands;
+    variant_list_model *m_calls, *m_queues;
+    QVariantMap m_current_call;
     bool m_online = false;
     bool m_highlight = false;
     bool m_dirty = false;
-    QTimer m_highlightTimer, m_identify, m_saveTimer;
+    QTimer m_highlight_timer, m_identify, m_save_timer;
+    QUrl m_logo_url, m_background_url;
+    QString m_font_latin, m_font_arabic, m_default_latin, m_default_arabic;
+    QHash<QString, QString> m_families; // font sha → family, loaded once
 };

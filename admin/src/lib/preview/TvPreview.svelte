@@ -2,43 +2,36 @@
   // TV screen preview (research R11): an approximation of the TV app with the layout of
   // `display.layout`, the bank's colours, logos, fonts and texts, and a sample call taken from
   // the branch's first service and counter. Follows unsaved edits.
-  import { fontStack } from '$lib/branding/fonts';
+  import { font_stack } from '$lib/branding/fonts';
   import { t } from '$lib/i18n/index.svelte';
-  import { assetUrl, catalogText, color, inLang, langList, sampleCall, type PreviewData } from './model';
+  import { css_style, theme_from } from './look';
+  import { asset_url, catalog_text, in_lang, lang_list, sample_call, type preview_data } from './model';
 
-  let { data }: { data: PreviewData } = $props();
+  let { data }: { data: preview_data } = $props();
 
   const v = (k: string) => data.value(k);
   const layout = $derived(String(v('display.layout') ?? 'adsLeft'));
-  const langs = $derived(langList(v('display.languages'), ['ar', 'fr']));
-  const shown = $derived(v('display.languageMode') === 'sideBySide' ? langs.slice(0, 2) : langs.slice(0, 1));
-  const call = $derived(sampleCall(data.services, data.counters));
-  const logo = $derived(assetUrl(data.assets, v('brand.logoMono')) ?? assetUrl(data.assets, v('brand.logo')));
-  const background = $derived(assetUrl(data.assets, v('brand.background')));
-  const ticker = $derived(shown.map((l) => inLang(v('display.tickerText'), l)).filter(Boolean).join('  ·  '));
+  const langs = $derived(lang_list(v('display.languages'), ['ar', 'fr']));
+  const shown = $derived(v('display.language_mode') === 'sideBySide' ? langs.slice(0, 2) : langs.slice(0, 1));
+  const call = $derived(sample_call(data.services, data.counters));
+  const logo = $derived(asset_url(data.assets, v('brand.logo_mono')) ?? asset_url(data.assets, v('brand.logo')));
+  const background = $derived(asset_url(data.assets, v('brand.background')));
+  const ticker = $derived(shown.map((l) => in_lang(v('display.ticker_text'), l)).filter(Boolean).join('  ·  '));
   const recent = $derived(
     data.services
       .filter((s) => s.active)
       .slice(1, 4)
       .map((s, i) => ({ number: `${s.code}0${40 - i * 3}`, counter: i + 1 })),
   );
+  const theme = $derived(theme_from(v));
   const style = $derived(
-    [
-      `--p-primary:${color(v('theme.primary'), '#0B3D91')}`,
-      `--p-accent:${color(v('theme.accent'), '#F2A900')}`,
-      `--p-bg:${color(v('theme.background'), '#061E48')}`,
-      `--p-surface:${color(v('theme.surface'), '#0E2F66')}`,
-      `--p-text:${color(v('theme.text'), '#FFFFFF')}`,
-      `--p-on-primary:${color(v('theme.textOnPrimary'), '#FFFFFF')}`,
-      `--p-on-accent:${color(v('theme.textOnAccent'), '#1A1A1A')}`,
-      `--p-latin:${fontStack(data.fonts.latin)}`,
-      `--p-arabic:${fontStack(data.fonts.arabic, data.fonts.latin)}`,
+    css_style(theme, [
+      `--p-latin:${font_stack(data.fonts.latin)}`,
+      `--p-arabic:${font_stack(data.fonts.arabic, data.fonts.latin)}`,
       background ? `--p-bg-image:url(${JSON.stringify(background)})` : '',
-    ]
-      .filter(Boolean)
-      .join(';'),
+    ]),
   );
-  const tx = (key: string, lang: (typeof langs)[number]) => catalogText(data.texts, key, lang);
+  const tx = (key: string, lang: (typeof langs)[number]) => catalog_text(data.texts, key, lang);
 </script>
 
 {#snippet words(key: string)}
@@ -46,27 +39,27 @@
 {/snippet}
 
 <figure class="frame" aria-label={t('preview.tv')}>
-  <div class="screen layout-{layout}" {style} data-testid="tv-preview" data-layout={layout} dir="ltr">
+  <div class="screen layout-{layout}" class:glass={theme.glass} {style} data-testid="tv-preview" data-layout={layout} data-gradient={theme.gradient} dir="ltr">
     <header class="bar">
       {#if logo}<img class="logo" src={logo} alt="" data-testid="tv-logo" />{/if}
       <span class="bank">
-        {#each shown as l (l)}<span class="w" lang={l} dir={l === 'ar' ? 'rtl' : 'ltr'}>{inLang(v('brand.name'), l)}</span>{/each}
+        {#each shown as l (l)}<span class="w" lang={l} dir={l === 'ar' ? 'rtl' : 'ltr'}>{in_lang(v('brand.name'), l)}</span>{/each}
       </span>
-      {#if v('display.showClock') !== false}<span class="clock">10:24</span>{/if}
+      {#if v('display.show_clock') !== false}<span class="clock">10:24</span>{/if}
     </header>
     <div class="body">
       {#if layout !== 'callsOnly'}
-        <div class="ads" aria-hidden="true"><span>{t('preview.adArea')}</span></div>
+        <div class="ads" aria-hidden="true"><span>{t('preview.ad_area')}</span></div>
       {/if}
       <div class="calls">
         <div class="now" data-testid="tv-call">
-          <div class="label">{@render words('tv.nowServing')}</div>
+          <div class="label">{@render words('tv.now_serving')}</div>
           <div class="num">{call.number}</div>
-          <div class="where">{@render words('tv.counter')} <strong>{call.counterNumber}</strong></div>
+          <div class="where">{@render words('tv.counter')} <strong>{call.counter_number}</strong></div>
         </div>
         {#if layout !== 'adsFullscreen'}
           <div class="recent" data-testid="tv-recent">
-            <div class="label">{@render words('tv.recentCalls')}</div>
+            <div class="label">{@render words('tv.recent_calls')}</div>
             {#each recent as r (r.number)}
               <div class="row"><span>{r.number}</span><span class="arrow">→</span><span>{r.counter}</span></div>
             {/each}
@@ -82,19 +75,22 @@
 <style>
   .frame {
     margin: 0;
+    container-type: inline-size;
   }
   .screen {
     aspect-ratio: 16 / 9;
     inline-size: 100%;
     display: flex;
     flex-direction: column;
-    background: var(--p-bg) var(--p-bg-image, none) center / cover no-repeat;
+    background:
+      var(--p-bg-image, none) center / cover no-repeat,
+      var(--p-bg-fill);
     color: var(--p-text);
     font-family: var(--p-latin);
     border-radius: 4px;
     overflow: hidden;
     box-shadow: 0 0 0 6px #1b1b1b;
-    font-size: clamp(7px, 1.1vw, 12px);
+    font-size: clamp(6px, 2.5cqi, 12px); /* follows the preview's width, so the calls always fit */
   }
   .w + .w {
     margin-inline-start: 0.6em;
@@ -108,8 +104,9 @@
     align-items: center;
     gap: 0.8em;
     padding: 0.5em 0.9em;
-    background: var(--p-primary);
-    color: var(--p-on-primary);
+    background: var(--p-glass);
+    border-block-end: 1px solid var(--p-glass-border);
+    color: var(--p-text);
   }
   .logo {
     block-size: 2.2em;
@@ -146,8 +143,8 @@
     flex: 3;
     display: grid;
     place-items: center;
-    background: repeating-linear-gradient(45deg, rgb(255 255 255 / 8%) 0 10px, rgb(255 255 255 / 3%) 10px 20px);
-    border: 1px dashed rgb(255 255 255 / 35%);
+    background: var(--p-glass);
+    border: 1px dashed color-mix(in srgb, var(--p-text) 45%, transparent);
     border-radius: 3px;
     opacity: 0.9;
   }
@@ -173,9 +170,10 @@
     flex-direction: row;
   }
   .now {
-    background: var(--p-primary);
+    background: var(--p-primary-fill);
     color: var(--p-on-primary);
-    border-radius: 3px;
+    box-shadow: 0 0.3em 1.2em var(--p-shadow);
+    border-radius: 6px;
     padding: 0.6em;
     text-align: center;
     flex: 1;
@@ -191,7 +189,7 @@
     font-size: 3em;
     font-weight: 800;
     line-height: 1.1;
-    color: var(--p-accent);
+    color: var(--p-number-on-primary);
   }
   .layout-adsFullscreen .num {
     font-size: 2em;
@@ -200,8 +198,10 @@
     font-size: 1.1em;
   }
   .recent {
-    background: var(--p-surface);
-    border-radius: 3px;
+    background: var(--p-glass);
+    border: 1px solid var(--p-glass-border);
+    box-shadow: inset 0 1px 0 var(--p-glass-highlight);
+    border-radius: 6px;
     padding: 0.5em 0.7em;
     flex: 1;
   }
@@ -217,11 +217,16 @@
     font-variant-numeric: tabular-nums;
   }
   .arrow {
-    color: var(--p-accent);
+    color: var(--p-number-on-bg);
+  }
+  .glass .bar,
+  .glass .recent {
+    backdrop-filter: blur(8px);
   }
   .ticker {
-    background: var(--p-accent);
-    color: var(--p-on-accent);
+    background: var(--p-glass);
+    border: 1px solid var(--p-glass-border);
+    border-inline-start: 3px solid var(--p-accent);
     padding: 0.3em 0.9em;
     white-space: nowrap;
     overflow: hidden;

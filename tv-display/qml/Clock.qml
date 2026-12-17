@@ -5,30 +5,33 @@ import "Strings.js" as S
 Column {
     id: root
 
-    property real pixelSize: 40
+    property real pixel_size: 40
     property color color: "white"
     readonly property bool eastern: tv.settings["display.digits"] === "eastern"
-    property date now: tv.serverNow()
+    property date now: tv.server_now()
 
     Timer {
         interval: 1000
         running: true
         repeat: true
-        onTriggered: root.now = tv.serverNow()
+        onTriggered: root.now = tv.server_now()
     }
 
     Text {
         anchors.right: parent.right
         text: Qt.formatTime(root.now, "HH:mm")
         color: root.color
-        font.pixelSize: root.pixelSize
+        font.family: tv.font_latin
+        font.pixelSize: root.pixel_size
         font.weight: Font.Bold
+        font.features: { "tnum": 1 }
     }
     Text {
         anchors.right: parent.right
         text: Qt.formatDate(root.now, "dd/MM/yyyy")
         color: root.color
         opacity: 0.8
-        font.pixelSize: root.pixelSize * 0.4
+        font.family: tv.font_latin
+        font.pixelSize: root.pixel_size * 0.4
     }
 }

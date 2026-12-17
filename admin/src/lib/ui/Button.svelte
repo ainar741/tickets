@@ -2,12 +2,13 @@
   import type { Snippet } from 'svelte';
   import type { HTMLButtonAttributes } from 'svelte/elements';
 
-  interface Props extends HTMLButtonAttributes {
-    variant?: 'primary' | 'secondary' | 'danger' | 'ghost';
+  interface props extends HTMLButtonAttributes {
+    /** `danger-quiet`: a delete in a list; the solid `danger` is for the confirmation. */
+    variant?: 'primary' | 'secondary' | 'danger' | 'danger-quiet' | 'ghost';
     busy?: boolean;
     children: Snippet;
   }
-  let { variant = 'secondary', busy = false, type = 'button', disabled, children, ...rest }: Props = $props();
+  let { variant = 'secondary', busy = false, type = 'button', disabled, children, ...rest }: props = $props();
 </script>
 
 <button {type} class="btn {variant}" disabled={disabled || busy} aria-busy={busy || undefined} {...rest}>
@@ -23,33 +24,44 @@
     padding-inline: 0.9rem;
     border: 1px solid var(--border);
     border-radius: var(--radius);
-    background: var(--surface);
+    background: var(--field);
     color: var(--text);
+    font-weight: 500;
+    transition: background-color 120ms, border-color 120ms;
     cursor: pointer;
     white-space: nowrap;
   }
   .btn:hover:not(:disabled) {
-    background: var(--surface-2);
+    border-color: var(--mark);
   }
   .btn:disabled {
     opacity: 0.55;
     cursor: not-allowed;
   }
   .primary {
-    background: var(--primary);
-    border-color: var(--primary);
+    background: var(--primary-fill);
+    border-color: var(--border);
+    font-weight: 600;
     color: var(--on-primary);
   }
   .primary:hover:not(:disabled) {
     background: var(--primary-hover);
   }
   .danger {
-    background: var(--danger);
-    border-color: var(--danger);
-    color: #fff;
+    background: var(--danger-fill);
+    border-color: transparent;
+    font-weight: 600;
+    color: var(--on-danger);
   }
   .danger:hover:not(:disabled) {
-    background: #93201a;
+    box-shadow: 0 0 0 2px var(--danger);
+  }
+  .danger-quiet {
+    color: var(--danger);
+  }
+  .danger-quiet:hover:not(:disabled) {
+    border-color: var(--danger);
+    background: var(--danger-bg);
   }
   .ghost {
     border-color: transparent;

@@ -1,0 +1,428 @@
+{
+  "server_time": "2026-12-08T20:28:49.736Z",
+  "branch": {
+    "id": 1,
+    "code": "AG-001",
+    "name": {
+      "fr": "Agence Centrale",
+      "en": "Central Branch",
+      "ar": "الوكالة المركزية"
+    },
+    "timezone": "Africa/Algiers",
+    "active": true
+  },
+  "services": [
+    {
+      "id": 1,
+      "code": "A",
+      "name": {
+        "fr": "Retrait d’espèces",
+        "en": "Cash withdrawal",
+        "ar": "سحب الأموال"
+      },
+      "active": true,
+      "sort_order": 0,
+      "color": "#1E88E5",
+      "icon": null
+    },
+    {
+      "id": 2,
+      "code": "B",
+      "name": {
+        "fr": "Ouverture de compte",
+        "en": "Account opening",
+        "ar": "فتح حساب"
+      },
+      "active": true,
+      "sort_order": 1,
+      "color": "#43A047",
+      "icon": null
+    },
+    {
+      "id": 3,
+      "code": "C",
+      "name": {
+        "fr": "Crédit",
+        "en": "Loans",
+        "ar": "القروض"
+      },
+      "active": true,
+      "sort_order": 2,
+      "color": "#FB8C00",
+      "icon": null
+    },
+    {
+      "id": 4,
+      "code": "D",
+      "name": {
+        "fr": "Envoi d’argent",
+        "en": "Money transfer",
+        "ar": "تحويل الأموال"
+      },
+      "active": true,
+      "sort_order": 3,
+      "color": "#8E24AA",
+      "icon": null
+    }
+  ],
+  "priority_categories": [
+    {
+      "id": 1,
+      "name": {
+        "fr": "Personnes âgées",
+        "en": "Seniors",
+        "ar": "كبار السن"
+      },
+      "weight": 2,
+      "active": true
+    },
+    {
+      "id": 2,
+      "name": {
+        "fr": "Personnes à mobilité réduite",
+        "en": "Reduced mobility",
+        "ar": "ذوو الاحتياجات الخاصة"
+      },
+      "weight": 3,
+      "active": true
+    },
+    {
+      "id": 3,
+      "name": {
+        "fr": "Femmes enceintes",
+        "en": "Pregnant women",
+        "ar": "النساء الحوامل"
+      },
+      "weight": 2,
+      "active": true
+    }
+  ],
+  "counters": [
+    {
+      "id": 1,
+      "branch_id": 1,
+      "number": 1,
+      "name": {
+        "fr": "Guichet 1",
+        "en": "Counter 1",
+        "ar": "الشباك 1"
+      },
+      "service_ids": [
+        1
+      ],
+      "status": "open",
+      "current_ticket_id": null,
+      "agent_user_id": 11,
+      "active": true
+    },
+    {
+      "id": 2,
+      "branch_id": 1,
+      "number": 2,
+      "name": {
+        "fr": "Guichet 2",
+        "en": "Counter 2",
+        "ar": "الشباك 2"
+      },
+      "service_ids": [
+        1
+      ],
+      "status": "open",
+      "current_ticket_id": null,
+      "agent_user_id": 12,
+      "active": true
+    },
+    {
+      "id": 3,
+      "branch_id": 1,
+      "number": 3,
+      "name": {
+        "fr": "Guichet 3",
+        "en": "Counter 3",
+        "ar": "الشباك 3"
+      },
+      "service_ids": [
+        1,
+        4
+      ],
+      "status": "open",
+      "current_ticket_id": null,
+      "agent_user_id": 13,
+      "active": true
+    },
+    {
+      "id": 4,
+      "branch_id": 1,
+      "number": 4,
+      "name": {
+        "fr": "Guichet 4",
+        "en": "Counter 4",
+        "ar": "الشباك 4"
+      },
+      "service_ids": [
+        2,
+        3
+      ],
+      "status": "open",
+      "current_ticket_id": null,
+      "agent_user_id": 14,
+      "active": true
+    },
+    {
+      "id": 5,
+      "branch_id": 1,
+      "number": 5,
+      "name": {
+        "fr": "Guichet 5",
+        "en": "Counter 5",
+        "ar": "الشباك 5"
+      },
+      "service_ids": [
+        3,
+        4
+      ],
+      "status": "closed",
+      "current_ticket_id": null,
+      "agent_user_id": null,
+      "active": true
+    }
+  ],
+  "queues": [
+    {
+      "branch_id": 1,
+      "service_id": 1,
+      "waiting_count": 0,
+      "estimated_wait_sec": 61,
+      "next_tickets": [],
+      "last_call": null
+    },
+    {
+      "branch_id": 1,
+      "service_id": 2,
+      "waiting_count": 0,
+      "estimated_wait_sec": 954,
+      "next_tickets": [],
+      "last_call": null
+    },
+    {
+      "branch_id": 1,
+      "service_id": 3,
+      "waiting_count": 0,
+      "estimated_wait_sec": 1294,
+      "next_tickets": [],
+      "last_call": null
+    },
+    {
+      "branch_id": 1,
+      "service_id": 4,
+      "waiting_count": 0,
+      "estimated_wait_sec": 411,
+      "next_tickets": [],
+      "last_call": null
+    }
+  ],
+  "recent_calls": [],
+  "settings": {
+    "announcement.mode": "voice",
+    "announcement.languages": [
+      "ar",
+      "fr"
+    ],
+    "announcement.repeat": 1,
+    "announcement.speak_counter": true,
+    "announcement.volume": 80,
+    "announcement.duck_ads_percent": 20,
+    "announcement.voicePack.ar": null,
+    "announcement.voicePack.fr": null,
+    "announcement.voicePack.en": null,
+    "display.layout": "adsLeft",
+    "display.ad_ratio_percent": 60,
+    "display.recent_calls_mode": "perService",
+    "display.recent_calls_count": 5,
+    "display.show_waiting_count": true,
+    "display.show_estimated_wait": false,
+    "display.languages": [
+      "ar",
+      "fr"
+    ],
+    "display.language_mode": "sideBySide",
+    "display.alternate_interval_sec": 8,
+    "display.digits": "western",
+    "display.call_highlight_sec": 8,
+    "display.show_clock": true,
+    "display.ticker_text": {
+      "fr": "",
+      "en": "",
+      "ar": ""
+    },
+    "hours.weekly": {
+      "0": [
+        {
+          "from": "08:00",
+          "to": "16:00"
+        }
+      ],
+      "1": [
+        {
+          "from": "08:00",
+          "to": "16:00"
+        }
+      ],
+      "2": [
+        {
+          "from": "08:00",
+          "to": "16:00"
+        }
+      ],
+      "3": [
+        {
+          "from": "08:00",
+          "to": "16:00"
+        }
+      ],
+      "4": [
+        {
+          "from": "08:00",
+          "to": "16:00"
+        }
+      ],
+      "5": [],
+      "6": []
+    },
+    "hours.holidays": [],
+    "brand.name": {
+      "fr": "",
+      "en": "",
+      "ar": ""
+    },
+    "brand.logo": 101,
+    "brand.logoMono": null,
+    "brand.background": 102,
+    "brand.font_latin": 103,
+    "brand.font_arabic": 104,
+    "theme.primary": "#3E7A17",
+    "theme.accent": "#8BD45E",
+    "theme.background": "#06210F",
+    "theme.surface": "#123D22",
+    "theme.text": "#F2F7EF",
+    "theme.text_on_primary": "#FFFFFF",
+    "theme.text_on_accent": "#0B1F0F",
+    "theme.success": "#2E7D32",
+    "theme.warning": "#F9A825",
+    "theme.danger": "#F47C80",
+    "theme.primary_end": "#2A5E10",
+    "theme.background_end": "#0D3B1C",
+    "theme.text_on_danger": "#1A0505",
+    "theme.gradient": "linear",
+    "theme.gradient_angle": 135,
+    "theme.glass": true
+  },
+  "texts": {
+    "tv.ticket": {
+      "fr": "Ticket",
+      "en": "Ticket",
+      "ar": "تذكرة"
+    },
+    "tv.counter": {
+      "fr": "Guichet",
+      "en": "Counter",
+      "ar": "الشباك"
+    },
+    "tv.waiting": {
+      "fr": "En attente",
+      "en": "Waiting",
+      "ar": "في الانتظار"
+    },
+    "tv.minutes": {
+      "fr": "min",
+      "en": "min",
+      "ar": "د"
+    },
+    "tv.offline": {
+      "fr": "Hors ligne",
+      "en": "Offline",
+      "ar": "غير متصل"
+    },
+    "tv.connecting": {
+      "fr": "Connexion au serveur…",
+      "en": "Connecting to the server…",
+      "ar": "جارٍ الاتصال بالخادم…"
+    },
+    "tv.no_branch": {
+      "fr": "Agence non configurée",
+      "en": "Branch not configured",
+      "ar": "لم يتم تحديد الوكالة"
+    },
+    "tv.recent_calls": {
+      "fr": "Derniers appels",
+      "en": "Recent calls",
+      "ar": "آخر النداءات"
+    },
+    "tv.now_serving": {
+      "fr": "Appel en cours",
+      "en": "Now calling",
+      "ar": "النداء الحالي"
+    }
+  },
+  "assets": [
+    {
+      "id": 101,
+      "kind": "logo",
+      "name": "logo.png",
+      "mime_type": "image/png",
+      "size_bytes": 100,
+      "sha256": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+      "language": null,
+      "url": "/assets/101/file",
+      "created_at": "2026-12-01T08:00:00.000Z"
+    },
+    {
+      "id": 102,
+      "kind": "background",
+      "name": "hall.png",
+      "mime_type": "image/png",
+      "size_bytes": 100,
+      "sha256": "a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2",
+      "language": null,
+      "url": "/assets/102/file",
+      "created_at": "2026-12-01T08:00:00.000Z"
+    },
+    {
+      "id": 103,
+      "kind": "font",
+      "name": "Bank Sans.ttf",
+      "mime_type": "font/ttf",
+      "size_bytes": 100,
+      "sha256": "a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3",
+      "language": null,
+      "url": "/assets/103/file",
+      "created_at": "2026-12-01T08:00:00.000Z"
+    },
+    {
+      "id": 104,
+      "kind": "font",
+      "name": "Bank Arabic.ttf",
+      "mime_type": "font/ttf",
+      "size_bytes": 100,
+      "sha256": "a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4",
+      "language": "ar",
+      "url": "/assets/104/file",
+      "created_at": "2026-12-01T08:00:00.000Z"
+    }
+  ],
+  "display": {
+    "id": 1,
+    "branch_id": 1,
+    "key": "dev-display-hall",
+    "name": "Écran hall",
+    "location": "Hall principal",
+    "status": "offline",
+    "last_seen_at": null,
+    "playlist_id": 1,
+    "layout_overrides": {},
+    "app_version": null,
+    "is_new": false
+  },
+  "playlist": null,
+  "commands": []
+}

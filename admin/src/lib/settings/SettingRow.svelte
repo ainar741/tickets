@@ -1,26 +1,27 @@
 <script lang="ts">
   // One setting: label and help from its definition (UI language, French fallback), the level
   // its value comes from, the control for its type, and "use the level above".
-  import type { Asset, SettingDefinition } from '$lib/api/types';
+  import type { asset, setting_definition } from '$lib/api/types';
   import { localized, t } from '$lib/i18n/index.svelte';
   import { say } from '$lib/setup/text';
-  import { fieldOf, GROUPED } from './fields';
-  import type { SettingsForm } from './form.svelte';
-  import { parentScope } from './resolve';
+  import { field_of, GROUPED } from './fields';
+  import type { settings_form } from './form.svelte';
+  import { parent_scope } from './resolve';
+  import SettingValue from './SettingValue.svelte';
 
-  interface Props {
-    def: SettingDefinition;
-    form: SettingsForm;
-    /** The user may not change this setting (role, or the bank's look: CR-6). */
+  interface props {
+    def: setting_definition;
+    form: settings_form;
+    /** The user may not change this setting (role, or the bank's look: CR-6): its value as text, no control. */
+    view_only?: boolean;
+    /** The control is locked for now (saving). */
     readonly: boolean;
-    /** Why it is read-only, when the page should say (superadmin-only settings). */
-    lockedReason?: string;
-    assets: Asset[];
+    assets: asset[];
   }
-  let { def, form, readonly, lockedReason, assets }: Props = $props();
+  let { def, form, view_only = false, readonly, assets }: props = $props();
 
   const id = $derived(`set-${def.key.replace(/\./g, '-')}`);
-  const Control = $derived(fieldOf(def));
+  const Control = $derived(field_of(def));
   const value = $derived(form.value(def.key));
   const source = $derived(form.source(def.key));
   const edited = $derived(form.edited(def.key));
@@ -28,30 +29,29 @@
   const help = $derived(localized(def.description));
   const describedby = $derived([help ? `${id}-help` : '', error ? `${id}-err` : ''].filter(Boolean).join(' ') || undefined);
   const grouped = $derived(GROUPED.has(def.type));
-  const aboveLabel = $derived(t(`settings.useAbove.${parentScope(form.scope) ?? 'default'}`));
-  const errorText = (path: string) => (form.errors[path] ? say(form.errors[path]) : undefined);
+  const above_label = $derived(t(`settings.use_above.${parent_scope(form.scope) ?? 'default'}`));
+  const error_text = (path: string) => (form.errors[path] ? say(form.errors[path]) : undefined);
 </script>
 
 <section class="setting" class:edited class:invalid={!!error} data-setting={def.key} aria-labelledby="{id}-label">
   <div class="head">
-    {#if grouped}
+    {#if grouped || view_only}
       <h3 class="label" id="{id}-label">{localized(def.label)}</h3>
     {:else}
       <label class="label" id="{id}-label" for={id}>{localized(def.label)}</label>
     {/if}
     <span class="source" data-testid="setting-source" data-source={source}>{t(`settings.source.${source}`)}</span>
     {#if edited}<span class="pending" data-testid="setting-edited">{t('settings.unsaved')}</span>{/if}
-    {#if lockedReason}<span class="lock muted">🔒 {lockedReason}</span>{/if}
   </div>
   {#if help}<p class="help muted" id="{id}-help">{help}</p>{/if}
   <div class="control">
-    <Control {def} {value} set={(v: unknown) => form.set(def.key, v)} {readonly} {id} {describedby} invalid={!!error} {errorText} {assets} />
+    {#if view_only}<SettingValue {def} {value} {assets} />{:else}<Control {def} {value} set={(v: unknown) => form.set(def.key, v)} {readonly} {id} {describedby} invalid={!!error} {error_text} {assets} />{/if}
   </div>
   {#if error}<small class="error" id="{id}-err" role="alert">{error}</small>{/if}
-  {#if !readonly && (edited || form.setHere(def.key))}
+  {#if !view_only && !readonly && (edited || form.set_here(def.key))}
     <div class="actions">
-      {#if form.setHere(def.key)}
-        <button type="button" class="link" data-testid="use-above" onclick={() => form.useAbove(def.key)}>{aboveLabel}</button>
+      {#if form.set_here(def.key)}
+        <button type="button" class="link" data-testid="use-above" onclick={() => form.use_above(def.key)}>{above_label}</button>
       {/if}
       {#if edited}
         <button type="button" class="link" data-testid="revert" onclick={() => form.revert(def.key)}>{t('settings.revert')}</button>
@@ -66,7 +66,7 @@
     border-block-end: 1px solid var(--border);
   }
   .setting.edited {
-    border-inline-start: 3px solid var(--primary);
+    border-inline-start: 3px solid var(--mark);
     padding-inline-start: 0.6rem;
   }
   .head {
@@ -93,11 +93,8 @@
     color: var(--text-muted);
   }
   .pending {
-    border-color: var(--primary);
-    color: var(--primary);
-  }
-  .lock {
-    font-size: 0.85rem;
+    border-color: var(--mark);
+    color: var(--link);
   }
   .help {
     margin-block: 0.2rem 0.4rem;
@@ -119,7 +116,7 @@
     border: 0;
     background: none;
     padding: 0;
-    color: var(--primary);
+    color: var(--link);
     cursor: pointer;
     text-decoration: underline;
   }

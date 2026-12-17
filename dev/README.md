@@ -4,8 +4,10 @@ Not part of the ISO (`build-iso.sh` copies `scripts/`, not this folder).
 
 | Tool | What it does |
 |---|---|
-| `check-all.sh` | Every automated test: Go API, admin dashboard, TV app |
-| `go-api.sh` | jiro's Go API + PostgreSQL in Docker, on `:8080` |
+| `check-all.sh` | Every automated test: Go API, admin dashboard, TV app, kiosk (`ticket-reservation`), the shared look (`qt-look`) with both Qt apps. Its e2e tests wipe the API's database: `BQ_API_URL` points them at another one |
+| `go-api.sh` | The Go API of the checked-out git branch (last commit) + PostgreSQL in Docker, on `:8080` |
+| `tv.sh` | Builds the TV app from the checked-out git branch and opens it on the local API |
+| `kiosk.sh` | Builds the kiosk app the same way and opens it in a window on the local API |
 | `go-api-check.py` | How far a running API is from `contracts/openapi.yaml` (reads only) |
 
 ## 1. Test everything since US3
@@ -13,7 +15,7 @@ Not part of the ISO (`build-iso.sh` copies `scripts/`, not this folder).
 ### Automated
 
 ```bash
-dev/check-all.sh                         # go + admin + tv, prints a summary at the end
+dev/check-all.sh                         # go + admin + tv + kiosk, prints a summary at the end
 dev/check-all.sh admin                   # one part
 E2E='us0[3-9] us1' dev/check-all.sh admin   # only the e2e specs of US3 to US12
 ```
@@ -34,8 +36,7 @@ Each story's "Independent Test" from `specs/002-admin-dashboard/spec.md`.
 ```bash
 dev/go-api.sh up                                       # terminal 1: Go API on :8080
 cd admin && npm run dev                                # terminal 2: http://localhost:5173/admin/
-tv-display/build/bq-tv --server http://localhost:8080 --branch br_central \
-    --key dev-display-hall --config tv-display/tv.conf # terminal 3 (optional): a TV
+dev/tv.sh                                              # terminal 3 (optional): a TV
 ```
 
 Users: `super`, `admin`, `manager`, `manager2`, `viewer`, `agent1`, password `demo`.
@@ -60,12 +61,12 @@ Users: `super`, `admin`, `manager`, `manager2`, `viewer`, `agent1`, password `de
 
 
 ```bash
+dev/go-api.sh up                      # builds golang/ of your git branch (last commit), admin / admin1234
 git fetch origin                      # jiro's latest, when GitHub works again
-dev/go-api.sh up                      # builds golang/ of origin/jiro-claude, admin / admin1234
-dev/go-api.sh up some-other-ref       # or any branch / commit with a golang/ folder
+dev/go-api.sh up origin/jiro-claude   # or jiro's, or any branch / commit with a golang/ folder
 dev/go-api-check.py                   # which contract routes and behaviours it serves
 cd admin && npm run dev               # the dashboard, now talking to Go
-tv-display/build/bq-tv --server http://localhost:8080 --config tv-display/tv.conf
+dev/tv.sh                             # the TV, built from the git branch checked out now
 dev/go-api.sh logs | down | reset     # follow its log / stop / stop and wipe the database
 ```
 
@@ -80,7 +81,7 @@ Where it stands on 2026-12-08 (`origin/jiro-claude` at 350a416):
 
 The full list, and the decisions still open, are in
 [`contracts/go-api-mismatches.md`](../contracts/go-api-mismatches.md). Each time jiro adds
-endpoints, run `dev/go-api.sh up` again and then `dev/go-api-check.py`. When the checker
+endpoints, run `dev/go-api.sh up origin/jiro-claude` again and then `dev/go-api-check.py`. When the checker
 reports everything, the hand checks of section 1 can be run against Go in place of the mock.
 The `_mock/*` controls stay mock-only, so use the counter actions to make calls.
 

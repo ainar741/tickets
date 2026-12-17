@@ -21,6 +21,7 @@ Legend: **R** = page visible, read only. **W** = page visible with its actions.
 | `/setup/priorities` | US3 | — | — | W | W | `GET/POST /priority-categories`, `PATCH/DELETE …/{id}` |
 | `/setup/counters` | US3 | — | — | W | W | `GET/POST /counters`, `PATCH/DELETE /counters/{id}` |
 | `/setup/users` | US3 | — | — | W | W | `GET/POST /users`, `PATCH/DELETE /users/{id}` |
+| `/setup/roles` | US3 | — | — | R | R | none (what each role may do, from `permissions.ts`) |
 | `/settings/[group]` | US4 | R | R | W | W | `GET /settings/schema`, `GET/PATCH /settings` |
 | `/branding` | US5 | — | — | R | W | settings `brand.*`, `theme.*` (`editRole: superadmin`); `GET /assets`, `GET /texts` (preview) |
 | `/branding/library` | US5 | — | — | W¹ | W | `GET/POST /assets`, `DELETE /assets/{id}`, `GET /settings` (references) |
@@ -67,6 +68,19 @@ shows a field read-only when `editRole` is above the user's role, so:
 included); one that leaves the look as it is goes through.
 
 `agent` has no page except `/agent` (US1 AS5).
+
+## Menu
+
+Three groups; an empty group is not shown (004 FR-055):
+
+| Group | Pages |
+|---|---|
+| Monitoring | live, stats, audit |
+| Customer experience | kiosk, ticket, displays, ads, voice, texts |
+| Configuration | setup, settings, branding, profile |
+
+`/playlists` is a tab of `/ads`, and `/branding/library` a tab of `/branding`. A role that
+can't open `/branding` (bank admin) finds `/branding/library` in the menu instead.
 
 ## Navigation rules
 

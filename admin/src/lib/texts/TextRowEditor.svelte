@@ -5,24 +5,23 @@
   // Printed-ticket texts have no Arabic; Arabic is typed right to left.
   import { t } from '$lib/i18n/index.svelte';
   import { say } from '$lib/setup/text';
-  import type { TextsForm } from './form.svelte';
-  import { above, here, isEdited, shown, type TextRow } from './rows';
-  import type { Lang } from './validate';
+  import type { texts_form } from './form.svelte';
+  import { above, here, is_edited, shown, type text_row } from './rows';
+  import type { lang } from './validate';
 
-  interface Props {
-    row: TextRow;
-    form: TextsForm;
-    readonly: boolean;
+  interface props {
+    row: text_row;
+    form: texts_form;
   }
-  let { row, form, readonly }: Props = $props();
+  let { row, form }: props = $props();
 
   const level = $derived(form.level);
   const override = $derived(here(row, level, form.edits));
-  const edited = $derived(isEdited(form.edits, row.key));
-  const savedHere = $derived(!!row.stored[level]);
+  const edited = $derived(is_edited(form.edits, row.key));
+  const saved_here = $derived(!!row.stored[level]);
   const ticket = $derived(row.screens.includes('ticket'));
   const id = $derived(`text-${row.key.replace(/\./g, '-')}`);
-  const dirOf = (lang: Lang) => (lang === 'ar' ? 'rtl' : 'ltr');
+  const dir_of = (lang: lang) => (lang === 'ar' ? 'rtl' : 'ltr');
 </script>
 
 <section class="text" class:edited data-text={row.key} aria-labelledby="{id}-key">
@@ -32,14 +31,14 @@
       {#each row.screens as s (s)}<span class="tag" data-screen={s}>{t(`texts.screen.${s}`)}</span>{/each}
     </span>
     {#if edited}<span class="pending" data-testid="text-edited">{t('settings.unsaved')}</span>{/if}
-    {#if !readonly && (savedHere || (edited && override))}
-      <button type="button" class="link" data-testid="text-reset" onclick={() => form.resetAll(row)}>{t(`settings.useAbove.${level === 'branch' ? 'global' : 'default'}`)}</button>
+    {#if saved_here || (edited && override)}
+      <button type="button" class="link" data-testid="text-reset" onclick={() => form.reset_all(row)}>{t(`settings.use_above.${level === 'branch' ? 'global' : 'default'}`)}</button>
     {/if}
-    {#if !readonly && edited}
+    {#if edited}
       <button type="button" class="link" data-testid="text-revert" onclick={() => form.revert(row.key)}>{t('settings.revert')}</button>
     {/if}
   </div>
-  {#if ticket}<p class="muted note" data-testid="text-ticket-note">{t('texts.ticketNote')}</p>{/if}
+  {#if ticket}<p class="muted note" data-testid="text-ticket-note">{t('texts.ticket_note')}</p>{/if}
 
   <table>
     <thead>
@@ -56,37 +55,37 @@
         {@const value = override?.[lang] ?? ''}
         {@const path = `${row.key}.${lang}`}
         {@const error = form.errors[path]}
-        {@const inputId = `${id}-${lang}`}
+        {@const input_id = `${id}-${lang}`}
         <tr data-lang={lang}>
           <th scope="row">{t(`lang.${lang}`)}</th>
-          <td class="default" lang={lang} dir={dirOf(lang)} data-testid="text-default">{row.default[lang]}</td>
+          <td class="default" lang={lang} dir={dir_of(lang)} data-testid="text-default">{row.default[lang]}</td>
           <td class="current">
-            <span lang={lang} dir={dirOf(lang)} data-testid="text-current">{now.value}</span>
+            <span lang={lang} dir={dir_of(lang)} data-testid="text-current">{now.value}</span>
             <span class="source" data-testid="text-source" data-source={now.source}>{t(`settings.source.${now.source}`)}</span>
           </td>
           <td class="input" class:invalid={!!error}>
             <div class="line">
               <input
-                id={inputId}
+                id={input_id}
                 name={path}
                 lang={lang}
-                dir={dirOf(lang)}
+                dir={dir_of(lang)}
                 {value}
                 placeholder={above(row, level, lang).value}
-                readonly={readonly || form.saving}
+                readonly={form.saving}
                 aria-label="{row.key} · {t(`lang.${lang}`)}"
                 aria-invalid={error ? 'true' : undefined}
-                aria-describedby="{inputId}-count{error ? ` ${inputId}-err` : ''}"
+                aria-describedby="{input_id}-count{error ? ` ${input_id}-err` : ''}"
                 oninput={(e) => form.set(row, lang, e.currentTarget.value)}
               />
-              {#if !readonly && value}
-                <button type="button" class="link" data-testid="text-reset-lang" onclick={() => form.resetLang(row, lang)}>{t('texts.resetLang')}</button>
+              {#if value}
+                <button type="button" class="link" data-testid="text-reset-lang" onclick={() => form.reset_lang(row, lang)}>{t('texts.reset_lang')}</button>
               {/if}
             </div>
-            <small id="{inputId}-count" class="count" class:over={value.length > row.maxLength} data-testid="text-count">
-              {t('texts.count', { count: value.length, max: row.maxLength })}
+            <small id="{input_id}-count" class="count" class:over={value.length > row.max_length} data-testid="text-count">
+              {t('texts.count', { count: value.length, max: row.max_length })}
             </small>
-            {#if error}<small id="{inputId}-err" class="error" role="alert" data-testid="text-error">{say(error)}</small>{/if}
+            {#if error}<small id="{input_id}-err" class="error" role="alert" data-testid="text-error">{say(error)}</small>{/if}
           </td>
         </tr>
       {/each}
@@ -100,7 +99,7 @@
     border-block-end: 1px solid var(--border);
   }
   .text.edited {
-    border-inline-start: 3px solid var(--primary);
+    border-inline-start: 3px solid var(--mark);
     padding-inline-start: 0.6rem;
   }
   .head {
@@ -130,8 +129,8 @@
     color: var(--text-muted);
   }
   .pending {
-    border-color: var(--primary);
-    color: var(--primary);
+    border-color: var(--mark);
+    color: var(--link);
   }
   .note {
     margin-block: 0.2rem 0;
@@ -197,7 +196,7 @@
     border: 0;
     background: none;
     padding: 0;
-    color: var(--primary);
+    color: var(--link);
     cursor: pointer;
     text-decoration: underline;
     white-space: nowrap;

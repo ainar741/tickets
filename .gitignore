@@ -14,9 +14,17 @@ tv-display/build/
 tv-display/voice/
 screen-manager/build/
 
+# Kiosk
+apps/ticket-reservation/build/
+
 # Admin dashboard
 admin/build/
 admin/.svelte-kit/
 admin/src/lib/api/generated/
 admin/test-results/
 admin/playwright-report/
+
+# build-iso.sh / build-qt-apps.sh outputs
+build-cache/
+qt-apps/
+qt-look/build/

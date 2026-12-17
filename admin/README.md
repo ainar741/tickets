@@ -2,7 +2,9 @@
 
 Web administration of one bank's installation: live view of a branch, branches, services,
 counters and users, settings, the bank's look, customer texts, kiosk screens and printed
-ticket, voice packs, TV screens and ads, statistics, audit log, client profile.
+ticket, voice packs, TV screens and ads, statistics, audit log, client profile. Agents get
+the counter screen (`/agent`): open, pause or close their counter, call the next customer or
+one from the queue, call again, start, finish, mark absent, transfer.
 
 SvelteKit 2 + Svelte 5, built as a static single-page app and served by nginx at `/admin/`.
 No Node at runtime, nothing loaded from the internet. It talks only to the API described in
@@ -11,6 +13,24 @@ No Node at runtime, nothing loaded from the internet. It talks only to the API d
 
 Design and decisions: [`specs/002-admin-dashboard/`](../specs/002-admin-dashboard/)
 (spec, plan, research, data model, routes and roles, deploy).
+
+## Look
+
+The admin wears the bank's look ([specs/004-look-refresh](../specs/004-look-refresh/spec.md)):
+logo, name, fonts, colours, gradient and glass of the bank-wide settings, never a branch's own.
+
+- `src/lib/look/bank_look.svelte.ts` reads them after sign-in and on every change, and keeps
+  the last look in this browser for the sign-in page. `src/lib/look/tokens.ts` turns them into
+  the CSS variables of `src/app.css`, adjusting a colour that would not be readable.
+- Pages use those variables only. A colour written in a page is a bug, unless it is neutral
+  (a black letterbox, the printed ticket's paper). A service's letter goes through
+  `src/lib/ui/ServiceCode.svelte`, readable on any service colour.
+- The ready-made palettes of the Look page are in `src/lib/branding/palettes.ts`: neutral
+  starting points that fill in the form. Never add a bank's own colours there.
+- `src/lib/preview/look.ts` holds the rules the kiosk and the TV draw with, the same as
+  [`qt-look/Look.js`](../qt-look/README.md): change both together.
+- Without bank fonts: IBM Plex Sans and Sans Arabic from `static/fonts/`. Licences of the fonts
+  and of the Lucide icons: `static/LICENSES.md`, shipped in the build.
 
 ## Develop against the Go API
 
@@ -38,9 +58,11 @@ npm test           # Vitest unit tests, including the offline build check (build
 npm run test:e2e   # Playwright: one spec per user story + the role matrix
 ```
 
-The e2e run needs the Go API on :8080 (`dev/go-api.sh up`) and starts the dev server on
-:5173. The specs were written against the mock's seed data (users `super`, `manager`…,
-`_mock/reset`); until they are moved to the Go API's data they fail where they rely on it.
+The e2e run needs the Go API on :8080 with `BQ_DEV_ENDPOINTS=1` (`dev/go-api.sh up` sets it)
+and starts the dev server on :5173. Before each test, `POST /_test/reset` empties the
+database and loads the demo data (`golang/internal/handler/dev.go`): branches 1 Centrale and
+2 Est, services 1-4 (A-D), users `super`, `admin`, `manager`, `manager2`, `viewer`,
+`agent1`-`agent7`, password `demo`. Never set `BQ_DEV_ENDPOINTS` on an installed system.
 
 First time only: `npx playwright install chromium`.
 
@@ -85,13 +107,13 @@ and the dashboard against the Go API once it exists.
 
 ## Last full run
 
-2026-12-08, all 12 user stories, against the mock (quickstart.md):
+2026-12-09, all 12 user stories and the counter screen, against the Go API (demo data):
 
 | Check | Result |
 |---|---|
 | `npm run check` | 0 errors, 0 warnings |
-| `npm test` | 398 tests passed (39 files), offline build check included |
-| `npm run test:e2e` | 74 passed (12 story specs, role matrix for 5 roles) |
+| `npm test` | 382 tests passed (38 files), offline build check included |
+| `npm run test:e2e` | 80 passed (12 story specs, counter screen, role matrix for 5 roles) |
 | `npm run build:check` | built; first page's JS 83 kB gzip of 300 kB |
 | nginx snippet (Debian 13 nginx) | `/admin` → 301; deep links → `index.html`; hashed files cached a year, the rest `no-cache`; missing file 404 |
 | ISO install step (`main.sh`, Debian 13 container) | 115 files in `/usr/share/bank-queue/admin/`, all world-readable; snippet installed |
