@@ -317,11 +317,18 @@ QVariantList kiosk_model::services() const
     return out;
 }
 
+bool kiosk_model::asks_priority() const
+{
+    // The bank may keep its categories while priority.mode is "none": nothing to ask then.
+    return texts::setting(m_live, QStringLiteral("priority.mode")).toString(QStringLiteral("none")) != QLatin1String("none")
+        && !m_live.value(QLatin1String("priority_categories")).toArray().isEmpty();
+}
+
 QVariantList kiosk_model::categories() const
 {
-    const QJsonArray list = m_live.value(QLatin1String("priority_categories")).toArray();
-    if (list.isEmpty())
+    if (!asks_priority())
         return {};
+    const QJsonArray list = m_live.value(QLatin1String("priority_categories")).toArray();
     // The first choice takes a normal ticket.
     QVariantList out{QVariantMap{{QStringLiteral("id"), 0}, {QStringLiteral("name"), t(QStringLiteral("kiosk.take_ticket"))}}};
     for (const QJsonValue &c : list)
@@ -434,7 +441,7 @@ void kiosk_model::choose_service(int service_id)
         return;
     }
     m_chosen_service = service_id;
-    if (m_live.value(QLatin1String("priority_categories")).toArray().isEmpty()) {
+    if (!asks_priority()) {
         issue(service_id, 0);
         return;
     }

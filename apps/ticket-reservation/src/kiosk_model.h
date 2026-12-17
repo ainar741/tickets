@@ -16,7 +16,7 @@
 // without either.
 //
 // Pages: start (or closed, when the branch is closed) -> category (only when
-// the bank has priority categories) -> working -> result or message -> start.
+// priority.mode is on and the bank has categories) -> working -> result or message -> start.
 // After kiosk.idle_timeout_sec without a touch: idle (the bank's welcome
 // screen, kiosk.idle_screen), in the default language, until a tap wakes it.
 class kiosk_model : public QObject
@@ -155,6 +155,8 @@ private:
     QString start_page() const;
     void set_page(const QString &page);
     void go_start();
+    // Priority handling is on (priority.mode) and the bank has categories to choose from.
+    bool asks_priority() const;
     void issue(int service_id, int priority_category_id);
     void on_issued(const issue_answer &answer);
     void show_message(const QString &text);

@@ -111,6 +111,23 @@ private slots:
         QCOMPARE(f.printed, 1);
     }
 
+    void priority_mode_none_skips_the_saved_categories()
+    {
+        QJsonObject live = kiosk_live_fixture();
+        QJsonObject settings = live.value(QLatin1String("settings")).toObject();
+        settings.insert(QStringLiteral("priority.mode"), QStringLiteral("none"));
+        live.insert(QStringLiteral("settings"), settings);
+        kiosk_model m;
+        fake_t f;
+        wire(m, f, live);
+        QVERIFY(m.categories().isEmpty());
+        m.choose_service(3);
+        QCOMPARE(f.issued, 1);
+        QCOMPARE(f.last_category, 0);
+        QCOMPARE(m.page(), QStringLiteral("result"));
+        QCOMPARE(f.printed, 1);
+    }
+
     void categories_come_after_the_service_normal_first()
     {
         kiosk_model m;

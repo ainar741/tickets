@@ -7,7 +7,7 @@ The app on the branch's touchscreen. `bq-screen-manager` starts it on the touch 
   local apps. Once it is done (`~/.local/share/ticket-reservation/wizard-done`), the app
   goes straight to the kiosk.
 - **The kiosk** is a Qt Quick screen. Customers choose a language and a service (and a
-  priority category, when the bank has some), get a number, and a ticket is printed.
+  priority category, when the bank has some and `priority.mode` is not `none`), get a number, and a ticket is printed.
   Spec: [specs/003-kiosk](../../specs/003-kiosk/spec.md).
 
 ```

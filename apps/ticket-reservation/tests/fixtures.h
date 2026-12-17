@@ -72,6 +72,7 @@ inline QJsonObject kiosk_live_fixture()
         {"service_id": 5, "waiting_count": 0, "estimated_wait_sec": null}
       ],
       "settings": {
+        "priority.mode": "categories",
         "kiosk.template": "grid",
         "kiosk.languages": ["fr", "ar", "en"],
         "kiosk.default_language": "fr",
