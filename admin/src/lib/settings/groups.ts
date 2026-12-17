@@ -1,4 +1,4 @@
-// Settings pages: one per `group` of settings.json, in the order the groups first appear.
+// The groups of settings.json, in the order they first appear, and the tabs of the settings page.
 import type { role, setting_definition } from '$lib/api/types';
 import { can_open, visible_setting } from '$lib/auth/permissions';
 import { t } from '$lib/i18n/index.svelte';
@@ -33,7 +33,7 @@ export function group_title(id: string): string {
 /** Groups that have a page of their own, with previews. */
 const OWN_PAGE: Record<string, string> = {
   display: '/displays/layout',
-  exchange: '/displays/rates',
+  ticker: '/displays/ticker',
   announcement: '/voice',
   kiosk: '/kiosk',
   ticket: '/ticket',
@@ -41,16 +41,16 @@ const OWN_PAGE: Record<string, string> = {
   theme: '/branding',
 };
 
-/** Sections of the settings list; `other` takes every group the dashboard does not know yet. */
+/** Sections (tabs) of the settings page; `other` takes every group the dashboard does not know yet. */
 const SECTIONS: readonly { id: string; groups: readonly string[] }[] = [
   { id: 'queue', groups: ['missed_call', 'numbering', 'priority', 'transfer', 'ticket'] },
   { id: 'hours', groups: ['hours', 'day_close'] },
-  { id: 'screens', groups: ['display', 'exchange', 'announcement', 'kiosk'] },
+  { id: 'screens', groups: ['display', 'ticker', 'announcement', 'kiosk'] },
   { id: 'system', groups: ['ui', 'retention'] },
 ];
 
 /**
- * The settings list by section, without the groups this role edits on their own page. Roles that
+ * The settings page by section, without the groups this role edits on their own page. Roles that
  * can't open that page still read the group here.
  */
 export function settings_sections<G extends { id: string }>(groups: readonly G[], role: role | null): { id: string; groups: G[] }[] {

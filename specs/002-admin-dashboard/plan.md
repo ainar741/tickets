@@ -125,7 +125,7 @@ admin/
 │       ├── login/  agent/  no-branch/
 │       ├── live/                         # US2
 │       ├── setup/ branches/ services/ priorities/ counters/ users/   # US3
-│       ├── settings/[group]/             # US4
+│       ├── settings/[[section]]/           # US4
 │       ├── branding/ library/            # US5
 │       ├── texts/                        # US6
 │       ├── kiosk/  ticket/               # US7

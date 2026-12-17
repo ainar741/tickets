@@ -7,6 +7,7 @@
   import { route_of, tabs_for } from '$lib/auth/permissions';
   import { session } from '$lib/auth/session.svelte';
   import { t } from '$lib/i18n/index.svelte';
+  import { has_icon } from './Icon.svelte';
   import Tabs from './Tabs.svelte';
 
   /** Path of the menu entry (`/displays`). */
@@ -20,7 +21,12 @@
     const s = q.toString();
     return s ? `?${s}` : '';
   });
-  const tabs = $derived(tabs_for(session.user?.role, root).map((r) => ({ id: r.path, label: t(r.tab ?? r.label), href: `${base}${r.path}${query}` })));
+  /** Icons are named after the last part of the path, as in the menu. */
+  const icon_of = (path: string) => {
+    const name = path.split('/').at(-1)!;
+    return has_icon(name) ? name : undefined;
+  };
+  const tabs = $derived(tabs_for(session.user?.role, root).map((r) => ({ id: r.path, label: t(r.tab ?? r.label), icon: icon_of(r.path), href: `${base}${r.path}${query}` })));
   const current = $derived(route_of(page.url.pathname.slice(base.length))?.path);
 </script>
 

@@ -35,8 +35,8 @@ test.describe('US14 exchange rates', () => {
   test('rates added, ordered, saved, and their image protected', async ({ page }) => {
     await login_as(page, 'admin', 'settings?branch=1');
     const image = await upload_icon(page);
-    await page.goto('displays/rates?branch=1');
-    await expect(page.locator('nav.tabs [aria-current=page]')).toHaveText('Cours de change');
+    await page.goto('displays/ticker?branch=1');
+    await expect(page.locator('nav.tabs [aria-current=page]')).toHaveText('Bandeau défilant');
     // The list shows once the rates are on.
     await expect(page.getByTestId('rate-add')).toHaveCount(0);
     await page.locator('[name="exchange.show_rates"]').check();
@@ -70,7 +70,7 @@ test.describe('US14 exchange rates', () => {
   });
 
   test('a wrong row is pointed out and nothing is saved', async ({ page }) => {
-    await login_as(page, 'admin', 'displays/rates?branch=1');
+    await login_as(page, 'admin', 'displays/ticker?branch=1');
     await page.locator('[name="exchange.show_rates"]').check();
     await add(page, 'EUR', '145', '147');
     await add(page, 'EUR', '', '0');
@@ -90,7 +90,7 @@ test.describe('US14 exchange rates', () => {
     await expect(page.getByTestId('tv-ticker')).toContainText('USD');
     await expect(page.getByTestId('tv-ticker')).toContainText('130.00');
 
-    await login_as(page, 'manager', 'displays/rates?branch=1');
+    await login_as(page, 'manager', 'displays/ticker?branch=1');
     const value = page.locator(`[data-testid="setting-value"][data-name="${RATES}"]`);
     await expect(value).toContainText('USD');
     await expect(value).toContainText('132.50');

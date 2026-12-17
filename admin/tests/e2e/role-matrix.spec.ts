@@ -1,12 +1,12 @@
 // SC-007: for every role, the menu and every page of routes-and-roles.md follow permissions.ts.
 // Later stories extend this file with their action buttons.
-import { can, can_edit_asset_kind, can_edit_setting, can_open, menu_for, visible_setting } from '../../src/lib/auth/permissions';
+import { can, can_edit_asset_kind, can_edit_setting, can_open, menu_for } from '../../src/lib/auth/permissions';
 import { expect, login_as, MOCK, test, USERS, type username, api_of } from './fixtures';
 
 const ROUTES = [
   '/live', '/setup/branches', '/setup/services', '/setup/priorities', '/setup/counters', '/setup/users', '/setup/roles',
-  '/settings', '/branding', '/branding/library', '/texts', '/kiosk', '/ticket', '/displays', '/displays/layout', '/displays/rates', '/ads',
-  '/playlists', '/voice', '/stats', '/audit', '/profile',
+  '/settings', '/branding', '/branding/library', '/texts', '/kiosk', '/ticket', '/displays', '/displays/layout', '/displays/ticker', '/ads',
+  '/voice', '/stats', '/audit', '/profile',
 ];
 
 for (const username of ['viewer', 'manager', 'admin', 'super'] as username[]) {
@@ -41,7 +41,7 @@ for (const username of ['viewer', 'manager', 'admin', 'super'] as username[]) {
     }
 
     // US4: every staff role reads settings, admins save them; the bank's look is superadmin's (CR-6).
-    await page.goto('settings/missed_call?branch=1');
+    await page.goto('settings/queue?branch=1');
     await expect(page.getByTestId('settings-form')).toBeVisible();
     const policy = page.locator('[name="missed_call.policy"]');
     if (can(role, 'settings.edit')) await expect(policy, `${role} settings edit`).toBeEnabled();
@@ -50,10 +50,10 @@ for (const username of ['viewer', 'manager', 'admin', 'super'] as username[]) {
       await expect(page.locator('[data-testid=setting-value][data-name="missed_call.policy"]')).not.toBeEmpty();
     }
     await expect(page.getByTestId('settings-save'), `${role} settings save`).toHaveCount(can(role, 'settings.edit') ? 1 : 0);
-    // 004 US4: the look is not shown below the superadmin; its address is not allowed.
+    // 004 US4: the look is not shown below the superadmin; its address opens the first tab.
     await page.goto('settings/brand?branch=1');
-    if (visible_setting(role, { edit_role: 'superadmin' })) await expect(page.locator('[name="brand.name.fr"]'), `${role} brand`).toBeEnabled();
-    else await expect(page.getByTestId('not-allowed'), `${role} brand`).toBeVisible();
+    await expect(page.locator('[data-setting="missed_call.policy"]')).toBeVisible();
+    await expect(page.locator('[data-setting^="brand."]'), `${role} brand`).toHaveCount(0);
 
     // US5: the look is the superadmin's (004 US4); the library offers the kinds the role may change.
     if (can_open(role, '/branding')) {
@@ -107,12 +107,11 @@ for (const username of ['viewer', 'manager', 'admin', 'super'] as username[]) {
       await page.goto('ads?branch=1');
       await expect(page.locator('input[name=ad-file]'), `${role} ads upload`).toHaveCount(1);
       await expect(page.getByTestId('ad-delete').first(), `${role} ads delete`).toBeVisible();
-      await page.goto('playlists?branch=1');
       await expect(page.getByTestId('playlist-new'), `${role} playlists new`).toBeVisible();
     }
 
     // TV settings: managers read them, admins change them.
-    for (const [path, name] of [['displays/layout', 'display.layout'], ['displays/rates', 'exchange.show_rates'], ['voice', 'announcement.mode']] as const) {
+    for (const [path, name] of [['displays/layout', 'display.layout'], ['displays/ticker', 'exchange.show_rates'], ['voice', 'announcement.mode']] as const) {
       if (!can_open(role, `/${path}`)) continue;
       await page.goto(`${path}?branch=1`);
       await expect(page.getByTestId('settings-form')).toBeVisible();

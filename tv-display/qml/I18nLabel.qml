@@ -3,7 +3,7 @@ import "Strings.js" as S
 
 // A label shown in the screen languages (display.languages):
 // side by side, stacked, or alternating (display.language_mode).
-// Arabic is right-to-left; digits follow display.digits inside Arabic text.
+// Arabic is right-to-left.
 // Arabic uses the bank's Arabic font, the other languages its Latin font.
 Item {
     id: root
@@ -20,7 +20,6 @@ Item {
     readonly property var languages: settings["display.languages"] && settings["display.languages"].length
                                      ? settings["display.languages"] : ["ar", "fr"]
     readonly property bool alternate: settings["display.language_mode"] === "alternate"
-    readonly property bool eastern: settings["display.digits"] === "eastern"
     // The window owns one counter so that every label switches at the same time.
     readonly property int alt_index: (Window.window && Window.window.alt_index !== undefined) ? Window.window.alt_index : 0
     readonly property var shown: alternate ? [languages[alt_index % languages.length]] : languages
@@ -29,7 +28,7 @@ Item {
     readonly property real fit: width > 0 && row.implicitWidth > width ? width / row.implicitWidth : 1
 
     function text_for(lang) {
-        return S.digits(S.pick(texts, lang) + suffix, lang, eastern);
+        return S.pick(texts, lang) + suffix;
     }
 
     implicitWidth: stacked ? col.implicitWidth : row.implicitWidth

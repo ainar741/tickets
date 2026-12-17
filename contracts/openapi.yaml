@@ -582,9 +582,8 @@ paths:
       tags: [counters]
       summary: Transfer the current ticket to another service
       description: |
-        Ticket keeps its number and goes to the front or back of the target
-        queue per `transfer.position` (overridable here). 403 `transfer_disabled`
-        when `transfer.enabled` is false.
+        Ticket keeps its number and goes to the front of the target queue.
+        403 `transfer_disabled` when `transfer.enabled` is false.
       parameters: [{ $ref: '#/components/parameters/counter_id' }]
       requestBody:
         required: true
@@ -595,7 +594,6 @@ paths:
               required: [to_service_id]
               properties:
                 to_service_id: { type: integer }
-                position: { type: string, enum: [front, back] }
       responses:
         '200': { $ref: '#/components/responses/ticket_result' }
         '403': { $ref: '#/components/responses/forbidden' }

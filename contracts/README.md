@@ -74,13 +74,14 @@ Each bank chooses one, and can override it per service:
 
 ## 5. Settings (what the admin chooses)
 
-- Definitions are in `settings.json` (88 settings) and served by `GET /settings/schema`. **The dashboard builds its forms from this list.**
+- Definitions are in `settings.json` (86 settings) and served by `GET /settings/schema`. **The dashboard builds its forms from this list.**
 - **Resolution order:** service → branch → global → default.
 - **`audience`** controls who receives a value. **`depends_on`** hides fields that don't apply.
 - **`edit_role`** is the lowest role that may change a setting (absent = `bank_admin`). The bank's look (`brand.*`, `theme.*`, `ticket.logo`) is `superadmin`: the vendor sets it once, bank admins see it read-only. The same goes for the asset kinds only those settings use (`logo`, `logoMono`, `background`, `font`, `ticketLogo`).
 - **`variables`** lists the `{tokens}` a text setting may contain (e.g. `ticket.qr_content`: `{ticketId}`, `{number}`, `{branchCode}`, `{serviceCode}`, `{issuedAt}`). Other tokens are rejected (`unknown_variable`).
 - **`PATCH /settings` is atomic.** Sending `null` clears a value at that scope.
 - **Deprecated keys** carry `replaced_by`: they always read the new key's value and cannot be set. `display.primary_color` / `display.accent_color` now follow `theme.primary` / `theme.accent`.
+- **Removed keys:** `display.digits` (the TV always shows 0123) and `transfer.position` (always the front). The API deletes values stored for them when it starts, and ignores them in an older client profile.
 - **Per-display overrides:** each display can override `display.*` and `announcement.*` through `layout_overrides` (not assets, not deprecated keys). Example: the hall screen uses `adsLeft`, the floor-1 screen uses `callsOnly`.
 
 | Group | Highlights |
@@ -88,9 +89,9 @@ Each bank chooses one, and can override it per service:
 | `missed_call.*` | The 5 policies above |
 | `numbering.*` | Start number, digits, daily reset, max per day (per service) |
 | `priority.*` | none / categories (by weight) / 1 priority every N |
-| `transfer.*` | Allowed or not, front or back of the target queue |
+| `transfer.*` | Allowed or not. A transferred ticket always goes to the front of the target queue |
 | `announcement.*` | Chime + voice; languages **and their order** (ar/fr/en); repeat; say the counter number or not; volume; ad volume during the announcement; an uploaded **voice pack per language** |
-| `display.*` | **Layout** (`adsLeft`, `adsRight`, `adsTop`, `adsFullscreen`, `callsOnly`); last call **per service** or last N; languages; side-by-side or alternating; digits; colors; ticker; clock |
+| `display.*` | **Layout** (`adsLeft`, `adsRight`, `adsTop`, `adsFullscreen`, `callsOnly`); last call **per service** or last N; languages; side-by-side or alternating; colors; ticker; clock |
 | `exchange.*` | Currency exchange rates in the TV's ticker band: on or off, then a list of `{currency, unit, buy, sell, image}` (`exchangeRates`). `image` is an `icon` asset, or null for the app's own flag |
 | `ticket.*` | Printed languages (**FR/EN only, never Arabic**), position, estimated wait, header and footer; logo, paper width (58/80 mm), **which blocks and in what order**, QR code content |
 | `hours.*` | Weekly hours (several ranges per day), holidays, enforcement, stop issuing N minutes before closing |

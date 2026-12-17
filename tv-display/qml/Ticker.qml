@@ -10,20 +10,18 @@ Glass_card {
     readonly property var s: tv.settings
     readonly property var texts: s["display.ticker_text"] || ({})
     readonly property var languages: s["display.languages"] && s["display.languages"].length ? s["display.languages"] : ["ar", "fr"]
-    readonly property bool eastern: s["display.digits"] === "eastern"
     readonly property string message: {
         let parts = [];
         for (let i = 0; i < languages.length; ++i) {
             const t = texts[languages[i]];
             if (t)
-                parts.push(S.digits(t, languages[i], eastern));
+                parts.push(t);
         }
         return parts.join("     •     ");
     }
     readonly property bool has_text: message.length > 0
     readonly property var rates: tv.exchange_rates
     readonly property bool has_content: has_text || rates.length > 0
-    readonly property bool arabic_only: languages.every(l => l === "ar")
     // One line mixes the languages: the Arabic family also covers Latin text.
     readonly property bool has_arabic: languages.indexOf("ar") >= 0 && !!texts["ar"]
 
@@ -65,7 +63,6 @@ Glass_card {
                     rate: modelData
                     theme: root.theme
                     size: root.height * 0.46
-                    eastern: root.eastern && root.arabic_only
                 }
             }
         }

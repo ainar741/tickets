@@ -1,6 +1,6 @@
 <script lang="ts">
-  // App shell (US1): menu filtered by role, branch selector, language, user, sign-out,
-  // server time. Agents and the sign-in page get no shell.
+  // App shell (US1): menu filtered by role with the user and sign-out below it, branch
+  // selector, language, server time. Agents and the sign-in page get no shell.
   import '../app.css';
   import { untrack } from 'svelte';
   import { base } from '$app/paths';
@@ -22,6 +22,8 @@
 
   let { data, children } = $props();
   let guard = $state<UnsavedGuard>();
+  /** The menu column takes the window's height less the header, so its last line is always in view. */
+  let header_height = $state(0);
 
   /** Default page of a menu section. */
   const START: Record<string, string> = { '/setup': '/setup/branches' };
@@ -67,7 +69,7 @@
 
 {#if data.shell}
   <div class="shell">
-    <header class="top">
+    <header class="top" bind:offsetHeight={header_height}>
       <div class="brand" data-testid="brand">
         <BankLogo />
         <span class="names">
@@ -78,31 +80,36 @@
       <div class="spacer"></div>
       {#if view_only(session.user?.role)}<span class="view-only" data-testid="view-only"><Icon name="view" />{t('shell.view_only')}</span>{/if}
       <LanguageSwitch />
-      {#if session.user}
-        <span class="user" title={t('shell.signed_in_as', { name: session.user.display_name })}>
-          <bdi>{session.user.display_name}</bdi> <span class="muted">· {t(`role.${session.user.role}`)}</span>
-        </span>
-        <button type="button" class="signout" onclick={() => guard?.ask(sign_out)}><Icon name="logout" directional />{t('shell.sign_out')}</button>
-      {/if}
     </header>
 
-    <nav class="side" aria-label={t('nav.menu')}>
-      <div class="menu">
-        {#each menu as group (group.id)}
-          <p class="group" id="menu-{group.id}">{t(`nav.group.${group.id}`)}</p>
-          <ul aria-labelledby="menu-{group.id}" data-menu-group={group.id}>
-            {#each group.items as item (item.path)}
-              {@const href = `${base}${START[item.path] ?? item.path}${item.branch_scoped ? branch_query : ''}`}
-              {@const active = current === item.path}
-              {@const icon = icon_of(item.path)}
-              <li>
-                <a {href} data-route={item.path} class:active aria-current={active ? 'page' : undefined}>{#if has_icon(icon)}<Icon name={icon} />{/if}{t(item.label)}</a>
-              </li>
-            {/each}
-          </ul>
-        {/each}
+    <div class="side">
+      <div class="column" style:--header="{header_height}px">
+        <nav class="menu" aria-label={t('nav.menu')}>
+          {#each menu as group (group.id)}
+            <p class="group" id="menu-{group.id}">{t(`nav.group.${group.id}`)}</p>
+            <ul aria-labelledby="menu-{group.id}" data-menu-group={group.id}>
+              {#each group.items as item (item.path)}
+                {@const href = `${base}${START[item.path] ?? item.path}${item.branch_scoped ? branch_query : ''}`}
+                {@const active = current === item.path}
+                {@const icon = icon_of(item.path)}
+                <li>
+                  <a {href} data-route={item.path} class:active aria-current={active ? 'page' : undefined}>{#if has_icon(icon)}<Icon name={icon} />{/if}{t(item.label)}</a>
+                </li>
+              {/each}
+            </ul>
+          {/each}
+        </nav>
+        {#if session.user}
+          <div class="account" data-testid="account">
+            <span class="user" title={t('shell.signed_in_as', { name: session.user.display_name })}>
+              <strong><bdi>{session.user.display_name}</bdi></strong>
+              <small class="muted">{t(`role.${session.user.role}`)}</small>
+            </span>
+            <button type="button" class="signout" onclick={() => guard?.ask(sign_out)}><Icon name="logout" directional />{t('shell.sign_out')}</button>
+          </div>
+        {/if}
       </div>
-    </nav>
+    </div>
 
     <main>
       {#if data.allowed}
@@ -174,8 +181,9 @@
     white-space: nowrap;
   }
   .signout {
-    display: inline-flex;
+    display: flex;
     align-items: center;
+    justify-content: center;
     gap: 0.45rem;
     border: 1px solid var(--border);
     background: var(--field);
@@ -191,14 +199,37 @@
     grid-area: side;
     background: var(--surface);
     border-inline-end: 1px solid var(--border);
+  }
+  .column {
+    position: sticky;
+    inset-block-start: 0;
+    display: flex;
+    flex-direction: column;
+    block-size: calc(100vh - var(--header));
+  }
+  .menu {
+    flex: 1;
+    min-block-size: 0;
+    overflow-y: auto;
     padding-block: 1rem;
     padding-inline: 0.7rem;
   }
-  .menu {
-    position: sticky;
-    inset-block-start: 1rem;
-    max-block-size: calc(100vh - 2rem);
-    overflow-y: auto;
+  .account {
+    display: grid;
+    gap: 0.6rem;
+    padding-block: 0.8rem;
+    padding-inline: 0.7rem;
+    border-block-start: 1px solid var(--border);
+  }
+  .user {
+    display: grid;
+    min-inline-size: 0;
+    padding-inline: 0.8rem;
+    line-height: 1.3;
+  }
+  .user strong {
+    font-weight: 600;
+    overflow-wrap: anywhere;
   }
   .group {
     margin-block: 1.1rem 0.35rem;

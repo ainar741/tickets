@@ -121,6 +121,12 @@ func init() {
 // Setting_by_key returns the definition, or nil.
 func Setting_by_key(key string) *Setting { return setting_by_key[key] }
 
+// Retired reports whether key is a setting that no longer exists: a client
+// profile exported before it was removed may still name it.
+func Retired(key string) bool {
+	return key == "display.digits" || key == "transfer.position"
+}
+
 // Text_by_key returns the definition, or nil.
 func Text_by_key(key string) *Text { return text_by_key[key] }
 

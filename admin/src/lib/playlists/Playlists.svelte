@@ -1,6 +1,6 @@
 <script lang="ts">
-  // Playlists of the selected branch (US8 AS4–AS6, FR-033): each item is an ad with a duration
-  // (required for images), a weight (how often it plays per cycle) and an optional schedule
+  // Playlists of the selected branch (US8 AS4–AS6, FR-033), on the Ads tab: each item is an ad
+  // with a duration (required for images), a weight (how often it plays per cycle) and an optional schedule
   // (dates, weekdays, hours). TVs using a playlist get its changes from the server
   // (`playlist.changed`). A playlist assigned to a TV cannot be deleted (`409 playlist_in_use`).
   import { api, call } from '$lib/api/client';
@@ -23,36 +23,18 @@
   import Table, { type column } from '$lib/ui/Table.svelte';
   import { toasts } from '$lib/ui/toast.svelte';
 
+  interface props {
+    playlists: playlist[];
+    /** The files a playlist can hold; one just uploaded is there at once. */
+    ads: ad[];
+    /** Displays from GET /displays (the live store has them too, but may not be connected yet). */
+    display_list: display[];
+  }
+  let { playlists = $bindable(), ads, display_list }: props = $props();
+
   const may_edit = $derived(can(session.user?.role, 'ads.edit'));
   const branch_id = $derived(session.selected_branch_id);
   const time_zone = $derived(session.selected_branch?.timezone ?? 'UTC');
-
-  let playlists = $state<playlist[]>([]);
-  let ads = $state<ad[]>([]);
-  /** Displays from GET /displays (the live store has them too, but may not be connected yet). */
-  let display_list = $state<display[]>([]);
-  let loaded = $state(false);
-  let load_error = $state('');
-
-  async function load(id: number | null = branch_id) {
-    if (!id) return;
-    try {
-      const q = { params: { query: { branch_id: id } } };
-      const [p, a, d] = await Promise.all([call(api.GET('/playlists', q)), call(api.GET('/ads', q)), call(api.GET('/displays', q))]);
-      if (id !== branch_id) return;
-      playlists = p.items;
-      ads = a.items;
-      display_list = d.items;
-      load_error = '';
-    } catch (e) {
-      load_error = describe_error(e);
-    }
-    loaded = true;
-  }
-  $effect(() => {
-    loaded = false;
-    void load(branch_id);
-  });
 
   const displays = $derived(branch_store.branch_id === branch_id && branch_store.data ? branch_store.data.displays : display_list);
   const ad_by_id = $derived(new Map(ads.map((a) => [a.id, a])));
@@ -206,18 +188,13 @@
   >
 {/snippet}
 
+<h2>{t('playlists.title')}</h2>
 <div class="page-bar">
   <p class="muted">{t('playlists.intro', { branch: localized(session.selected_branch?.name) })}</p>
   {#if may_edit}<Button variant="primary" data-testid="playlist-new" onclick={() => open_form(null)}>{t('playlists.new')}</Button>{/if}
 </div>
 
-{#if load_error}
-  <p class="alert-error" role="alert">{load_error} <Button onclick={() => load()}>{t('common.retry')}</Button></p>
-{:else if !loaded}
-  <p class="muted">{t('common.loading')}</p>
-{:else}
-  <Table rows={playlists} {columns} row_key={(r) => r.id} caption={t('nav.playlists')} empty={t('playlists.none')} initial_sort={{ key: 'name', dir: 1 }} />
-{/if}
+<Table rows={playlists} {columns} row_key={(r) => r.id} caption={t('playlists.title')} empty={t('playlists.none')} initial_sort={{ key: 'name', dir: 1 }} />
 
 <FormDialog bind:open title={editing ? t('playlists.edit', { name: editing.name }) : t('playlists.new')} onsubmit={save} {form_error} wide testid="playlist-form">
   <Field label={t('setup.name')} required error={field_text(errors, 'name')}>

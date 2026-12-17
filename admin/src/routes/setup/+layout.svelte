@@ -11,7 +11,7 @@
   const SECTIONS = ['branches', 'services', 'priorities', 'counters', 'users', 'roles'] as const;
   const query = $derived(session.selected_branch_id ? `?branch=${encodeURIComponent(session.selected_branch_id)}` : '');
   const current = $derived(page.url.pathname.slice(`${base}/setup/`.length).split('/')[0] ?? '');
-  const tabs = $derived(SECTIONS.map((id) => ({ id, label: t(`setup.tab.${id}`), href: `${base}/setup/${id}${query}` })));
+  const tabs = $derived(SECTIONS.map((id) => ({ id, label: t(`setup.tab.${id}`), icon: id, href: `${base}/setup/${id}${query}` })));
 </script>
 
 <h1>{t('nav.setup')}</h1>

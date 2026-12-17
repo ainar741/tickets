@@ -11,9 +11,9 @@ async function issue(service_id: number): Promise<{ id: number; number: string }
   return (await r.json()) as { id: number; number: string };
 }
 
-async function ticket(id: number): Promise<{ status: string; service_id: number; counter_id: number | null }> {
+async function ticket(id: number): Promise<{ status: string; service_id: number; counter_id: number | null; position: number | null }> {
   const r = await fetch(`${MOCK}/tickets/${id}`, { headers: await bearer('super') });
-  return (await r.json()) as { status: string; service_id: number; counter_id: number | null };
+  return (await r.json()) as { status: string; service_id: number; counter_id: number | null; position: number | null };
 }
 
 async function open_guichet(page: Page, user = 'agent1'): Promise<void> {
@@ -82,7 +82,8 @@ test.describe('US13 counter screen', () => {
     await expect(page.getByTestId('no-current')).toHaveText('Ouvrez le guichet pour appeler des clients.');
   });
 
-  test('a customer is transferred to another service; the dashboard sees it', async ({ page }) => {
+  test('a customer is transferred to the front of another service; the dashboard sees it', async ({ page }) => {
+    const waiting = await issue(3); // was there first, for the other service
     const t = await issue(1);
     const dashboard = await open_live('dashboard', CENTRAL, { as: 'manager' });
     try {
@@ -90,12 +91,15 @@ test.describe('US13 counter screen', () => {
       await page.getByTestId('action-call-next').click();
       await expect(page.getByTestId('current-number')).toHaveText(t.number);
       const form = page.getByTestId('transfer');
+      await expect(form.locator('select')).toHaveCount(1); // the service only, no position
       await form.locator('select[name=to_service]').selectOption('3');
       await form.getByTestId('action-transfer').click();
       await expect(page.getByTestId('no-current')).toBeVisible();
       const after = await ticket(t.id);
       expect(after).toMatchObject({ status: 'waiting', service_id: 3 });
-      await dashboard.until((l) => (l.queues as { service_id: number; waiting_count: number }[]).some((q) => q.service_id === 3 && q.waiting_count === 1));
+      expect(after.position).toBe(1);
+      expect((await ticket(waiting.id)).position).toBe(2);
+      await dashboard.until((l) => (l.queues as { service_id: number; waiting_count: number }[]).some((q) => q.service_id === 3 && q.waiting_count === 2));
     } finally {
       dashboard.close();
     }

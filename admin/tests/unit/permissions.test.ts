@@ -16,7 +16,7 @@ const PAGES: Record<string, [boolean, boolean, boolean, boolean]> = {
   '/setup/counters': [false, false, true, true],
   '/setup/users': [false, false, true, true],
   '/setup/roles': [false, false, true, true],
-  '/settings/missed_call': [true, true, true, true],
+  '/settings/queue': [true, true, true, true],
   '/branding': [false, false, false, true], // 004 US4: the look is the superadmin's
   '/branding/library': [false, false, true, true],
   '/texts': [true, true, true, true],
@@ -24,9 +24,8 @@ const PAGES: Record<string, [boolean, boolean, boolean, boolean]> = {
   '/ticket': [false, false, true, true],
   '/displays': [false, true, true, true],
   '/ads': [false, true, true, true],
-  '/playlists': [false, true, true, true],
   '/displays/layout': [false, true, true, true],
-  '/displays/rates': [false, true, true, true],
+  '/displays/ticker': [false, true, true, true],
   '/voice': [false, true, true, true],
   '/stats': [true, true, true, true],
   '/audit': [false, true, true, true],
@@ -80,7 +79,7 @@ describe('pages', () => {
     const routes = [...md.matchAll(/^\| `(\/[a-z\-/[\]]+)`/gm)].map((m) => m[1]!).filter((r) => r !== '/login');
     expect(routes.length).toBeGreaterThan(15);
     for (const r of routes) {
-      const probe = r.replace('[group]', 'missed_call').replace(/^\/setup\/ branches.*/, '/setup/branches');
+      const probe = r.replace('[section]', 'queue').replace(/^\/setup\/ branches.*/, '/setup/branches');
       expect(Object.keys(PAGES), r).toContain(probe);
     }
   });
@@ -116,13 +115,13 @@ describe('pages', () => {
     }
     expect(menu_path_of('superadmin', '/branding/library')).toBe('/branding');
     expect(menu_path_of('bank_admin', '/branding/library')).toBe('/branding/library');
-    expect(menu_path_of('branch_manager', '/playlists')).toBe('/displays');
+    expect(menu_path_of('branch_manager', '/ads')).toBe('/displays');
     expect(menu_path_of('bank_admin', '/ticket')).toBe('/kiosk');
   });
 
   it('a menu entry lists its tabs, those the role may open', () => {
     const tabs = (r: role, path: string) => tabs_for(r, path).map((x) => x.path);
-    expect(tabs('bank_admin', '/displays')).toEqual(['/displays', '/displays/layout', '/ads', '/playlists', '/voice', '/displays/rates']);
+    expect(tabs('bank_admin', '/displays')).toEqual(['/displays', '/displays/layout', '/ads', '/voice', '/displays/ticker']);
     expect(tabs('branch_manager', '/displays')).toEqual(tabs('bank_admin', '/displays'));
     expect(tabs('bank_admin', '/kiosk')).toEqual(['/kiosk', '/ticket']);
     expect(tabs('viewer', '/displays')).toEqual([]);

@@ -468,5 +468,19 @@ BEGIN
 		ALTER TABLE texts ADD PRIMARY KEY (key, scope, scope_id, lang);
 		ALTER TABLE texts ADD COLUMN updated_by INT REFERENCES users(id) ON DELETE SET NULL;
 	END IF;
+
+	-- Settings that no longer exist (catalog.Retired). A display that kept one
+	-- could not be saved any more: its other overrides are sent back with it.
+	IF to_regclass('settings') IS NOT NULL THEN
+		DELETE FROM settings WHERE key IN ('display.digits', 'transfer.position');
+	END IF;
+	IF EXISTS (
+		SELECT 1 FROM information_schema.columns WHERE table_name = 'displays' AND column_name = 'layout_overrides') THEN
+		UPDATE displays SET layout_overrides = layout_overrides - 'display.digits'
+			WHERE jsonb_exists(layout_overrides, 'display.digits');
+		-- Opening hours belong to the branch: a display can no longer have its own.
+		UPDATE displays SET layout_overrides = layout_overrides - 'hours.weekly' - 'hours.holidays'
+			WHERE jsonb_exists_any(layout_overrides, ARRAY['hours.weekly', 'hours.holidays']);
+	END IF;
 END $$;
 `

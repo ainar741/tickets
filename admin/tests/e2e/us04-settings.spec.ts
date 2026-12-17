@@ -19,9 +19,9 @@ async function stored(page: Page, scope: string, scope_id?: number): Promise<Rec
   return Object.fromEntries(values.map((v) => [v.key, v.value]));
 }
 
-/** Open a settings group and wait for its form. */
-async function open_group(page: Page, user: string, group: string, query = 'branch=1'): Promise<void> {
-  await login_as(page, user, `settings/${group}?${query}`);
+/** Open a tab of the settings and wait for its form. */
+async function open_section(page: Page, user: string, section: string, query = 'branch=1'): Promise<void> {
+  await login_as(page, user, `settings/${section}?${query}`);
   await expect(page.getByTestId('settings-form')).toBeVisible();
 }
 
@@ -33,14 +33,14 @@ async function save(page: Page): Promise<void> {
 
 async function pick_scope(page: Page, scope: 'global' | 'branch'): Promise<void> {
   await page.getByTestId('scope-picker').locator(`input[value="${scope}"]`).check();
-  await expect(page).toHaveURL(scope === 'global' ? /settings\/missed_call\?branch=[a-z_]+$/ : /scope=branch/);
+  await expect(page).toHaveURL(scope === 'global' ? /settings\/queue\?branch=[a-z_]+$/ : /scope=branch/);
   await expect(page.getByTestId('settings-form')).toBeVisible();
 }
 
 test.describe('US4 settings', () => {
   test('bank value, branch override, both branches compared, override reset', async ({ page }) => {
-    await open_group(page, 'admin', 'missed_call');
-    await expect(page.locator('h1')).toHaveText('Clients absents');
+    await open_section(page, 'admin', 'queue');
+    await expect(page.locator('[data-group=missed_call] h2')).toHaveText('Clients absents');
     // Every setting shows its label, help and level.
     await expect(row(page, 'missed_call.policy')).toContainText('Ticket appelé absent');
     await expect(row(page, 'missed_call.policy')).toContainText('Que faire lorsqu');
@@ -86,7 +86,7 @@ test.describe('US4 settings', () => {
   });
 
   test('a service overrides its branch', async ({ page }) => {
-    await open_group(page, 'admin', 'missed_call', 'branch=1&scope=service&service=1');
+    await open_section(page, 'admin', 'queue', 'branch=1&scope=service&service=1');
     await expect(page.getByTestId('scope-picker').locator('select[name=scope-service]')).toHaveValue('1');
     await input(page, GRACE).fill('5');
     await save(page);
@@ -97,7 +97,7 @@ test.describe('US4 settings', () => {
   });
 
   test('wrong opening hours are pointed out and nothing is saved', async ({ page }) => {
-    await open_group(page, 'admin', 'hours');
+    await open_section(page, 'admin', 'hours');
     const monday = row(page, 'hours.weekly').locator('[data-day="1"]');
     await monday.locator('input[name="hours.weekly.1.0.from"]').fill('16:00');
     await monday.locator('input[name="hours.weekly.1.0.to"]').fill('08:00');
@@ -120,19 +120,45 @@ test.describe('US4 settings', () => {
     expect((await stored(page, 'global'))['hours.weekly']).toMatchObject({ '1': [{ from: '08:00', to: '12:00' }, { from: '13:00', to: '18:00' }] });
   });
 
-  test('deprecated settings are never shown', async ({ page }) => {
-    await open_group(page, 'admin', 'display');
+  test('the settings open on the queue; everything about it is on one tab', async ({ page }) => {
+    await login_as(page, 'admin', 'settings?branch=1');
+    await expect(page).toHaveURL(/settings\/queue\?branch=1$/);
+    await expect(page.locator('main nav.tabs a')).toHaveText(['File d’attente et tickets', 'Horaires', 'Système']);
+    await expect(page.locator('[data-group] h2')).toHaveText(['Clients absents', 'Numérotation', 'Priorités', 'Transferts']);
+    // Transfers are allowed or not: there is no position to choose.
+    await expect(page.locator('[data-group=transfer] [data-setting]')).toHaveCount(1);
+    await expect(input(page, 'transfer.enabled')).toBeChecked();
+
+    // Settings of two groups are saved together.
+    await input(page, 'transfer.enabled').uncheck();
+    await input(page, 'numbering.start_number').fill('100');
+    await save(page);
+    expect(await stored(page, 'global')).toMatchObject({ 'transfer.enabled': false, 'numbering.start_number': 100 });
+
+    // A service sets only some of them: the other groups have no empty heading.
+    await page.getByTestId('scope-picker').locator('input[value=service]').check();
+    await expect(page.locator('[data-group] h2')).toHaveText(['Clients absents', 'Numérotation']);
+
+    // The branch level follows to another tab.
+    await page.getByTestId('scope-picker').locator('input[value=branch]').check();
+    await page.getByRole('link', { name: 'Horaires', exact: true }).click();
+    await expect(page).toHaveURL(/settings\/hours\?branch=1&scope=branch$/);
+    await expect(row(page, 'hours.weekly')).toBeVisible();
+
+    // An address that is no section (an old bookmark) opens the first tab.
+    await page.goto('settings/missed_call?branch=1');
+    await expect(page).toHaveURL(/settings\/queue\?branch=1$/);
+  });
+
+  test('a viewer reads the screens here; deprecated settings are never shown', async ({ page }) => {
+    await open_section(page, 'viewer', 'screens');
     await expect(row(page, 'display.layout')).toBeVisible();
     await expect(row(page, 'display.primary_color')).toHaveCount(0);
     await expect(row(page, 'display.accent_color')).toHaveCount(0);
-    // Admins edit this group on the TV page; a viewer still finds it in the list.
-    await login_as(page, 'viewer', 'settings?branch=1');
-    await expect(page.locator('[data-group=display]')).toBeVisible();
-    await expect(page.locator('[data-group=display]')).not.toContainText('Couleur principale');
   });
 
   test('a setting that depends on another hides', async ({ page }) => {
-    await open_group(page, 'admin', 'missed_call');
+    await open_section(page, 'admin', 'queue');
     await expect(row(page, GRACE)).toBeVisible();
     await expect(row(page, 'missed_call.auto_recall_count')).toHaveCount(0);
     await input(page, 'missed_call.policy').selectOption('autoRecall');
@@ -145,7 +171,7 @@ test.describe('US4 settings', () => {
 
   for (const user of ['manager', 'viewer']) {
     test(`${user} reads settings but cannot change them`, async ({ page }) => {
-      await open_group(page, user, 'missed_call', 'branch=1&scope=branch');
+      await open_section(page, user, 'queue', 'branch=1&scope=branch');
       await expect(page.getByTestId('settings-readonly')).toBeVisible();
       await expect(page.getByTestId('setting-value').first()).toBeVisible();
       await expect(input(page, 'missed_call.policy')).toHaveCount(0);
@@ -157,7 +183,7 @@ test.describe('US4 settings', () => {
   }
 
   test('an edit by someone else updates the form or raises the banner', async ({ page, browser }) => {
-    await open_group(page, 'admin', 'missed_call');
+    await open_section(page, 'admin', 'queue');
     const other = await second_admin(browser);
 
     // Not being edited here: the new value just shows.
@@ -191,6 +217,6 @@ test.describe('US4 settings', () => {
 async function second_admin(browser: Browser): Promise<Page> {
   const ctx = await browser.newContext({ baseURL: test.info().project.use.baseURL, locale: 'fr-FR', viewport: { width: 1280, height: 720 } });
   const other = await ctx.newPage();
-  await open_group(other, 'admin', 'missed_call');
+  await open_section(other, 'admin', 'queue');
   return other;
 }

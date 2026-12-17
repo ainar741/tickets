@@ -84,7 +84,7 @@ test.describe('US8 displays, ads and playlists', () => {
       await expect(ad).toBeVisible();
       await expect(ad.getByTestId('ad-unused')).toBeVisible();
 
-      await page.getByRole('link', { name: 'Listes de lecture' }).click();
+      // The file is at once there for a playlist, on the same page.
       await page.getByTestId('playlist-new').click();
       const form = page.getByTestId('playlist-form');
       await form.locator('input[name=name]').fill('Matin');
@@ -108,6 +108,7 @@ test.describe('US8 displays, ads and playlists', () => {
       await form.getByTestId('form-submit').click();
       await expect(form).toBeHidden();
 
+      await expect(ad.getByTestId('ad-used')).toContainText('Matin');
       const pl = playlist_row(page, 'Matin');
       await expect(pl.getByTestId('playlist-items')).toContainText('promo');
       await expect(pl.getByTestId('playlist-items')).toContainText('poids 3');
@@ -138,7 +139,6 @@ test.describe('US8 displays, ads and playlists', () => {
 
       // Changing the playlist reaches the TV again.
       await page.getByRole('link', { name: 'Publicités' }).click();
-      await page.getByRole('link', { name: 'Listes de lecture' }).click();
       await playlist_row(page, 'Matin').getByTestId('edit').click();
       await form.getByTestId('playlist-item').locator('input[name=weight]').fill('5');
       await form.getByTestId('form-submit').click();
@@ -159,7 +159,6 @@ test.describe('US8 displays, ads and playlists', () => {
     await page.keyboard.press('Escape');
     await expect(blue).toBeVisible();
 
-    await page.goto('playlists?branch=1');
     await playlist_row(page, 'Par défaut').getByTestId('delete').click();
     await page.getByRole('dialog').getByRole('button', { name: 'Supprimer' }).click();
     const alert = page.getByRole('dialog').getByRole('alert');
@@ -249,8 +248,8 @@ test.describe('US8 displays, ads and playlists', () => {
 
     // The level being edited follows to the next tab.
     await page.getByTestId('scope-picker').locator('input[value=branch]').check();
-    await page.getByRole('link', { name: 'Cours de change', exact: true }).click();
-    await expect(page).toHaveURL(/displays\/rates\?.*scope=branch/);
+    await page.getByRole('link', { name: 'Bandeau défilant', exact: true }).click();
+    await expect(page).toHaveURL(/displays\/ticker\?.*scope=branch/);
     await expect(page.getByTestId('scope-picker').locator('input[value=branch]')).toBeChecked();
   });
 });

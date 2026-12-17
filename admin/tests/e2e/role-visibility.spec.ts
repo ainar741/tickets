@@ -5,7 +5,7 @@ import type { Page } from '@playwright/test';
 import { expect, login_as, test } from './fixtures';
 
 /** Pages where locked rows used to show. */
-const PAGES = ['settings/missed_call', 'settings/ticket', 'ticket', 'kiosk', 'texts', 'voice'];
+const PAGES = ['settings/queue', 'settings/system', 'ticket', 'kiosk', 'texts', 'voice'];
 
 async function no_lock(page: Page, where: string): Promise<void> {
   await expect(page.locator('main'), where).toBeVisible();
@@ -27,10 +27,8 @@ test.describe('004 US4 role visibility', () => {
       await no_lock(page, path);
       await expect(page.locator('[data-setting="ticket.logo"], [data-setting^="theme."], [data-setting^="brand."]'), path).toHaveCount(0);
     }
-    for (const path of ['branding', 'settings/brand', 'settings/theme']) {
-      await page.goto(`${path}?branch=1`);
-      await expect(page.getByTestId('not-allowed'), path).toBeVisible();
-    }
+    await page.goto('branding?branch=1');
+    await expect(page.getByTestId('not-allowed')).toBeVisible();
 
     // A TV's own settings: only those a bank admin may change, none locked.
     await page.goto('displays?branch=1');
@@ -44,7 +42,7 @@ test.describe('004 US4 role visibility', () => {
     await login_as(page, 'viewer', 'settings?branch=1');
     await expect(page.locator('[data-group="missed_call"]')).toBeVisible();
     await expect(page.locator('[data-group="brand"], [data-group="theme"]')).toHaveCount(0);
-    await page.goto('settings/missed_call?branch=1');
+    await page.goto('settings/queue?branch=1');
     await expect(page.getByTestId('settings-readonly')).toBeVisible();
     // Values as text: nothing on the page looks like it can be changed (the level can be picked).
     await expect(page.locator('[data-testid=setting-value][data-name="missed_call.policy"]')).not.toBeEmpty();
@@ -60,12 +58,12 @@ test.describe('004 US4 role visibility', () => {
     await expect(page.locator('nav [data-route="/branding"]')).toBeVisible();
     await expect(page.locator('[data-group="missed_call"]')).toBeVisible();
     // The look, the TV, the kiosk and the ticket are on their own pages, not here a second time.
-    await expect(page.locator('[data-group="brand"], [data-group="theme"], [data-group="kiosk"], [data-group="ticket"], [data-group="display"], [data-group="exchange"], [data-group="announcement"]')).toHaveCount(0);
+    await expect(page.locator('[data-group="brand"], [data-group="theme"], [data-group="kiosk"], [data-group="ticket"], [data-group="display"], [data-group="ticker"], [data-group="announcement"]')).toHaveCount(0);
     for (const group of ['follow', 'customer', 'configure']) await expect(page.locator(`[data-menu-group="${group}"]`)).toBeVisible();
     await expect(page.locator('nav [data-route="/branding/library"]')).toHaveCount(0);
     await page.goto('branding/library?branch=1');
     await expect(page.locator('nav [data-route="/branding"]')).toHaveAttribute('aria-current', 'page');
-    await page.goto('playlists?branch=1');
+    await page.goto('ads?branch=1');
     await expect(page.locator('nav [data-route="/displays"]')).toHaveAttribute('aria-current', 'page');
     await page.goto('ticket?branch=1');
     await expect(page.locator('nav [data-route="/kiosk"]')).toHaveAttribute('aria-current', 'page');

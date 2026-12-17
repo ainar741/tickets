@@ -39,3 +39,15 @@ routes and what the clients rely on.
 - **`settings.schema.json` key pattern** still allows only camelCase
   (`^[a-z][a-zA-Z]*(\.[a-z][a-zA-Z]*)+$`), so every snake_case key fails a strict check.
   It should read `^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$`.
+- **Two options removed (2026-12-17).** `display.digits` (the TV always shows 0123) and
+  `transfer.position` are gone from `settings.json`, and `POST /counters/{id}/transfer` no
+  longer takes `position` (it answers 400): a transferred ticket always goes to the front of
+  the target queue. `golang/` has the change, with the clean-up of stored values in `upgrade`
+  and `catalog.Retired` for older client profiles. Another counter app that still sends
+  `position` must stop.
+- **New settings group `ticker`**: `display.ticker_text` and `exchange.*` moved to it. Only
+  the dashboard uses groups; keys and values are unchanged.
+- **Opening hours are no longer sent to the TV (2026-12-17).** `hours.weekly` and
+  `hours.holidays` lost the `display` audience: the TV never used them, and the tag offered
+  them as per-TV settings. `layout_overrides` with either key now answers `not_overridable`;
+  `upgrade` removes the stored ones.
