@@ -126,32 +126,6 @@
       "description": "Beside tv.waiting when the estimated wait is shown"
     },
     {
-      "key": "tv.buy",
-      "audience": [
-        "display"
-      ],
-      "max_length": 12,
-      "default": {
-        "fr": "Achat",
-        "en": "Buy",
-        "ar": "شراء"
-      },
-      "description": "Exchange rates: the price the bank buys at"
-    },
-    {
-      "key": "tv.sell",
-      "audience": [
-        "display"
-      ],
-      "max_length": 12,
-      "default": {
-        "fr": "Vente",
-        "en": "Sell",
-        "ar": "بيع"
-      },
-      "description": "Exchange rates: the price the bank sells at"
-    },
-    {
       "key": "kiosk.choose_language",
       "audience": [
         "kiosk"

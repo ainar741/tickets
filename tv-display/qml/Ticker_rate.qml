@@ -1,7 +1,8 @@
 import QtQuick
 import "Strings.js" as S
 
-// One currency of the ticker: its image, its code and the bank's two prices.
+// One currency of the ticker: its image, its code and the bank's two
+// prices, each behind an icon: no words, so nothing to translate.
 Row {
     id: root
 
@@ -34,22 +35,22 @@ Row {
         font.weight: Font.Bold
     }
     Repeater {
-        model: [{ label: tv.texts["tv.buy"], value: root.rate.buy }, { label: tv.texts["tv.sell"], value: root.rate.sell }]
+        model: [{ kind: "buy", value: root.rate.buy }, { kind: "sell", value: root.rate.sell }]
         Row {
             required property var modelData
             required property int index
             anchors.verticalCenter: parent.verticalCenter
-            spacing: root.size * 0.3
-            leftPadding: index * root.size * 0.3
-            I18nLabel {
+            spacing: root.size * 0.25
+            leftPadding: root.size * (index === 0 ? 0.15 : 0.35)
+            Tv_icon {
+                objectName: parent.modelData.kind + "_icon"
                 anchors.verticalCenter: parent.verticalCenter
-                texts: parent.modelData.label
-                alternate: false            // the width must not change while it scrolls
-                pixel_size: root.size * 0.62
+                kind: parent.modelData.kind
+                size: root.size * 0.8
                 color: root.theme.text
             }
             Text {
-                objectName: parent.index === 0 ? "rate_buy" : "rate_sell"
+                objectName: "rate_" + parent.modelData.kind
                 anchors.verticalCenter: parent.verticalCenter
                 text: S.digits(S.price(parent.modelData.value), "ar", root.eastern)
                 color: root.theme.text

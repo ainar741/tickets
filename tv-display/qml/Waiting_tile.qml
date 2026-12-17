@@ -49,7 +49,7 @@ Glass_card {
                     font.weight: Font.Black
                 }
             }
-            Waiting_icon {
+            Tv_icon {
                 anchors.verticalCenter: parent.verticalCenter
                 visible: tile.show_waiting
                 kind: "people"
@@ -75,7 +75,7 @@ Glass_card {
             height: tile.unit * 0.5
             spacing: tile.unit * 0.12
             visible: tile.show_estimate
-            Waiting_icon {
+            Tv_icon {
                 anchors.verticalCenter: parent.verticalCenter
                 kind: "clock"
                 size: tile.unit * 0.36

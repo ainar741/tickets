@@ -233,7 +233,7 @@ private slots:
         QCOMPARE(changed.size(), 1);
         QCOMPARE(text(s, "tv.waiting", "fr"), QStringLiteral("Clients en file"));
         QCOMPARE(text(s, "tv.waiting", "en"), QStringLiteral("Waiting"));
-        QCOMPARE(text(s, "tv.sell", "fr"), QStringLiteral("Vente"));
+        QCOMPARE(text(s, "tv.estimated_time", "fr"), QStringLiteral("Temps estimé"));
         s.apply_live(l);
         QCOMPARE(changed.size(), 1); // same texts: no change signal
 
