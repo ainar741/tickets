@@ -9,7 +9,6 @@ Row {
     required property var rate              // { currency, unit, buy, sell, image }
     property var theme: ({})
     property real size: 32                  // height of the figures
-    property bool eastern: false            // eastern digits: an all-Arabic screen asks for them
 
     spacing: size * 0.45
 
@@ -28,7 +27,7 @@ Row {
     Text {
         objectName: "rate_currency"
         anchors.verticalCenter: parent.verticalCenter
-        text: (root.rate.unit > 1 ? S.digits(root.rate.unit, "ar", root.eastern) + " " : "") + root.rate.currency
+        text: (root.rate.unit > 1 ? root.rate.unit + " " : "") + root.rate.currency
         color: root.theme.text
         font.family: tv.font_latin
         font.pixelSize: root.size
@@ -52,9 +51,9 @@ Row {
             Text {
                 objectName: "rate_" + parent.modelData.kind
                 anchors.verticalCenter: parent.verticalCenter
-                text: S.digits(S.price(parent.modelData.value), "ar", root.eastern)
+                text: S.price(parent.modelData.value)
                 color: root.theme.text
-                font.family: root.eastern ? tv.font_arabic : tv.font_latin
+                font.family: tv.font_latin
                 font.pixelSize: root.size
                 font.weight: Font.DemiBold
             }

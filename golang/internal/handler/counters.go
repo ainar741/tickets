@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"slices"
 
 	"ticket/internal/auth"
 	"ticket/internal/db"
@@ -432,17 +431,15 @@ func (v *Counter_view) Miss(w http.ResponseWriter, req *http.Request) {
 }
 
 // Transfer moves the current ticket to another service of the branch, at
-// the front or back of its queue (transfer.position unless sent). 403
-// transfer_disabled when transfer.enabled is off.
-// POST /counters/{id}/transfer {to_service_id, position?: front|back}
+// the front of its queue. 403 transfer_disabled when transfer.enabled is off.
+// POST /counters/{id}/transfer {to_service_id}
 func (v *Counter_view) Transfer(w http.ResponseWriter, req *http.Request) {
 	c, _, ok := working(w, req)
 	if !ok {
 		return
 	}
 	var body struct {
-		To_service_id int    `json:"to_service_id"`
-		Position      string `json:"position"`
+		To_service_id int `json:"to_service_id"`
 	}
 	if err := read_json(w, req, &body); err != nil {
 		invalid(w, err)
@@ -461,13 +458,10 @@ func (v *Counter_view) Transfer(w http.ResponseWriter, req *http.Request) {
 	if s == nil || !s.Active {
 		errs = append(errs, serializers.Field_error("to_service_id", "unknown_reference", "no such active service"))
 	}
-	if body.Position != "" && !slices.Contains([]string{"front", "back"}, body.Position) {
-		errs = append(errs, serializers.Field_error("position", "not_in_options", "front or back"))
-	}
 	if err := serializers.Join(errs...); err != nil {
 		invalid(w, err)
 		return
 	}
-	t, err := queue.Transfer(*c, body.To_service_id, body.Position)
+	t, err := queue.Transfer(*c, body.To_service_id)
 	write_ticket(w, t, err)
 }

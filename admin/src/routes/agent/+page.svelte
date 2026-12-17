@@ -79,7 +79,6 @@
 
   let busy = $state<counter_action | `call-${number}` | null>(null);
   let transfer_to = $state<number | null>(null);
-  let transfer_position = $state<'front' | 'back'>('back');
   const transfer_targets = $derived(services.filter((s) => s.active && s.id !== current?.service_id));
 
   /** POST an action of the counter; the answer (a ticket or the counter), or null after an error shown to the agent. */
@@ -183,18 +182,12 @@
           </div>
 
           {#if actions.has('transfer') && transfer_enabled && transfer_targets.length}
-            <form class="transfer" data-testid="transfer" onsubmit={(e) => (e.preventDefault(), transfer_to && act('transfer', 'transfer', { to_service_id: transfer_to, position: transfer_position }))}>
+            <form class="transfer" data-testid="transfer" onsubmit={(e) => (e.preventDefault(), transfer_to && act('transfer', 'transfer', { to_service_id: transfer_to }))}>
               <label>
                 {t('guichet.transfer_to')}
                 <select name="to_service" value={transfer_to ?? ''} onchange={(e) => (transfer_to = Number(e.currentTarget.value) || null)}>
                   <option value="">—</option>
                   {#each transfer_targets as s (s.id)}<option value={s.id}>{s.code} · {localized(s.name)}</option>{/each}
-                </select>
-              </label>
-              <label>
-                <select name="position" bind:value={transfer_position}>
-                  <option value="back">{t('guichet.transfer_back')}</option>
-                  <option value="front">{t('guichet.transfer_front')}</option>
                 </select>
               </label>
               <Button type="submit" data-testid="action-transfer" disabled={!transfer_to} busy={busy === 'transfer'}>{t('guichet.transfer')}</Button>

@@ -302,6 +302,8 @@ func plan_import(p profile, files map[string]*zip.File) (*import_plan, []seriali
 		def := catalog.Setting_by_key(key)
 		path := "settings." + key
 		switch {
+		case catalog.Retired(key):
+			continue
 		case def == nil:
 			add_issue(path, "unknown_key", "no such setting")
 			continue

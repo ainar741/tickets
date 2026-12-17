@@ -225,20 +225,14 @@ func Miss(counter db.Counter_table) (*db.Ticket_table, error) {
 }
 
 // Transfer moves the counter's current ticket (called or serving) to
-// another service of the branch, at the front or back of its queue
-// (position "" = transfer.position). It keeps its number.
-func Transfer(counter db.Counter_table, to_service int, position string) (*db.Ticket_table, error) {
+// another service of the branch, at the front of its queue: the customer has
+// already waited once. It keeps its number.
+func Transfer(counter db.Counter_table, to_service int) (*db.Ticket_table, error) {
 	return db.Ticket.On_current(counter.ID, []string{db.Ticket_called, db.Ticket_serving},
 		func(t *db.Ticket_table) (string, []any, error) {
-			if position == "" {
-				position = settings.String("transfer.position", t.Branch_id, 0)
-			}
-			at := time.Now()
-			if position == "front" {
-				var err error
-				if at, err = db.Ticket.Queue_front(t.Branch_id, to_service); err != nil {
-					return "", nil, err
-				}
+			at, err := db.Ticket.Queue_front(t.Branch_id, to_service)
+			if err != nil {
+				return "", nil, err
 			}
 			return `status = 'waiting', service_id = $2, transferred_from_service_id = service_id, queued_at = $3,
 				counter_id = NULL, agent_user_id = NULL, serving_at = NULL,

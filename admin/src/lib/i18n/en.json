@@ -241,8 +241,6 @@
   "guichet.start": "Start serving",
   "guichet.title": "Counter {number}",
   "guichet.transfer": "Transfer",
-  "guichet.transfer_back": "At the back of the queue",
-  "guichet.transfer_front": "At the front of the queue",
   "guichet.transfer_to": "To service",
   "guichet.transferred": "Ticket {number} transferred to {service}.",
   "guichet.waiting": "{count} waiting",

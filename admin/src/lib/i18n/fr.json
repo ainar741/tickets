@@ -241,8 +241,6 @@
   "guichet.start": "Commencer",
   "guichet.title": "Guichet {number}",
   "guichet.transfer": "Transférer",
-  "guichet.transfer_back": "En fin de file",
-  "guichet.transfer_front": "En tête de file",
   "guichet.transfer_to": "Vers le service",
   "guichet.transferred": "Ticket {number} transféré vers {service}.",
   "guichet.waiting": "{count} en attente",

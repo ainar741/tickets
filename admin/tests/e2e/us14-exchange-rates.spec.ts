@@ -36,7 +36,7 @@ test.describe('US14 exchange rates', () => {
     await login_as(page, 'admin', 'settings?branch=1');
     const image = await upload_icon(page);
     await page.goto('displays/ticker?branch=1');
-    await expect(page.locator('nav.tabs [aria-current=page]')).toHaveText('Cours de change');
+    await expect(page.locator('nav.tabs [aria-current=page]')).toHaveText('Bandeau défilant');
     // The list shows once the rates are on.
     await expect(page.getByTestId('rate-add')).toHaveCount(0);
     await page.locator('[name="exchange.show_rates"]').check();

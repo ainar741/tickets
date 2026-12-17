@@ -414,49 +414,6 @@
       }
     },
     {
-      "key": "transfer.position",
-      "type": "enum",
-      "default": "front",
-      "scopes": [
-        "global",
-        "branch"
-      ],
-      "audience": [
-        "server",
-        "dashboard"
-      ],
-      "group": "transfer",
-      "label": {
-        "fr": "Position après transfert",
-        "en": "Position after transfer",
-        "ar": "الموقع بعد التحويل"
-      },
-      "options": [
-        {
-          "value": "front",
-          "label": {
-            "fr": "En tête de file",
-            "en": "Front of queue",
-            "ar": "أول الطابور"
-          }
-        },
-        {
-          "value": "back",
-          "label": {
-            "fr": "En fin de file",
-            "en": "Back of queue",
-            "ar": "آخر الطابور"
-          }
-        }
-      ],
-      "depends_on": {
-        "key": "transfer.enabled",
-        "values": [
-          true
-        ]
-      }
-    },
-    {
       "key": "announcement.mode",
       "type": "enum",
       "default": "voice",
@@ -1049,43 +1006,6 @@
           "alternate"
         ]
       }
-    },
-    {
-      "key": "display.digits",
-      "type": "enum",
-      "default": "western",
-      "scopes": [
-        "global",
-        "branch"
-      ],
-      "audience": [
-        "dashboard",
-        "display"
-      ],
-      "group": "display",
-      "label": {
-        "fr": "Chiffres en arabe",
-        "en": "Digits in Arabic text",
-        "ar": "الأرقام في النص العربي"
-      },
-      "options": [
-        {
-          "value": "western",
-          "label": {
-            "fr": "Occidentaux (0123)",
-            "en": "Western (0123)",
-            "ar": "غربية (0123)"
-          }
-        },
-        {
-          "value": "eastern",
-          "label": {
-            "fr": "Orientaux (٠١٢٣)",
-            "en": "Eastern (٠١٢٣)",
-            "ar": "مشرقية (٠١٢٣)"
-          }
-        }
-      ]
     },
     {
       "key": "display.call_highlight_sec",

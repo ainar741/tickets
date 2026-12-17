@@ -115,8 +115,8 @@ continues; change the playlist and verify the switch happens at the end of the c
 ### User Story 4 - Appearance follows the bank's settings (Priority: P3)
 
 The admin chooses, globally, per branch, or for this specific TV: the layout, ad share of the
-screen, languages and whether they are shown side by side or alternate, Arabic or Western
-digits, the primary and accent colours, a scrolling ticker text, the clock, the waiting count
+screen, languages and whether they are shown side by side or alternate,
+the primary and accent colours, a scrolling ticker text, the clock, the waiting count
 and estimated wait. The TV applies changes live, without a restart.
 
 **Why this priority**: Needed for branding and for different screens in one branch (hall vs.
@@ -132,8 +132,8 @@ verify the TV updates within 2 seconds and matches the expected look (screenshot
 2. **Given** languages [ar, fr] in side-by-side mode, **Then** every label appears in both
    languages, Arabic right-to-left. In alternate mode, the labels switch language every
    configured interval.
-3. **Given** digits "eastern", **Then** numbers inside Arabic text use Eastern Arabic digits;
-   ticket numbers keep their printed form so they match the paper ticket.
+3. **Given** Arabic text, **Then** its numbers use Western digits (0123), like the ticket
+   numbers, which keep their printed form. (The eastern digits option was removed on 2026-12-17.)
 4. **Given** the ticker text is empty for all languages, **Then** no ticker band is shown.
 5. **Given** the TV's own clock is 2 hours off from the server, **Then** the on-screen clock
    shows the server time (within 2 seconds).
@@ -251,8 +251,7 @@ from the mock; verify indicator, reconnect timing and command effects.
 - **FR-017**: Effective settings MUST be: this display's overrides, then the values the server
   sends for the branch. Setting changes MUST apply live within 2 seconds.
 - **FR-018**: The display MUST show labels in the configured languages, side by side or
-  alternating at the configured interval; Arabic MUST render right-to-left, with Eastern or
-  Western digits per `display.digits`.
+  alternating at the configured interval; Arabic MUST render right-to-left, with Western digits.
 - **FR-019**: The display MUST apply primary and accent colours, show the ticker when it has
   text, and show the clock when enabled.
 - **FR-020**: The on-screen clock and ad schedules MUST use server-corrected time, updated from

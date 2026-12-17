@@ -6,7 +6,6 @@ Column {
 
     property real pixel_size: 40
     property color color: "white"
-    readonly property bool eastern: tv.settings["display.digits"] === "eastern"
     property date now: tv.server_now()
 
     Timer {

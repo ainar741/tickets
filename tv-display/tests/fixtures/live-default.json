@@ -247,7 +247,6 @@
     ],
     "display.language_mode": "sideBySide",
     "display.alternate_interval_sec": 8,
-    "display.digits": "western",
     "display.call_highlight_sec": 8,
     "display.show_clock": true,
     "display.ticker_text": {

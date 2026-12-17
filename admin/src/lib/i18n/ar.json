@@ -249,8 +249,6 @@
   "guichet.start": "بدء الخدمة",
   "guichet.title": "الشباك {number}",
   "guichet.transfer": "تحويل",
-  "guichet.transfer_back": "في آخر الطابور",
-  "guichet.transfer_front": "في مقدمة الطابور",
   "guichet.transfer_to": "إلى الخدمة",
   "guichet.transferred": "حُوِّلت التذكرة {number} إلى {service}.",
   "guichet.waiting": "{count} في الانتظار",
