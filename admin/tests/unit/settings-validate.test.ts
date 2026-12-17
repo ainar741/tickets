@@ -10,7 +10,7 @@ const hours = (over: Record<string, { from: string; to: string }[]> = {}) => ({ 
 
 describe('validate_setting', () => {
   it('accepts null (use the level above) for every type', () => {
-    for (const t of ['boolean', 'integer', 'number', 'string', 'enum', 'enumList', 'i18nText', 'color', 'time', 'weeklyHours', 'holidays', 'asset']) {
+    for (const t of ['boolean', 'integer', 'number', 'string', 'enum', 'enumList', 'i18nText', 'color', 'time', 'weeklyHours', 'holidays', 'exchangeRates', 'asset']) {
       expect(validate_setting(d('a.b', t), null)).toEqual({});
     }
   });

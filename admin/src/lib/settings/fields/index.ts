@@ -1,5 +1,5 @@
 // `setting_type` → field component (research R8). A new setting in settings.json needs no
-// dashboard change as long as its type is one of these twelve.
+// dashboard change as long as its type is one of these thirteen.
 import type { Component } from 'svelte';
 import type { setting_type } from '$lib/api/types';
 import AssetField from './AssetField.svelte';
@@ -7,6 +7,7 @@ import BooleanField from './BooleanField.svelte';
 import ColorField from './ColorField.svelte';
 import EnumField from './EnumField.svelte';
 import EnumListField from './EnumListField.svelte';
+import ExchangeRatesField from './ExchangeRatesField.svelte';
 import HolidaysField from './HolidaysField.svelte';
 import I18nTextField from './I18nTextField.svelte';
 import NumberField from './NumberField.svelte';
@@ -31,6 +32,7 @@ export const FIELDS: Record<setting_type, Component<setting_field_props>> = {
   time: TimeField,
   weeklyHours: WeeklyHoursField,
   holidays: HolidaysField,
+  exchangeRates: ExchangeRatesField,
   asset: AssetField,
 };
 
@@ -47,4 +49,4 @@ export const BY_KEY: Readonly<Record<string, Component<setting_field_props>>> = 
 export const field_of = (def: { key: string; type: setting_type }): Component<setting_field_props> => BY_KEY[def.key] ?? FIELDS[def.type];
 
 /** Types whose control is a group of inputs (the row's label names the group, not one input). */
-export const GROUPED: ReadonlySet<setting_type> = new Set(['enumList', 'i18nText', 'weeklyHours', 'holidays']);
+export const GROUPED: ReadonlySet<setting_type> = new Set(['enumList', 'i18nText', 'weeklyHours', 'holidays', 'exchangeRates']);

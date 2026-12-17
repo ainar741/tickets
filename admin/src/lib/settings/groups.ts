@@ -37,7 +37,7 @@ const OWN_PAGE: Record<string, string> = { kiosk: '/kiosk', ticket: '/ticket', b
 const SECTIONS: readonly { id: string; groups: readonly string[] }[] = [
   { id: 'queue', groups: ['missed_call', 'numbering', 'priority', 'transfer', 'ticket'] },
   { id: 'hours', groups: ['hours', 'day_close'] },
-  { id: 'screens', groups: ['display', 'announcement', 'kiosk'] },
+  { id: 'screens', groups: ['display', 'exchange', 'announcement', 'kiosk'] },
   { id: 'system', groups: ['ui', 'retention'] },
 ];
 

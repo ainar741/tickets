@@ -6,6 +6,7 @@ import type { asset, i18n_text, setting_definition } from '$lib/api/types';
 import { issue_message, type message } from '$lib/i18n/errors';
 import { unknown_tokens } from '$lib/preview/ticket';
 import type { field_errors_t } from '$lib/setup/validate';
+import { CURRENCY, MAX_RATES, UNITS } from './exchange';
 
 export type { field_errors_t };
 
@@ -125,6 +126,34 @@ function check_asset(e: field_errors_t, def: def, path: string, value: unknown, 
   else if (def.asset_language && a.language !== def.asset_language) e[path] = issue('asset_language', { expected: def.asset_language });
 }
 
+function check_exchange_rates(e: field_errors_t, def: def, path: string, value: unknown, ctx: validate_context): void {
+  if (!Array.isArray(value)) {
+    e[path] = issue('invalid_type', { expected: 'array' });
+    return;
+  }
+  if (value.length > MAX_RATES) e[path] = issue('too_long', { max: MAX_RATES });
+  const seen = new Set<string>();
+  value.forEach((r: unknown, i: number) => {
+    const at = `${path}.${i}`;
+    if (!is_object(r)) {
+      e[at] = issue('invalid_type', { expected: 'object' });
+      return;
+    }
+    const code = r.currency;
+    if (typeof code !== 'string' || !code) e[`${at}.currency`] = issue('required');
+    else if (!CURRENCY.test(code)) e[`${at}.currency`] = issue('invalid_format', { format: 'EUR' });
+    else if (seen.has(code)) e[`${at}.currency`] = issue('duplicate_item');
+    else seen.add(code);
+    if (!(UNITS as readonly unknown[]).includes(r.unit)) e[`${at}.unit`] = issue('not_in_options', { allowed: UNITS });
+    for (const side of ['buy', 'sell'] as const) {
+      const price = r[side];
+      if (typeof price !== 'number' || !Number.isFinite(price)) e[`${at}.${side}`] = issue('required');
+      else if (price <= 0) e[`${at}.${side}`] = issue('out_of_range', { min: 0.0001 });
+    }
+    check_asset(e, def, `${at}.image`, r.image ?? null, ctx);
+  });
+}
+
 /**
  * Errors of one value of one setting, `path → message`. `null` ("use the level above") is
  * always valid. A number field left empty holds `''` and is reported as required.
@@ -178,6 +207,9 @@ export function validate_setting(def: def, value: unknown, ctx: validate_context
       break;
     case 'holidays':
       check_holidays(e, def, path, value);
+      break;
+    case 'exchangeRates':
+      check_exchange_rates(e, def, path, value, ctx);
       break;
     case 'asset':
       check_asset(e, def, path, value, ctx);

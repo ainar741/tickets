@@ -11,8 +11,8 @@
 
 ## US2 - The admin edits the rates
 
-- [ ] T007 `ExchangeRatesField.svelte`, its checks and texts
-- [ ] T008 Read-only view, asset references, settings section
-- [ ] T009 TV preview
-- [ ] T010 Unit and e2e tests
+- [X] T007 `ExchangeRatesField.svelte`, its checks and texts
+- [X] T008 Read-only view, asset references, settings section
+- [X] T009 TV preview
+- [X] T010 Unit and e2e tests
 - [ ] T011 Agree the contract changes with the API side (jiro)

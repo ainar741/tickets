@@ -32,7 +32,7 @@
   // Only what this role may see (004 US4); a group with nothing for it is not allowed.
   const definitions = $derived(in_group.filter((d) => visible_setting(session.user?.role, d)));
   const scopes = $derived(SCOPES.filter((s) => definitions.some((d) => d.scopes.includes(s))));
-  const needs_assets = $derived(definitions.some((d) => d.type === 'asset'));
+  const needs_assets = $derived(definitions.some((d) => d.type === 'asset' || d.type === 'exchangeRates'));
   const needs_services = $derived(scopes.includes('service'));
 
   let services = $state<service[]>([]);
