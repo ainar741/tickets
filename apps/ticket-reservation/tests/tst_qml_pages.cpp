@@ -1,3 +1,5 @@
+#include <cmath>
+
 #include <QColor>
 #include <QImage>
 #include <QJsonArray>
@@ -190,6 +192,24 @@ private slots:
             if (child->property("source").toString().startsWith(QLatin1String("file:")))
                 icon_ready = child->isVisible();
         QVERIFY(icon_ready);
+    }
+
+    void an_svg_logo_shows_sharp()
+    {
+        QTemporaryDir dir;
+        QFile svg(dir.filePath(QStringLiteral("img"))); // no extension, as in the cache
+        QVERIFY(svg.open(QIODevice::WriteOnly));
+        svg.write("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 10'><rect width='20' height='10' fill='red'/></svg>");
+        svg.close();
+        const QString path = svg.fileName();
+        m_model->set_asset_path_fn([path](int id) { return id == 7 ? path : QString(); });
+        m_model->apply(kiosk_live_fixture(), status_fixture(true), true);
+        m_model->assets_changed();
+        settle();
+        QQuickItem *logo = find(QStringLiteral("logo"));
+        QTRY_COMPARE(logo->property("status").toInt(), 1); // Image.Ready
+        QCOMPARE(logo->implicitHeight(), std::ceil(logo->height())); // drawn at its size on screen
+        QVERIFY(qAbs(logo->width() - 2 * logo->height()) < 1);
     }
 
     void the_offline_marker_follows_the_connection()

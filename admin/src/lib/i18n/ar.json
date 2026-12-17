@@ -28,7 +28,7 @@
   "asset.types.icon": "PNG أو SVG",
   "asset.types.logo": "PNG أو SVG",
   "asset.types.logoMono": "PNG أو SVG",
-  "asset.types.ticketLogo": "PNG، يُطبع بالأسود",
+  "asset.types.ticketLogo": "PNG أو SVG، يُطبع بالأسود",
   "asset.types.voicePack": "ZIP يحتوي على pack.json",
   "audit.action": "الإجراء",
   "audit.action.ad.create": "إضافة إعلان",

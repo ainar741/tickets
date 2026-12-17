@@ -30,6 +30,7 @@ Item {
             visible: kiosk.logo_url !== ""
             source: kiosk.logo_url
             height: 8 * bar.u
+            sourceSize.height: Math.ceil(height) // an SVG is drawn at the size it is shown
             width: Math.min(implicitWidth * height / Math.max(1, implicitHeight), 40 * bar.u)
             fillMode: Image.PreserveAspectFit
             asynchronous: true

@@ -78,6 +78,7 @@ Window {
             width: visible ? Math.min(implicitWidth * height / Math.max(1, implicitHeight), header.width * 0.2) : 0
             visible: source != "" && status === Image.Ready
             source: tv.logo_url
+            sourceSize.height: Math.ceil(height) // an SVG is drawn at the size it is shown
             fillMode: Image.PreserveAspectFit
             asynchronous: true
         }

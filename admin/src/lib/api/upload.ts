@@ -20,7 +20,7 @@ export const ASSET_TYPES: Record<asset_kind, readonly string[]> = {
   logo: ['image/png', 'image/svg+xml'],
   logoMono: ['image/png', 'image/svg+xml'],
   icon: ['image/png', 'image/svg+xml'],
-  ticketLogo: ['image/png'],
+  ticketLogo: ['image/png', 'image/svg+xml'],
   background: ['image/png', 'image/jpeg'],
   font: ['font/ttf', 'font/otf'],
   voicePack: ['application/zip'],
@@ -55,7 +55,7 @@ export function sniff_type(head: Uint8Array): string | null {
   if (head.length >= 8 && new TextDecoder().decode(head.subarray(4, 8)) === 'ftyp') return 'video/mp4';
   if (hex === '00010000' || hex === '74727565') return 'font/ttf';
   if (hex === '4f54544f') return 'font/otf';
-  const text = new TextDecoder().decode(head.subarray(0, 1024)).trimStart();
+  const text = new TextDecoder().decode(head.subarray(0, 4096)).trimStart();
   if (text.startsWith('<') && /<svg[\s>]/.test(text)) return 'image/svg+xml';
   return null;
 }
@@ -65,7 +65,7 @@ export async function precheck_asset(file: Blob, kind: asset_kind, language: lan
   if (file.size > MAX_ASSET_BYTES) return { key: 'upload.too_large', params: { max: '20 MB' } };
   if (file.size === 0) return { key: 'upload.empty' };
   if (kind === 'voicePack' && !language) return { key: 'upload.language_required' };
-  const head = new Uint8Array(await file.slice(0, 1024).arrayBuffer());
+  const head = new Uint8Array(await file.slice(0, 4096).arrayBuffer()); // an SVG can have a long header
   const type = sniff_type(head);
   if (!type || !ASSET_TYPES[kind].includes(type)) return { key: 'upload.wrong_type', params: { allowed: ASSET_TYPES[kind].map(type_name).join(', ') } };
   return null;

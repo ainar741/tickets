@@ -1,7 +1,9 @@
 #include "ticket_printer.h"
 
+#include <QBuffer>
 #include <QDateTime>
 #include <QFile>
+#include <QImageReader>
 #include <QJsonArray>
 #include <QtMath>
 
@@ -41,6 +43,8 @@ QByteArray qr_code(const QByteArray &data)
     cmd(QByteArray("\x31\x51\x30", 3));     // print
     return out;
 }
+
+constexpr int k_logo_dots = 576 * 2 / 3; // the logo on 80 mm paper, see build()
 
 // The logo as a black and white raster (GS v 0), at most max_dots wide.
 QByteArray raster(const QImage &logo, int max_dots)
@@ -136,6 +140,17 @@ QString qr_text(const QJsonObject &live, const QJsonObject &ticket)
         {QStringLiteral("serviceCode"), service.value(QLatin1String("code")).toString()},
         {QStringLiteral("issuedAt"), ticket.value(QLatin1String("issued_at")).toString()},
     });
+}
+
+QImage read_logo(const QByteArray &file)
+{
+    QBuffer buffer;
+    buffer.setData(file);
+    buffer.open(QIODevice::ReadOnly);
+    QImageReader reader(&buffer);
+    if (reader.format().startsWith("svg") && !reader.size().isEmpty())
+        reader.setScaledSize(reader.size().scaled(k_logo_dots, k_logo_dots, Qt::KeepAspectRatio));
+    return reader.read();
 }
 
 QByteArray build(const QJsonObject &live, const QJsonObject &ticket, const QImage &logo)
