@@ -7,7 +7,6 @@
   import TicketPreview from '$lib/preview/TicketPreview.svelte';
 </script>
 
-<h1>{t('nav.ticket')}</h1>
 <PreviewedSettings path="/ticket" groups={['ticket']} intro={t('ticket.intro')}>
   {#snippet previews(data)}
     <TicketPreview {data} />

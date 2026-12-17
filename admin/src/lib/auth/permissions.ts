@@ -79,6 +79,8 @@ export interface route_def {
   path: string;
   /** dictionary key of the menu label */
   label: string;
+  /** dictionary key of its own tab, when the page has tabs and is not named like the menu entry */
+  tab?: string;
   roles: readonly role[];
   group?: menu_group;
   /** shown as a tab of this page: listed on its own only for roles that can't open the parent */
@@ -92,12 +94,13 @@ export const ROUTES: readonly route_def[] = [
   { path: '/stats', label: 'nav.stats', roles: STAFF, group: 'follow', branch_scoped: true },
   { path: '/audit', label: 'nav.audit', roles: MANAGERS, group: 'follow', branch_scoped: true },
 
-  { path: '/kiosk', label: 'nav.kiosk', roles: ADMINS, group: 'customer', branch_scoped: true },
-  { path: '/ticket', label: 'nav.ticket', roles: ADMINS, group: 'customer', branch_scoped: true },
-  { path: '/displays', label: 'nav.displays', roles: MANAGERS, group: 'customer', branch_scoped: true },
-  { path: '/ads', label: 'nav.ads', roles: MANAGERS, group: 'customer', branch_scoped: true },
-  { path: '/playlists', label: 'nav.playlists', roles: MANAGERS, group: 'customer', parent: '/ads', branch_scoped: true },
-  { path: '/voice', label: 'nav.voice', roles: ADMINS, group: 'customer', branch_scoped: true },
+  // The TV and the kiosk: each is one entry of the menu, its other pages are tabs.
+  { path: '/displays', label: 'nav.tv', tab: 'nav.displays', roles: MANAGERS, group: 'customer', branch_scoped: true },
+  { path: '/ads', label: 'nav.ads', roles: MANAGERS, group: 'customer', parent: '/displays', branch_scoped: true },
+  { path: '/playlists', label: 'nav.playlists', roles: MANAGERS, group: 'customer', parent: '/displays', branch_scoped: true },
+  { path: '/voice', label: 'nav.voice', roles: ADMINS, group: 'customer', parent: '/displays', branch_scoped: true },
+  { path: '/kiosk', label: 'nav.kiosk', tab: 'nav.kiosk_screen', roles: ADMINS, group: 'customer', branch_scoped: true },
+  { path: '/ticket', label: 'nav.ticket', roles: ADMINS, group: 'customer', parent: '/kiosk', branch_scoped: true },
   { path: '/texts', label: 'nav.texts', roles: STAFF, group: 'customer', branch_scoped: true },
 
   { path: '/setup', label: 'nav.setup', roles: ADMINS, group: 'configure', branch_scoped: true },
@@ -146,6 +149,11 @@ export function menu_groups_for(role: role | null | undefined): { id: menu_group
 export function menu_path_of(role: role | null | undefined, path: string): string | undefined {
   const r = route_of(path);
   return r?.parent && can_open(role, r.parent) ? r.parent : r?.path;
+}
+
+/** The tabs of a menu entry: the page itself, then the pages it is the parent of, for this role. */
+export function tabs_for(role: role | null | undefined, path: string): route_def[] {
+  return ROUTES.filter((r) => (r.path === path || r.parent === path) && !!role && r.roles.includes(role));
 }
 
 export function rank_at_least(role: role, min: role): boolean {

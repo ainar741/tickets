@@ -233,10 +233,7 @@
 {/snippet}
 
 <div class="page-bar">
-  <div>
-    <h1>{t('nav.displays')}</h1>
-    <p class="muted">{t('displays.intro', { branch: localized(session.selected_branch?.name) })}</p>
-  </div>
+  <p class="muted">{t('displays.intro', { branch: localized(session.selected_branch?.name) })}</p>
   <LiveBadge status={branch_store.status} offline_since={branch_store.offline_since} {time_zone} />
 </div>
 

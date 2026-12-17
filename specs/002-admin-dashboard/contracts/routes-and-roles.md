@@ -76,10 +76,11 @@ Three groups; an empty group is not shown (004 FR-055):
 | Group | Pages |
 |---|---|
 | Monitoring | live, stats, audit |
-| Customer experience | kiosk, ticket, displays, ads, voice, texts |
+| Customer experience | TV (`/displays`), kiosk, texts |
 | Configuration | setup, settings, branding, profile |
 
-`/playlists` is a tab of `/ads`, and `/branding/library` a tab of `/branding`. A role that
+Everything about a screen is in its entry, as tabs: `/ads`, `/playlists` and `/voice` are tabs of
+`/displays`, `/ticket` a tab of `/kiosk`, and `/branding/library` a tab of `/branding`. A role that
 can't open `/branding` (bank admin) finds `/branding/library` in the menu instead.
 
 ## Navigation rules

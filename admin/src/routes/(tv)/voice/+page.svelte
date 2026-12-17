@@ -150,7 +150,6 @@
   const clip_state = (s: sample_state, i: number) => (i < s.index ? 'played' : i === s.index && s.result === 'playing' ? 'playing' : 'waiting');
 </script>
 
-<h1>{t('nav.voice')}</h1>
 <p class="muted intro">{t('voice.intro')}</p>
 
 {#if load_error}

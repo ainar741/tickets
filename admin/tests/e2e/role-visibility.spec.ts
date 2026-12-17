@@ -66,8 +66,9 @@ test.describe('004 US4 role visibility', () => {
     await page.goto('branding/library?branch=1');
     await expect(page.locator('nav [data-route="/branding"]')).toHaveAttribute('aria-current', 'page');
     await page.goto('playlists?branch=1');
-    await expect(page.locator('nav [data-route="/ads"]')).toHaveAttribute('aria-current', 'page');
+    await expect(page.locator('nav [data-route="/displays"]')).toHaveAttribute('aria-current', 'page');
     await page.goto('ticket?branch=1');
+    await expect(page.locator('nav [data-route="/kiosk"]')).toHaveAttribute('aria-current', 'page');
     await expect(page.locator('[name="ticket.logo"]')).toBeEnabled();
     await no_lock(page, 'super ticket');
     await page.goto('branding?branch=1');

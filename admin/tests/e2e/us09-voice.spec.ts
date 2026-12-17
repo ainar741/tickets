@@ -37,7 +37,7 @@ test.describe('US9 voice', () => {
     const tv = await open_live('display', 1, { display_key: 'tv-us09-central' });
     try {
       await login_as(page, 'admin', 'voice?branch=1');
-      await expect(page.locator('h1')).toHaveText('Voix');
+      await expect(page.locator('h1')).toHaveText('TV');
       for (const lang of ['ar', 'fr', 'en']) await expect(section(page, lang).getByTestId('voice-active')).toContainText('Voix livrée avec la TV');
 
       // AS1: missing recordings are listed, each by name; nothing is added.

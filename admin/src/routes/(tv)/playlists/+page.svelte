@@ -3,7 +3,6 @@
   // (required for images), a weight (how often it plays per cycle) and an optional schedule
   // (dates, weekdays, hours). TVs using a playlist get its changes from the server
   // (`playlist.changed`). A playlist assigned to a TV cannot be deleted (`409 playlist_in_use`).
-  import AdsTabs from '$lib/ads/AdsTabs.svelte';
   import { api, call } from '$lib/api/client';
   import { api_error } from '$lib/api/errors';
   import { field_errors } from '$lib/api/field_errors';
@@ -207,7 +206,6 @@
   >
 {/snippet}
 
-<AdsTabs value="playlists" />
 <div class="page-bar">
   <p class="muted">{t('playlists.intro', { branch: localized(session.selected_branch?.name) })}</p>
   {#if may_edit}<Button variant="primary" data-testid="playlist-new" onclick={() => open_form(null)}>{t('playlists.new')}</Button>{/if}
