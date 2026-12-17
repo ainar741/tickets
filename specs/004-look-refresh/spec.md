@@ -69,7 +69,8 @@ gradient. It has a dark-glass layout:
 - a glass header with the bank's logo, the branch name and a large clock;
 - a current-call card with a gradient and a glow when a ticket is called;
 - glass rows for the recent calls, where the live call is clearly marked;
-- the waiting counts, each in its service's colour;
+- the waiting counts, each in its service's colour, with a person beside the count and a
+  clock beside the estimated time;
 - the ticker on glass.
 
 **Why this priority**: The TV is the most visible screen in the branch, and it is the one

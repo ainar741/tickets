@@ -5,6 +5,7 @@ var labels = {
     ticket:      { ar: "تذكرة", fr: "Ticket", en: "Ticket" },
     counter:     { ar: "الشباك", fr: "Guichet", en: "Counter" },
     waiting:     { ar: "في الانتظار", fr: "En attente", en: "Waiting" },
+    estimated_time: { ar: "الوقت المتوقع", fr: "Temps estimé", en: "Estimated time" },
     minutes:     { ar: "د", fr: "min", en: "min" },
     offline:     { ar: "غير متصل", fr: "Hors ligne", en: "Offline" },
     connecting:  { ar: "جارٍ الاتصال بالخادم…", fr: "Connexion au serveur…", en: "Connecting to the server…" },
@@ -29,6 +30,14 @@ function pick(map, lang) {
     if (typeof map === "string")
         return map;
     return map[lang] || map.fr || map.en || map.ar || "";
+}
+
+// Two i18n maps as one, language by language: "Waiting · Estimated time".
+function join(a, b) {
+    var out = {};
+    for (var lang in a)
+        out[lang] = a[lang] + " · " + pick(b, lang);
+    return out;
 }
 
 function is_rtl(lang) {

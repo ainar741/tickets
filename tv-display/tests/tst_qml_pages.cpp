@@ -211,6 +211,69 @@ private slots:
         }
     }
 
+    void three_languages_fit_their_cards_data()
+    {
+        QTest::addColumn<QString>("layout");
+        QTest::addColumn<QSize>("size");
+        for (const char *layout : { "adsLeft", "adsRight", "adsTop", "callsOnly" })
+            for (const QSize size : { QSize(1920, 1080), QSize(1280, 720) })
+                QTest::addRow("%s %dx%d", layout, size.width(), size.height()) << QString::fromLatin1(layout) << size;
+    }
+
+    // Three languages under each other, large counts and long estimates: every service name
+    // stays in its row, every tile's content in its tile, and the panel's parts stay apart.
+    void three_languages_fit_their_cards()
+    {
+        QFETCH(QString, layout);
+        QFETCH(QSize, size);
+        QJsonObject l = live(QStringLiteral("default"), layout, { recent_call(2, 30), recent_call(1, 60) });
+        QJsonObject s = l.value(QLatin1String("settings")).toObject();
+        s.insert(QStringLiteral("display.languages"), QJsonArray{ QStringLiteral("ar"), QStringLiteral("en"), QStringLiteral("fr") });
+        s.insert(QStringLiteral("display.language_mode"), QStringLiteral("sideBySide"));
+        s.insert(QStringLiteral("display.show_waiting_count"), true);
+        s.insert(QStringLiteral("display.show_estimated_wait"), true);
+        l.insert(QStringLiteral("settings"), s);
+        QJsonArray queues = l.value(QLatin1String("queues")).toArray();
+        for (qsizetype i = 0; i < queues.size(); ++i) {
+            QJsonObject q = queues.at(i).toObject();
+            q.insert(QStringLiteral("waiting_count"), 128);
+            q.insert(QStringLiteral("estimated_wait_sec"), 145 * 60);
+            queues.replace(i, q);
+        }
+        l.insert(QStringLiteral("queues"), queues);
+        apply(l);
+        show(size.width(), size.height());
+
+        const int services = int(queues.size());
+        QVERIFY(services >= 4);
+        const auto inside = [this](QQuickItem *outer, QQuickItem *inner) {
+            return scene_rect(outer).adjusted(-0.5, -0.5, 0.5, 0.5).contains(scene_rect(inner));
+        };
+        for (int i = 0; i < services; ++i) {
+            QQuickItem *row = find(QStringLiteral("call_row_%1").arg(i));
+            QVERIFY(row);
+            QQuickItem *name = find_in(row, QStringLiteral("row_name"));
+            QVERIFY2(name->implicitHeight() <= row->height(), qPrintable(QStringLiteral("row %1").arg(i)));
+            QVERIFY(scene_rect(name).right() <= scene_rect(find_in(row, QStringLiteral("row_number"))).left());
+            QQuickItem *tile = find(QStringLiteral("waiting_tile_%1").arg(i));
+            QVERIFY(tile);
+            for (const char *part : { "tile_content", "tile_count", "tile_estimate" })
+                QVERIFY2(inside(tile, find_in(tile, QLatin1String(part))), part);
+        }
+        QQuickItem *panel = find(QStringLiteral("calls_panel"));
+        const QList<QQuickItem *> parts{ find(QStringLiteral("current_call")), find(QStringLiteral("recent_list")),
+                                         find(QStringLiteral("waiting")) };
+        for (QQuickItem *a : parts) {
+            QVERIFY2(scene_rect(panel).adjusted(-1, -1, 1, 1).contains(scene_rect(a)), qPrintable(a->objectName()));
+            for (QQuickItem *b : parts)
+                if (a != b)
+                    QVERIFY2(!scene_rect(a).adjusted(1, 1, -1, -1).intersects(scene_rect(b)),
+                             qPrintable(a->objectName() + QStringLiteral(" / ") + b->objectName()));
+        }
+        if (const QString dir = qEnvironmentVariable("BQ_TEST_SHOTS"); !dir.isEmpty())
+            window()->grabWindow().save(QStringLiteral("%1/%2-%3.png").arg(dir, layout).arg(size.width()));
+    }
+
     void text_takes_the_banks_text_colours_data()
     {
         QTest::addColumn<QString>("palette");

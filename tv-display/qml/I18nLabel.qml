@@ -25,6 +25,9 @@ Item {
     readonly property int alt_index: (Window.window && Window.window.alt_index !== undefined) ? Window.window.alt_index : 0
     readonly property var shown: alternate ? [languages[alt_index % languages.length]] : languages
 
+    // Languages side by side shrink together rather than leave the label.
+    readonly property real fit: width > 0 && row.implicitWidth > width ? width / row.implicitWidth : 1
+
     function text_for(lang) {
         return S.digits(S.pick(texts, lang) + suffix, lang, eastern);
     }
@@ -36,6 +39,9 @@ Item {
         id: row
         visible: !root.stacked
         spacing: root.pixel_size * 0.8
+        scale: root.fit
+        transformOrigin: root.alignment === Text.AlignHCenter ? Item.Center
+                         : root.alignment === Text.AlignRight ? Item.Right : Item.Left
         anchors.horizontalCenter: root.alignment === Text.AlignHCenter ? parent.horizontalCenter : undefined
         anchors.right: root.alignment === Text.AlignRight ? parent.right : undefined
         anchors.verticalCenter: parent.verticalCenter
