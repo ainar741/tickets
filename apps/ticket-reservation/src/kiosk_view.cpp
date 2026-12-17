@@ -142,7 +142,7 @@ void kiosk_view::print(const QJsonObject &ticket, std::function<void(bool)> done
     const QJsonValue logo_id = texts::setting(live, QStringLiteral("ticket.logo"));
     const bool wants_logo = texts::setting(live, QStringLiteral("ticket.fields")).toArray().contains(QStringLiteral("logo"));
     if (logo_id.isDouble() && wants_logo) {
-        m_api->fetch_asset(logo_id.toInt(), [send](const QByteArray &bytes) { send(QImage::fromData(bytes)); });
+        m_api->fetch_asset(logo_id.toInt(), [send](const QByteArray &bytes) { send(ticket_printer::read_logo(bytes)); });
         return;
     }
     // Let the "printing" line show before the (blocking) write.

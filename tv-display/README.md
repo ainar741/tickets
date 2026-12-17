@@ -81,7 +81,7 @@ To check the build on Qt 6.8 from another distribution:
 docker run --rm -v "$PWD/tv-display:/src/tv-display:ro" -v "$PWD/qt-look:/src/qt-look:ro" \
   -v "$PWD/contracts:/src/contracts:ro" debian:trixie bash -c '
   apt-get update && apt-get install -y cmake g++ qt6-base-dev qt6-declarative-dev qt6-multimedia-dev \
-    qml6-module-qtquick-shapes qml6-module-qtquick-effects qml6-module-qtmultimedia &&
+    qt6-svg-plugins qml6-module-qtquick-shapes qml6-module-qtquick-effects qml6-module-qtmultimedia &&
   cmake -S /src/tv-display -B /tmp/b && cmake --build /tmp/b -j && cd /tmp/b && QT_QPA_PLATFORM=offscreen ctest'
 ```
 

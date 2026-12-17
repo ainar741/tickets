@@ -153,7 +153,7 @@ var asset_types = map[string][]string{
 	"logo":       {"image/png", "image/svg+xml"},
 	"logoMono":   {"image/png", "image/svg+xml"},
 	"icon":       {"image/png", "image/svg+xml"},
-	"ticketLogo": {"image/png"},
+	"ticketLogo": {"image/png", "image/svg+xml"},
 	"background": {"image/png", "image/jpeg"},
 	"font":       {"font/ttf", "font/otf"},
 	"voicePack":  {"application/zip"},
@@ -170,8 +170,9 @@ var Look_kinds = []string{"logo", "logoMono", "background", "font", "ticketLogo"
 // voice pack must hold pack.json whose "lang" is language and every clip it
 // lists (validation errors).
 func Save_asset(kind, language string, r io.Reader) (*Upload, error) {
-	br := bufio.NewReaderSize(r, 1024)
-	head, _ := br.Peek(1024)
+	// 4 KB: drawing tools put a long header before an SVG's <svg>.
+	br := bufio.NewReaderSize(r, 4096)
+	head, _ := br.Peek(4096)
 	mime_type := sniff(head)
 	if !slices.Contains(asset_types[kind], mime_type) {
 		return nil, &Err_unsupported{fmt.Sprintf("a %s must be %s", kind, strings.Join(asset_types[kind], " or "))}
@@ -293,6 +294,10 @@ func Serve(w http.ResponseWriter, req *http.Request, file_name, mime_type, sha25
 		return false
 	}
 	w.Header().Set("Content-Type", mime_type)
+	if mime_type == "image/svg+xml" {
+		// An SVG can hold scripts: harmless in an <img>, not when opened as a page.
+		w.Header().Set("Content-Security-Policy", "default-src 'none'; img-src data:; style-src 'unsafe-inline'; sandbox")
+	}
 	w.Header().Set("ETag", `"`+sha256+`"`)
 	w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
 	http.ServeContent(w, req, "", st.ModTime(), f)

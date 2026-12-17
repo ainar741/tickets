@@ -2,6 +2,8 @@
 // three reference palettes, in every layout and at two screen sizes. Any QML warning fails;
 // the panels must fit the screen and never overlap (FR-022); text colours follow
 // look-rendering §3, whatever the palette.
+#include <cmath>
+
 #include <QColor>
 #include <QDateTime>
 #include <QDir>
@@ -430,6 +432,31 @@ private slots:
             QVERIFY2(image->isVisible(), name);
         }
         QCOMPARE(m_tv->font_latin(), QStringLiteral("IBM Plex Sans"));
+    }
+
+    void an_svg_logo_shows_sharp()
+    {
+        seed_brand();
+        const QString sha = QStringLiteral("b7").repeated(32);
+        QFile svg(m_dir.filePath(QStringLiteral("cache/brand/")) + sha);
+        QVERIFY(svg.open(QIODevice::WriteOnly));
+        svg.write("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 10'><rect width='20' height='10' fill='red'/></svg>");
+        svg.close();
+        QJsonObject l = live(QStringLiteral("bna-dark"), QStringLiteral("adsLeft"), {});
+        QJsonArray assets = l.value(QLatin1String("assets")).toArray();
+        for (qsizetype i = 0; i < assets.size(); ++i) {
+            QJsonObject asset = assets.at(i).toObject();
+            if (asset.value(QLatin1String("sha256")).toString() == QStringLiteral("a1").repeated(32))
+                asset.insert(QStringLiteral("sha256"), sha);
+            assets.replace(i, asset);
+        }
+        l.insert(QStringLiteral("assets"), assets);
+        m_tv->store()->apply_live(l, false);
+        QQuickItem *logo = find(QStringLiteral("logo"));
+        QTRY_VERIFY(logo->property("source").toString().endsWith(sha));
+        QTRY_COMPARE(logo->property("status").toInt(), 1); // Image.Ready
+        QCOMPARE(logo->implicitHeight(), std::ceil(logo->height())); // drawn at its size on screen
+        QVERIFY(qAbs(logo->width() - 2 * logo->height()) < 1.5);
     }
 
     void the_connecting_screen_before_any_state()

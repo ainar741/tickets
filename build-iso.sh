@@ -108,7 +108,7 @@ CUSTOM_PKGS="openssh-server sudo postgresql nginx cage dbus libpam-systemd kbd"
 # Qt runtime: the libraries the apps link to (found by build-qt-apps.sh) plus
 # what Qt loads at run time (platform plugins, QML modules).
 #   Wayland platform:       qt6-wayland, qt6-qpa-plugins (Cage is a Wayland compositor)
-#   QML/Quick:              qml6-module-* , libqt6svg6 (icons); shapes + effects draw the
+#   QML/Quick:              qml6-module-* , qt6-svg-plugins (SVG logos and icons); shapes + effects draw the
 #                           gradients, shadows and glows of qt-look/
 #   Video ads + sounds:     libqt6multimedia6 (ships the FFmpeg backend) + QML module
 #   Hardware video decode:  va-driver-all (Intel + AMD/mesa VA-API; client hardware is unknown)
@@ -116,6 +116,7 @@ CUSTOM_PKGS="openssh-server sudo postgresql nginx cage dbus libpam-systemd kbd"
 #   Screen manager:         libqt6waylandcompositor6 + qml6-module-qtwayland-compositor
 #   Sound over HDMI:        pipewire + pipewire-pulse + wireplumber, alsa-utils for testing
 QT_PKGS="qt6-qpa-plugins qt6-wayland libqt6sql6-psql libqt6network6 libqt6svg6
+    qt6-svg-plugins
     qml6-module-qtquick qml6-module-qtquick-window qml6-module-qtquick-controls
     qml6-module-qtquick-layouts qml6-module-qtquick-templates qml6-module-qtquick-shapes
     qml6-module-qtquick-effects

@@ -1,3 +1,4 @@
+#include <QBuffer>
 #include <QImage>
 #include <QJsonArray>
 #include <QTemporaryFile>
@@ -109,6 +110,25 @@ private slots:
         QVERIFY(at > 0);
         const int row_bytes = uchar(b[at + 4]) | (uchar(b[at + 5]) << 8);
         QVERIFY(row_bytes * 8 <= 384);
+    }
+
+    void an_svg_logo_is_drawn_at_the_printed_width()
+    {
+        // As drawing tools export it: no size, a viewBox, colours in <style>.
+        const QImage logo = ticket_printer::read_logo("<?xml version='1.0'?>"
+            "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 10'><style type='text/css'>.a{fill:#102030;}</style>"
+            "<rect class='a' width='20' height='10'/></svg>");
+        QCOMPARE(logo.size(), QSize(384, 96));
+        QCOMPARE(logo.pixelColor(20, 48), QColor(0x10, 0x20, 0x30));
+        QCOMPARE(logo.pixelColor(300, 48).alpha(), 0); // paper stays white
+
+        QImage png(50, 20, QImage::Format_ARGB32);
+        png.fill(Qt::black);
+        QByteArray bytes;
+        QBuffer buffer(&bytes);
+        QVERIFY(buffer.open(QIODevice::WriteOnly) && png.save(&buffer, "PNG"));
+        QCOMPARE(ticket_printer::read_logo(bytes).size(), QSize(50, 20)); // a PNG keeps its size
+        QVERIFY(ticket_printer::read_logo("nonsense").isNull());
     }
 
     void wraps_long_lines()

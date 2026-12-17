@@ -28,7 +28,7 @@
   "asset.types.icon": "PNG ou SVG",
   "asset.types.logo": "PNG ou SVG",
   "asset.types.logoMono": "PNG ou SVG",
-  "asset.types.ticketLogo": "PNG, imprimé en noir",
+  "asset.types.ticketLogo": "PNG ou SVG, imprimé en noir",
   "asset.types.voicePack": "ZIP avec pack.json",
   "audit.action": "Action",
   "audit.action.ad.create": "Publicité ajoutée",

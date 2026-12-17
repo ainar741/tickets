@@ -33,6 +33,8 @@ describe('precheck_asset', () => {
   it('accepts the types of each kind', async () => {
     expect(await precheck_asset(file(PNG), 'logo')).toBeNull();
     expect(await precheck_asset(file(SVG), 'icon')).toBeNull();
+    const long_header = new TextEncoder().encode(`<?xml version="1.0"?><!--${' '.repeat(2000)}--><svg xmlns="http://www.w3.org/2000/svg"></svg>`);
+    expect(await precheck_asset(file(long_header), 'logo')).toBeNull();
     expect(await precheck_asset(file(JPEG), 'background')).toBeNull();
     expect(await precheck_asset(file(OTF), 'font')).toBeNull();
     expect(await precheck_asset(file(ZIP), 'voicePack', 'ar')).toBeNull();
@@ -40,7 +42,8 @@ describe('precheck_asset', () => {
 
   it('refuses a font as a logo and says what is allowed, whatever the file name', async () => {
     expect(await precheck_asset(file(TTF, 'logo.png'), 'logo')).toEqual({ key: 'upload.wrong_type', params: { allowed: 'PNG, SVG' } });
-    expect(await precheck_asset(file(SVG), 'ticketLogo')).toEqual({ key: 'upload.wrong_type', params: { allowed: 'PNG' } });
+    expect(await precheck_asset(file(SVG), 'ticketLogo')).toBeNull();
+    expect(await precheck_asset(file(SVG), 'background')).toEqual({ key: 'upload.wrong_type', params: { allowed: 'PNG, JPG' } });
   });
 
   it('refuses files over 20 MB and empty files before reading them', async () => {
