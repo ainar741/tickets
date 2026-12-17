@@ -210,4 +210,24 @@ test.describe('US8 displays, ads and playlists', () => {
       other.close();
     }
   });
+
+  test('the layout is edited on the TV page; the preview follows before saving', async ({ page }) => {
+    await login_as(page, 'admin', 'displays?branch=1');
+    await page.getByRole('link', { name: 'Disposition', exact: true }).click();
+    await expect(page.locator('nav [data-route="/displays"]')).toHaveAttribute('aria-current', 'page');
+    const preview = page.getByTestId('tv-preview');
+    await expect(preview).toHaveAttribute('data-layout', 'adsLeft');
+    await page.locator('[name="display.layout"]').selectOption('callsOnly');
+    await expect(preview).toHaveAttribute('data-layout', 'callsOnly');
+    const stored = (await (await api_of(page).get('/settings?scope=global')).json()) as { effective: Record<string, unknown> };
+    expect(stored.effective['display.layout']).toBe('adsLeft');
+    await page.getByTestId('settings-save').click();
+    await expect(page.getByTestId('setting-edited')).toHaveCount(0);
+
+    // The level being edited follows to the next tab.
+    await page.getByTestId('scope-picker').locator('input[value=branch]').check();
+    await page.getByRole('link', { name: 'Cours de change', exact: true }).click();
+    await expect(page).toHaveURL(/displays\/rates\?.*scope=branch/);
+    await expect(page.getByTestId('scope-picker').locator('input[value=branch]')).toBeChecked();
+  });
 });

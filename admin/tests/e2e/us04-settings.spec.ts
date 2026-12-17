@@ -125,7 +125,8 @@ test.describe('US4 settings', () => {
     await expect(row(page, 'display.layout')).toBeVisible();
     await expect(row(page, 'display.primary_color')).toHaveCount(0);
     await expect(row(page, 'display.accent_color')).toHaveCount(0);
-    await page.goto('settings?branch=1');
+    // Admins edit this group on the TV page; a viewer still finds it in the list.
+    await login_as(page, 'viewer', 'settings?branch=1');
     await expect(page.locator('[data-group=display]')).toBeVisible();
     await expect(page.locator('[data-group=display]')).not.toContainText('Couleur principale');
   });

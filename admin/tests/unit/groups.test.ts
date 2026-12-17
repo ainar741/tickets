@@ -33,14 +33,17 @@ describe('settings_sections (004 FR-055)', () => {
   const listed = (role: Parameters<typeof settings_sections>[1]) => settings_sections(groups_of(defs, role), role).flatMap((s) => s.groups.map((g) => g.id));
 
   it('leaves out the groups the role edits on their own page', () => {
-    const own = ['kiosk', 'ticket', 'brand', 'theme'];
+    const own = ['display', 'exchange', 'announcement', 'kiosk', 'ticket', 'brand', 'theme'];
     expect(listed('superadmin').sort()).toEqual(ids('superadmin').filter((id) => !own.includes(id)).sort());
     expect(listed('bank_admin').sort()).toEqual(ids('bank_admin').filter((id) => !own.includes(id)).sort());
+    // A branch manager reads the TV's settings on the TV pages; the kiosk and ticket stay here.
+    expect(listed('branch_manager')).toEqual(expect.arrayContaining(['kiosk', 'ticket']));
+    for (const id of ['display', 'exchange', 'announcement']) expect(listed('branch_manager')).not.toContain(id);
   });
 
   it('keeps every group for a role without those pages', () => {
     expect(listed('viewer').sort()).toEqual(ids('viewer').sort());
-    expect(listed('viewer')).toEqual(expect.arrayContaining(['kiosk', 'ticket']));
+    expect(listed('viewer')).toEqual(expect.arrayContaining(['kiosk', 'ticket', 'display', 'exchange', 'announcement']));
   });
 
   it('puts an unknown group under "other"', () => {

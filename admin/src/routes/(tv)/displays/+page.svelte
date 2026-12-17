@@ -2,6 +2,7 @@
   // TV screens of the selected branch (US8 AS1–AS3, AS7; FR-032): live status and last seen from
   // the branch store, new screens flagged until someone names them, name / location / playlist,
   // the TV's own settings (overrides of the branch's), commands while online, delete.
+  import { base } from '$app/paths';
   import { api, call } from '$lib/api/client';
   import { api_error } from '$lib/api/errors';
   import { field_errors } from '$lib/api/field_errors';
@@ -264,7 +265,7 @@
   </Field>
 
   <h3 class="own-title">{t('displays.own_settings')}</h3>
-  <p class="muted">{t('displays.own_help')}</p>
+  <p class="muted">{t('displays.own_help')} <a href="{base}/displays/layout?branch={branch_id}&scope=branch">{t('displays.branch_layout')}</a></p>
   {#each groups as g (g.id)}
     {@const changed = g.definitions.some((d) => is_overridden(overrides, d.key))}
     <details class="group" open={MAIN_GROUPS.has(g.id) || changed} data-group={g.id}>

@@ -38,6 +38,9 @@ test.describe('US9 voice', () => {
     try {
       await login_as(page, 'admin', 'voice?branch=1');
       await expect(page.locator('h1')).toHaveText('TV');
+      // The announcement settings are on this page, the voices only in their own list.
+      await expect(page.locator('[data-setting="announcement.mode"]')).toBeVisible();
+      await expect(page.locator('[data-setting^="announcement.voice_pack"]')).toHaveCount(0);
       for (const lang of ['ar', 'fr', 'en']) await expect(section(page, lang).getByTestId('voice-active')).toContainText('Voix livrée avec la TV');
 
       // AS1: missing recordings are listed, each by name; nothing is added.

@@ -31,14 +31,17 @@ Legend: **R** = page visible, read only. **W** = page visible with its actions.
 | `/displays` | US8 | — | W | W | W | `/live` `displays` (read again on `displays`), `GET /displays`, `PATCH/DELETE /displays/{id}`, `POST /displays/{id}/command` |
 | `/ads` | US8 | — | W | W | W | `GET/POST /ads`, `DELETE /ads/{id}` |
 | `/playlists` | US8 | — | W | W | W | `GET/POST /playlists`, `PATCH/DELETE /playlists/{id}` |
-| `/voice` | US9 | — | — | W | W | `POST /assets` (voicePack), settings `announcement.voicePack.*` |
+| `/displays/layout` | US8 | — | R | W | W | settings `display.*`; preview: `GET /services`, `/assets`, `/counters`, `/texts` |
+| `/displays/rates` | 005 | — | R | W | W | settings `exchange.*`; `GET /assets` |
+| `/voice` | US9 | — | R | W | W | settings `announcement.*`, `POST /assets` (voicePack) |
 | `/stats` | US10 | R | R | R | R | `GET /stats/summary`, `/timeseries`, `/breakdown`, `/export` |
 | `/audit` | US11 | — | R | R | R | `GET /audit` |
 | `/profile` | US12 | — | — | W | W | `GET /client-profile/export`, `POST /client-profile/import` |
 
 Viewers and branch managers see `/settings` and `/texts` read-only (US4 AS6). The branding,
-kiosk, ticket and voice pages are configuration editors, so they are shown to bank admins and
-above only.
+kiosk and ticket pages are configuration editors, so they are shown to bank admins and above
+only. Branch managers read the settings of the TVs on the TV tabs (layout, announcements,
+exchange rates); viewers read them in `/settings`.
 
 The bank's look belongs to the vendor (CR-6). Each setting definition carries `editRole`
 (absent = `bank_admin`); `brand.*`, `theme.*` and `ticket.logo` are `superadmin`. Any form
@@ -79,9 +82,10 @@ Three groups; an empty group is not shown (004 FR-055):
 | Customer experience | TV (`/displays`), kiosk, texts |
 | Configuration | setup, settings, branding, profile |
 
-Everything about a screen is in its entry, as tabs: `/ads`, `/playlists` and `/voice` are tabs of
-`/displays`, `/ticket` a tab of `/kiosk`, and `/branding/library` a tab of `/branding`. A role that
-can't open `/branding` (bank admin) finds `/branding/library` in the menu instead.
+Everything about a screen is in its entry, as tabs: `/displays/layout`, `/ads`, `/playlists`,
+`/voice` and `/displays/rates` are tabs of `/displays`, `/ticket` a tab of `/kiosk`, and
+`/branding/library` a tab of `/branding`. A role that can't open `/branding` (bank admin)
+finds `/branding/library` in the menu instead.
 
 ## Navigation rules
 
