@@ -18,8 +18,10 @@
   import Icon, { has_icon } from '$lib/ui/Icon.svelte';
   import LanguageSwitch from '$lib/ui/LanguageSwitch.svelte';
   import Toast from '$lib/ui/Toast.svelte';
+  import UnsavedGuard from '$lib/ui/UnsavedGuard.svelte';
 
   let { data, children } = $props();
+  let guard = $state<UnsavedGuard>();
 
   /** Default page of a menu section. */
   const START: Record<string, string> = { '/setup': '/setup/branches' };
@@ -80,7 +82,7 @@
         <span class="user" title={t('shell.signed_in_as', { name: session.user.display_name })}>
           <bdi>{session.user.display_name}</bdi> <span class="muted">· {t(`role.${session.user.role}`)}</span>
         </span>
-        <button type="button" class="signout" onclick={() => sign_out()}><Icon name="logout" directional />{t('shell.sign_out')}</button>
+        <button type="button" class="signout" onclick={() => guard?.ask(sign_out)}><Icon name="logout" directional />{t('shell.sign_out')}</button>
       {/if}
     </header>
 
@@ -118,6 +120,7 @@
   {@render children()}
 {/if}
 
+<UnsavedGuard bind:this={guard} />
 <Toast />
 
 <style>

@@ -6,6 +6,7 @@
   import Dialog from './Dialog.svelte';
   import Button from './Button.svelte';
   import { t } from '$lib/i18n/index.svelte';
+  import { watch_unsaved } from './unsaved';
 
   interface props {
     open: boolean;
@@ -20,6 +21,25 @@
   }
   let { open = $bindable(), title, submit_label, onsubmit, form_error = '', wide = false, testid, children }: props = $props();
   let busy = $state(false);
+  let el = $state<HTMLFormElement>();
+
+  // Something was typed, picked, added or moved since the dialog opened: ask before leaving the page.
+  $effect(() => {
+    const form = el;
+    if (!open || !form) return;
+    let touched = false;
+    const touch = (e: Event) => {
+      const at = e.target as Element;
+      if (e.type !== 'click' || (at.closest('button') && !at.closest('.actions'))) touched = true;
+    };
+    const events = ['input', 'change', 'click'] as const;
+    for (const name of events) form.addEventListener(name, touch);
+    const unwatch = watch_unsaved({ dirty: () => touched, discard: () => (open = false) });
+    return () => {
+      unwatch();
+      for (const name of events) form.removeEventListener(name, touch);
+    };
+  });
 
   async function submit(e: SubmitEvent) {
     e.preventDefault();
@@ -34,7 +54,7 @@
 </script>
 
 <Dialog bind:open {title} {wide}>
-  <form novalidate onsubmit={submit} data-testid={testid}>
+  <form bind:this={el} novalidate onsubmit={submit} data-testid={testid}>
     {@render children()}
     {#if form_error}<p class="err" role="alert" data-testid="form-error">{form_error}</p>{/if}
     <div class="actions">
