@@ -43,7 +43,7 @@ Glass_card {
             id: band
             objectName: "ticker_band"
             height: parent.height
-            spacing: root.height * 0.9
+            spacing: root.height * 2   // clearly wider than the gaps inside a currency
 
             Text {
                 objectName: "ticker_text"

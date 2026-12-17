@@ -354,6 +354,8 @@ private slots:
         QCOMPARE(part(0, "rate_currency")->property("text").toString(), QStringLiteral("EUR"));
         QCOMPARE(part(0, "rate_buy")->property("text").toString(), QStringLiteral("145.20"));
         QCOMPARE(part(0, "rate_sell")->property("text").toString(), QStringLiteral("147.80"));
+        QCOMPARE(part(0, "buy_icon")->property("kind").toString(), QStringLiteral("buy"));
+        QCOMPARE(part(0, "sell_icon")->property("kind").toString(), QStringLiteral("sell"));
         QVERIFY(part(1, "rate_image")->property("source").toUrl().isLocalFile());
         QCOMPARE(part(1, "rate_currency")->property("text").toString(), QStringLiteral("100 JPY"));
         QCOMPARE(part(1, "rate_buy")->property("text").toString(), QStringLiteral("85.1234"));
@@ -364,6 +366,14 @@ private slots:
         QTRY_VERIFY(band->x() > ticker->width() / 2);
         const qreal before = band->x();
         QTRY_VERIFY(band->x() < before - 5);
+        // While it enters, nothing is drawn right of the card (the last pixels of the window).
+        const QRectF card = scene_rect(ticker);
+        const QRect margin(int(card.right()) + 2, int(card.top()), window()->width() - int(card.right()) - 2, int(card.height()));
+        const QImage empty = window()->grabWindow().copy(margin);
+        for (int i = 0; i < 25; ++i) {
+            QTest::qWait(100);
+            QCOMPARE(window()->grabWindow().copy(margin), empty);
+        }
         if (const QString dir = qEnvironmentVariable("BQ_TEST_SHOTS"); !dir.isEmpty()) {
             QTest::qWait(11000);
             window()->grabWindow().save(dir + QStringLiteral("/rates.png"));

@@ -76,7 +76,7 @@ qt_add_qml_module(bqtv_qml
         qml/CurrentCall.qml
         qml/CallsPanel.qml
         qml/Waiting_tile.qml
-        qml/Waiting_icon.qml
+        qml/Tv_icon.qml
         qml/AdPanel.qml
         qml/Ticker.qml
         qml/Ticker_rate.qml

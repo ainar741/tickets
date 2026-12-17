@@ -40,6 +40,13 @@
   {#each shown as l (l)}<span class="w" lang={l} dir={l === 'ar' ? 'rtl' : 'ltr'}>{tx(key, l)}</span>{/each}
 {/snippet}
 
+<!-- The TV's icons (Tv_icon.qml): into the bank's tray, or out of it. -->
+{#snippet arrow(side: 'buy' | 'sell')}
+  <svg class="side" viewBox="0 0 24 24" role="img" aria-label={t(`settings.rates.${side}`)}>
+    <path d={`M3 14v7h18v-7 ${side === 'buy' ? 'M12 2.5v13M6.8 10.3l5.2 5.2 5.2-5.2' : 'M12 15.5v-13M6.8 7.7l5.2-5.2 5.2 5.2'}`} />
+  </svg>
+{/snippet}
+
 <figure class="frame" aria-label={t('preview.tv')}>
   <div class="screen layout-{layout}" class:glass={theme.glass} {style} data-testid="tv-preview" data-layout={layout} data-gradient={theme.gradient} dir="ltr">
     <header class="bar">
@@ -74,7 +81,7 @@
         {#if ticker}<span>{ticker}</span>{/if}
         {#each rates as r (r.currency)}
           {@const image = rate_image(r, data.assets)}
-          <span class="rate">{#if image}<img src={image} alt="" />{/if}<strong>{rate_name(r)}</strong> {@render words('tv.buy')} {price(r.buy)} {@render words('tv.sell')} {price(r.sell)}</span>
+          <span class="rate">{#if image}<img src={image} alt="" />{/if}<strong>{rate_name(r)}</strong> {@render arrow('buy')}{price(r.buy)} {@render arrow('sell')}{price(r.sell)}</span>
         {/each}
       </footer>
     {/if}
@@ -234,7 +241,18 @@
     backdrop-filter: blur(8px);
   }
   .ticker .rate {
-    margin-inline-start: 1.5em;
+    margin-inline-start: 3em;
+  }
+  .ticker .side {
+    block-size: 0.9em;
+    inline-size: 0.9em;
+    margin-inline: 0.5em 0.25em;
+    vertical-align: -0.1em;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
   }
   .ticker img {
     block-size: 1.1em;

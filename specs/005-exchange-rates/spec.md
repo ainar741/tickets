@@ -21,7 +21,8 @@ code and the two prices.
 without a restart, and still shows them, images included, when the server stops.
 
 1. **Given** rates are on and the list has currencies, **Then** they scroll after the text, in the
-   admin's order, with "Buy" and "Sell" in the screen languages.
+   admin's order, each price behind an icon (into the bank's
+   tray = it buys, out of it = it sells) instead of words in every language.
 2. **Given** rates are on and there is no text, **Then** the band shows the rates alone.
 3. **Given** rates are off or the list is empty, **Then** the band is as before (hidden without text).
 4. **Given** the admin saves a new price, **Then** the TV shows it within seconds.
