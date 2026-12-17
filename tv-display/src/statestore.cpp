@@ -13,6 +13,7 @@ static const QLatin1String k_id("id");
 state_store::state_store(QObject *parent) : QObject(parent), m_playlist(QJsonValue::Null)
 {
     recompute_settings();
+    recompute_texts();
 }
 
 static QString call_key(const call_t &c)
@@ -83,6 +84,11 @@ void state_store::apply_state(const QJsonObject &d, bool live)
     const bool settings_moved = !m_has_state || settings != m_branch_settings;
     m_branch_settings = settings;
     recompute_settings();
+    const QJsonObject texts = d.value(QLatin1String("texts")).toObject();
+    const bool texts_moved = texts != m_server_texts;
+    m_server_texts = texts;
+    if (texts_moved)
+        recompute_texts();
 
     m_has_state = true;
     if (!live)
@@ -95,6 +101,8 @@ void state_store::apply_state(const QJsonObject &d, bool live)
     emit queuesChanged();
     if (settings_moved)
         emit settingsChanged();
+    if (texts_moved)
+        emit textsChanged();
     if (assets_moved)
         emit assetsChanged();
     if (playlist != m_playlist) {
@@ -115,6 +123,20 @@ void state_store::recompute_settings()
         if (!it.value().isNull())
             s.insert(it.key(), it.value().toVariant());
     m_settings = s;
+}
+
+void state_store::recompute_texts()
+{
+    QVariantMap t = settings_defaults::texts_for_display();
+    for (auto it = m_server_texts.begin(); it != m_server_texts.end(); ++it) {
+        QVariantMap langs = t.value(it.key()).toMap();
+        const QJsonObject wording = it.value().toObject();
+        for (auto w = wording.begin(); w != wording.end(); ++w)
+            if (!w.value().toString().isEmpty())
+                langs.insert(w.key(), w.value().toString());
+        t.insert(it.key(), langs);
+    }
+    m_texts = t;
 }
 
 QJsonObject state_store::asset(const QVariant &id) const
@@ -158,6 +180,7 @@ QJsonObject state_store::to_json() const
              { QStringLiteral("queues"), queues },
              { QStringLiteral("recent_calls"), calls },
              { QStringLiteral("settings"), m_branch_settings },
+             { QStringLiteral("texts"), m_server_texts },
              { QStringLiteral("display"), m_display },
              { QStringLiteral("assets"), m_assets },
              { QStringLiteral("playlist"), m_playlist } };

@@ -37,11 +37,12 @@ qt_add_library(bqtv_core STATIC
 target_include_directories(bqtv_core PUBLIC src)
 target_compile_definitions(bqtv_core PUBLIC BQTV_VERSION="${PROJECT_VERSION}")
 target_link_libraries(bqtv_core PUBLIC Qt6::Core Qt6::Network Qt6::Gui)
-# Setting defaults come from the agreed contract, embedded at build time.
+# Setting and text defaults come from the agreed contract, embedded at build time.
 qt_add_resources(bqtv_core "contracts"
     PREFIX "/contracts"
     BASE "${CMAKE_CURRENT_SOURCE_DIR}/../contracts"
     FILES "${CMAKE_CURRENT_SOURCE_DIR}/../contracts/settings.json"
+          "${CMAKE_CURRENT_SOURCE_DIR}/../contracts/strings.json"
 )
 # Small flags for the exchange rates (flag-icons, MIT), as :/flags/<currency>.png.
 file(GLOB bqtv_flags CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/flags/*.png")

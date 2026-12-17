@@ -30,6 +30,8 @@ branch server ──GET /events?monitor=<key> (SSE)──▶ bq-tv ──▶ cal
   from `server_time` in `/live`, corrected by half the round trip.
 - **Settings.** All `display.*` and `announcement.*` settings apply live, including
   per-TV overrides set in the dashboard.
+- **Texts.** Every fixed label comes from `texts` in `/live` (`tv.*`, changed on the dashboard's
+  Texts page), over the defaults of the contract, and is kept across restarts.
 - **Remote commands** from the dashboard, delivered once in `/live`: `identify`, `reload`,
   `restartApp` (exit 3), `clearCache`.
 - **Look** ([specs/004-look-refresh](../specs/004-look-refresh/spec.md)). The whole bank
@@ -69,14 +71,15 @@ cmake -S tv-display -B tv-display/build -DCMAKE_BUILD_TYPE=Release
 cmake --build tv-display/build
 ```
 
-The setting defaults are embedded at build time from `contracts/settings.json`.
+The setting and text defaults are embedded at build time from `contracts/settings.json` and
+`contracts/strings.json`.
 Runtime packages are already in `TV_PKGS` in `build-iso.sh`.
 
 To check the build on Qt 6.8 from another distribution:
 
 ```
 docker run --rm -v "$PWD/tv-display:/src/tv-display:ro" -v "$PWD/qt-look:/src/qt-look:ro" \
-  -v "$PWD/contracts/settings.json:/src/contracts/settings.json:ro" debian:trixie bash -c '
+  -v "$PWD/contracts:/src/contracts:ro" debian:trixie bash -c '
   apt-get update && apt-get install -y cmake g++ qt6-base-dev qt6-declarative-dev qt6-multimedia-dev \
     qml6-module-qtquick-shapes qml6-module-qtquick-effects qml6-module-qtmultimedia &&
   cmake -S /src/tv-display -B /tmp/b && cmake --build /tmp/b -j && cd /tmp/b && QT_QPA_PLATFORM=offscreen ctest'

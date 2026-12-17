@@ -41,10 +41,10 @@ Item {
         return Math.min(list_height / (1.5 + Math.ceil(rows / columns) * (row_units + row_gap) + waiting_units),
                         columns > 1 ? list_width / 18.5 : list_width / 12);
     }
-    // "min" when a Latin language is on the screen, its Arabic form otherwise.
+    // Minutes in the first Latin language on the screen, in Arabic when there is none.
     readonly property string minutes_lang: {
         const shown = alternate ? [languages[((Window.window && Window.window.alt_index) || 0) % languages.length]] : languages;
-        return shown.some(l => l !== "ar") ? "fr" : "ar";
+        return shown.find(l => l !== "ar") || "ar";
     }
     // Tall rows in a low panel go side by side when that makes them clearly larger.
     readonly property int row_columns: lines > 1 && rows > 1 && unit_for(2) > unit_for(1) * 1.15 ? 2 : 1
@@ -74,7 +74,7 @@ Item {
             objectName: "recent_heading"
             width: list.width
             height: root.unit * 0.9
-            texts: S.labels.recent_calls
+            texts: tv.texts["tv.recent_calls"]
             pixel_size: root.unit * 0.55
             weight: Font.DemiBold
             color: root.theme.text
@@ -160,8 +160,8 @@ Item {
             objectName: "waiting_heading"
             width: waiting.width
             height: root.unit * 0.6
-            texts: !root.show_waiting ? S.labels.estimated_time
-                 : root.show_estimate ? S.join(S.labels.waiting, S.labels.estimated_time) : S.labels.waiting
+            texts: !root.show_waiting ? tv.texts["tv.estimated_time"]
+                 : root.show_estimate ? S.join(tv.texts["tv.waiting"], tv.texts["tv.estimated_time"]) : tv.texts["tv.waiting"]
             pixel_size: root.unit * 0.4
             weight: Font.DemiBold
             color: root.theme.text
@@ -184,7 +184,8 @@ Item {
                     height: root.unit * root.tile_units
                     show_waiting: root.show_waiting
                     show_estimate: root.show_estimate
-                    minutes: S.labels.minutes[root.minutes_lang]
+                    minutes: S.pick(tv.texts["tv.minutes"], root.minutes_lang)
+                    minutes_font: S.is_rtl(root.minutes_lang) ? tv.font_arabic : tv.font_latin
                 }
             }
         }

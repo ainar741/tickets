@@ -43,6 +43,9 @@ public:
     QVariantMap settings() const { return m_settings; }
     QVariant setting(const QString &key) const { return m_settings.value(key); }
 
+    // Every fixed text of the screen, key → { fr, en, ar }: contract defaults < the bank's wording.
+    QVariantMap texts() const { return m_texts; }
+
     // Persistence (data-model.md: Persisted state).
     QJsonObject to_json() const;
     bool from_json(const QJsonObject &o); // restores state without emitting called()
@@ -53,6 +56,7 @@ signals:
     void callsChanged();
     void queuesChanged();
     void settingsChanged();
+    void textsChanged();
     void branchChanged();
     void day_closed();
     void playlistChanged(const QJsonValue &playlist); // object or null
@@ -63,6 +67,7 @@ signals:
 private:
     void apply_state(const QJsonObject &data, bool live);
     void recompute_settings();
+    void recompute_texts();
 
     bool m_has_state = false;
     QJsonObject m_branch;
@@ -76,4 +81,6 @@ private:
     QJsonArray m_assets;
     QJsonObject m_branch_settings;
     QVariantMap m_settings;
+    QJsonObject m_server_texts;
+    QVariantMap m_texts;
 };

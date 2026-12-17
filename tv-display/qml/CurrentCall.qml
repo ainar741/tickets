@@ -1,6 +1,5 @@
 import QtQuick
 import BankQueue.Look
-import "Strings.js" as S
 
 // The call being announced: ticket number → counter. At rest, the card is the
 // bank's primary surface (with its gradient); while a call is highlighted
@@ -63,7 +62,7 @@ Item {
         objectName: "now_serving"
         anchors { top: parent.top; left: parent.left; right: parent.right; topMargin: root.height * 0.05 }
         height: root.height * 0.14
-        texts: S.labels.now_serving
+        texts: tv.texts["tv.now_serving"]
         color: root.ink
         weight: Font.DemiBold
         pixel_size: Math.min(root.height * 0.09, root.width * 0.045)
@@ -95,7 +94,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             I18nLabel {
                 anchors.horizontalCenter: parent.horizontalCenter
-                texts: S.labels.counter
+                texts: tv.texts["tv.counter"]
                 stacked: true
                 width: root.width * 0.22
                 color: root.ink

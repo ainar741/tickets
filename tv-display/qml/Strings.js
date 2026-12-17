@@ -1,20 +1,6 @@
 .pragma library
-// Fixed labels of the TV screen. Data labels (branch, services) come from the server.
-
-var labels = {
-    ticket:      { ar: "تذكرة", fr: "Ticket", en: "Ticket" },
-    counter:     { ar: "الشباك", fr: "Guichet", en: "Counter" },
-    waiting:     { ar: "في الانتظار", fr: "En attente", en: "Waiting" },
-    estimated_time: { ar: "الوقت المتوقع", fr: "Temps estimé", en: "Estimated time" },
-    buy:         { ar: "شراء", fr: "Achat", en: "Buy" },
-    sell:        { ar: "بيع", fr: "Vente", en: "Sell" },
-    minutes:     { ar: "د", fr: "min", en: "min" },
-    offline:     { ar: "غير متصل", fr: "Hors ligne", en: "Offline" },
-    connecting:  { ar: "جارٍ الاتصال بالخادم…", fr: "Connexion au serveur…", en: "Connecting to the server…" },
-    no_branch:    { ar: "لم يتم تحديد الوكالة", fr: "Agence non configurée", en: "Branch not configured" },
-    recent_calls: { ar: "آخر النداءات", fr: "Derniers appels", en: "Recent calls" },
-    now_serving:  { ar: "النداء الحالي", fr: "Appel en cours", en: "Now calling" }
-};
+// Helpers for the texts of the TV screen. The texts are data: tv.texts (contracts/strings.json
+// with the bank's wording) and the names the server sends.
 
 var eastern_map = ["٠", "١", "٢", "٣", "٤", "٥", "٦", "٧", "٨", "٩"];
 
