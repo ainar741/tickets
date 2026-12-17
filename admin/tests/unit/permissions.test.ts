@@ -25,7 +25,7 @@ const PAGES: Record<string, [boolean, boolean, boolean, boolean]> = {
   '/displays': [false, true, true, true],
   '/ads': [false, true, true, true],
   '/displays/layout': [false, true, true, true],
-  '/displays/rates': [false, true, true, true],
+  '/displays/ticker': [false, true, true, true],
   '/voice': [false, true, true, true],
   '/stats': [true, true, true, true],
   '/audit': [false, true, true, true],
@@ -121,7 +121,7 @@ describe('pages', () => {
 
   it('a menu entry lists its tabs, those the role may open', () => {
     const tabs = (r: role, path: string) => tabs_for(r, path).map((x) => x.path);
-    expect(tabs('bank_admin', '/displays')).toEqual(['/displays', '/displays/layout', '/ads', '/voice', '/displays/rates']);
+    expect(tabs('bank_admin', '/displays')).toEqual(['/displays', '/displays/layout', '/ads', '/voice', '/displays/ticker']);
     expect(tabs('branch_manager', '/displays')).toEqual(tabs('bank_admin', '/displays'));
     expect(tabs('bank_admin', '/kiosk')).toEqual(['/kiosk', '/ticket']);
     expect(tabs('viewer', '/displays')).toEqual([]);

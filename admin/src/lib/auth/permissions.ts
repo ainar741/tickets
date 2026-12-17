@@ -98,9 +98,9 @@ export const ROUTES: readonly route_def[] = [
   { path: '/displays', label: 'nav.tv', tab: 'nav.displays', roles: MANAGERS, group: 'customer', branch_scoped: true },
   { path: '/displays/layout', label: 'nav.display_layout', roles: MANAGERS, group: 'customer', parent: '/displays', branch_scoped: true },
   { path: '/ads', label: 'nav.ads', roles: MANAGERS, group: 'customer', parent: '/displays', branch_scoped: true },
-  // Managers read the announcement settings and the rates; admins change them.
+  // Managers read the announcement settings and the ticker; admins change them.
   { path: '/voice', label: 'settings.group.announcement', roles: MANAGERS, group: 'customer', parent: '/displays', branch_scoped: true },
-  { path: '/displays/rates', label: 'settings.group.exchange', roles: MANAGERS, group: 'customer', parent: '/displays', branch_scoped: true },
+  { path: '/displays/ticker', label: 'settings.group.ticker', roles: MANAGERS, group: 'customer', parent: '/displays', branch_scoped: true },
   { path: '/kiosk', label: 'nav.kiosk', tab: 'nav.kiosk_screen', roles: ADMINS, group: 'customer', branch_scoped: true },
   { path: '/ticket', label: 'nav.ticket', roles: ADMINS, group: 'customer', parent: '/kiosk', branch_scoped: true },
   { path: '/texts', label: 'nav.texts', roles: STAFF, group: 'customer', branch_scoped: true },

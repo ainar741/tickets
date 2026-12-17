@@ -33,7 +33,7 @@ export function group_title(id: string): string {
 /** Groups that have a page of their own, with previews. */
 const OWN_PAGE: Record<string, string> = {
   display: '/displays/layout',
-  exchange: '/displays/rates',
+  ticker: '/displays/ticker',
   announcement: '/voice',
   kiosk: '/kiosk',
   ticket: '/ticket',
@@ -45,7 +45,7 @@ const OWN_PAGE: Record<string, string> = {
 const SECTIONS: readonly { id: string; groups: readonly string[] }[] = [
   { id: 'queue', groups: ['missed_call', 'numbering', 'priority', 'transfer', 'ticket'] },
   { id: 'hours', groups: ['hours', 'day_close'] },
-  { id: 'screens', groups: ['display', 'exchange', 'announcement', 'kiosk'] },
+  { id: 'screens', groups: ['display', 'ticker', 'announcement', 'kiosk'] },
   { id: 'system', groups: ['ui', 'retention'] },
 ];
 

@@ -248,8 +248,8 @@ test.describe('US8 displays, ads and playlists', () => {
 
     // The level being edited follows to the next tab.
     await page.getByTestId('scope-picker').locator('input[value=branch]').check();
-    await page.getByRole('link', { name: 'Cours de change', exact: true }).click();
-    await expect(page).toHaveURL(/displays\/rates\?.*scope=branch/);
+    await page.getByRole('link', { name: 'Bandeau défilant', exact: true }).click();
+    await expect(page).toHaveURL(/displays\/ticker\?.*scope=branch/);
     await expect(page.getByTestId('scope-picker').locator('input[value=branch]')).toBeChecked();
   });
 });

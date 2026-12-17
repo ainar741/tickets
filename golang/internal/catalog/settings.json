@@ -1129,29 +1129,6 @@
       }
     },
     {
-      "key": "display.ticker_text",
-      "type": "i18nText",
-      "default": {
-        "fr": "",
-        "en": "",
-        "ar": ""
-      },
-      "scopes": [
-        "global",
-        "branch"
-      ],
-      "audience": [
-        "dashboard",
-        "display"
-      ],
-      "group": "display",
-      "label": {
-        "fr": "Texte défilant",
-        "en": "Ticker text",
-        "ar": "النص المتحرك"
-      }
-    },
-    {
       "key": "display.primary_color",
       "type": "color",
       "default": "#0B3D91",
@@ -1192,6 +1169,29 @@
       "replaced_by": "theme.accent"
     },
     {
+      "key": "display.ticker_text",
+      "type": "i18nText",
+      "default": {
+        "fr": "",
+        "en": "",
+        "ar": ""
+      },
+      "scopes": [
+        "global",
+        "branch"
+      ],
+      "audience": [
+        "dashboard",
+        "display"
+      ],
+      "group": "ticker",
+      "label": {
+        "fr": "Texte défilant",
+        "en": "Ticker text",
+        "ar": "النص المتحرك"
+      }
+    },
+    {
       "key": "exchange.show_rates",
       "type": "boolean",
       "default": false,
@@ -1203,7 +1203,7 @@
         "dashboard",
         "display"
       ],
-      "group": "exchange",
+      "group": "ticker",
       "label": {
         "fr": "Afficher les cours de change sur la TV",
         "en": "Show exchange rates on the TV",
@@ -1227,7 +1227,7 @@
         "dashboard",
         "display"
       ],
-      "group": "exchange",
+      "group": "ticker",
       "label": {
         "fr": "Cours de change",
         "en": "Exchange rates",

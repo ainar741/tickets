@@ -5,7 +5,7 @@ import { expect, login_as, MOCK, test, USERS, type username, api_of } from './fi
 
 const ROUTES = [
   '/live', '/setup/branches', '/setup/services', '/setup/priorities', '/setup/counters', '/setup/users', '/setup/roles',
-  '/settings', '/branding', '/branding/library', '/texts', '/kiosk', '/ticket', '/displays', '/displays/layout', '/displays/rates', '/ads',
+  '/settings', '/branding', '/branding/library', '/texts', '/kiosk', '/ticket', '/displays', '/displays/layout', '/displays/ticker', '/ads',
   '/voice', '/stats', '/audit', '/profile',
 ];
 
@@ -111,7 +111,7 @@ for (const username of ['viewer', 'manager', 'admin', 'super'] as username[]) {
     }
 
     // TV settings: managers read them, admins change them.
-    for (const [path, name] of [['displays/layout', 'display.layout'], ['displays/rates', 'exchange.show_rates'], ['voice', 'announcement.mode']] as const) {
+    for (const [path, name] of [['displays/layout', 'display.layout'], ['displays/ticker', 'exchange.show_rates'], ['voice', 'announcement.mode']] as const) {
       if (!can_open(role, `/${path}`)) continue;
       await page.goto(`${path}?branch=1`);
       await expect(page.getByTestId('settings-form')).toBeVisible();
